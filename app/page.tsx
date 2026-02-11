@@ -1,151 +1,148 @@
 'use client'
-
 import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
-import { getGymAdvice } from './actions'
-
-// Type definitie voor onze logs
-interface Log {
-  id: string
-  created_at: string
-  oefening_naam: string
-  gewicht: number
-  sets: number
-  reps: number
-}
+import { THEME } from '@/lib/theme'
+import WorkoutForm from '@/app/components/WorkoutForm'
+import LogList from '@/app/components/LogList'
+import MuscleHeatmap from '@/app/components/MuscleHeatmap'
+import PRDashboard from '@/app/components/PRDashboard'
+import TemplateManager from '@/app/components/TemplateManager'
+import Settings from '@/app/components/Settings'
+import UnifiedCalendar from '@/app/components/UnifiedCalendar'
+import VisitHistory from '@/app/components/VisitHistory'
+import AISection from '@/app/components/AISection'
+import TitanChat from '@/app/components/TitanChat'
 
 export default function Home() {
-  // Form state
-  const [naam, setNaam] = useState('')
-  const [gewicht, setGewicht] = useState('')
-  const [sets, setSets] = useState('')
-  const [reps, setReps] = useState('')
-  
-  // App state
-  const [logs, setLogs] = useState<Log[]>([])
-  const [loading, setLoading] = useState(false)
-  const [advice, setAdvice] = useState('')
-  const [adviceLoading, setAdviceLoading] = useState(false)
-
-  // 1. Haal de logs op uit de database
-  const fetchLogs = async () => {
-    const { data, error } = await supabase
-      .from('logs')
-      .select('*')
-      .order('created_at', { ascending: false })
-      .limit(5)
-    
-    if (data) setLogs(data)
-    if (error) console.error("Fout bij ophalen:", error)
-  }
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
+  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'chat' | 'library' | 'records' | 'settings'>('dashboard')
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
+  const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
+  const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
 
   useEffect(() => {
-    fetchLogs()
+    const saved = localStorage.getItem('weeklyGoal')
+    if (saved) setWeeklyGoal(parseInt(saved))
   }, [])
 
-  // 2. Sla een nieuwe training op
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
+  const triggerRefresh = () => setRefreshTrigger(p => p + 1)
 
-    const { error } = await supabase
-      .from('logs')
-      .insert([
-        { 
-          oefening_naam: naam, 
-          gewicht: parseFloat(gewicht), 
-          sets: parseInt(sets), 
-          reps: parseInt(reps) 
-        },
-      ])
-
-    if (!error) {
-      setNaam(''); setGewicht(''); setSets(''); setReps('');
-      fetchLogs() // Refresh de lijst
-    }
-    setLoading(false)
-  }
-
-  // 3. Vraag AI om advies op basis van je data
-  const handleAIAdvice = async () => {
-    setAdviceLoading(true)
-    // We maken een zinnetje van je laatste trainingen voor de AI
-    const laatsteTrainingen = logs.map(l => `${l.oefening_naam}: ${l.gewicht}kg`).join(', ')
-    const prompt = `Dit zijn mijn laatste trainingen: ${laatsteTrainingen}. Geef me op basis hiervan kort, technisch advies voor mijn volgende sessie (focus op progressive overload).`
-    
-    const res = await getGymAdvice(prompt)
-    setAdvice(res)
-    setAdviceLoading(false)
-  }
+  const navItems = [
+    { id: 'dashboard', label: 'DASHBOARD' },
+    { id: 'activity',  label: 'ACTIVITY' },
+    { id: 'chat',      label: 'CHAT' },
+    { id: 'library',   label: 'LIBRARY' },
+    { id: 'records',   label: 'RECORDS' },
+    { id: 'settings',  label: 'SETTINGS' }
+  ]
 
   return (
-    <main className="flex min-h-screen flex-col items-center p-6 bg-zinc-50 dark:bg-black text-zinc-900 dark:text-zinc-100">
-      <div className="w-full max-w-xl">
-        <h1 className="text-4xl font-extrabold mb-8 text-center bg-gradient-to-r from-blue-500 to-purple-500 bg-clip-text text-transparent">
-          Gym AI Tracker 🏋️‍♂️
-        </h1>
-
-        {/* Formulier Sectie */}
-        <section className="bg-white dark:bg-zinc-900 p-6 rounded-2xl shadow-xl border border-zinc-200 dark:border-zinc-800 mb-8">
-          <h2 className="text-xl font-bold mb-4">Log je training</h2>
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <input 
-              type="text" value={naam} onChange={(e) => setNaam(e.target.value)}
-              className="w-full p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border-none outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Oefening (bijv. Bench Press)" required 
-            />
-            <div className="grid grid-cols-3 gap-3">
-              <input type="number" placeholder="KG" value={gewicht} onChange={(e) => setGewicht(e.target.value)} className="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border-none" required />
-              <input type="number" placeholder="Sets" value={sets} onChange={(e) => setSets(e.target.value)} className="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border-none" required />
-              <input type="number" placeholder="Reps" value={reps} onChange={(e) => setReps(e.target.value)} className="p-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 border-none" required />
-            </div>
+    <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-10`}>
+      {/* --- TITAN HEADER & FULL NAV --- */}
+      <nav className="sticky top-0 z-50 bg-black/80 backdrop-blur-xl border-b border-white/5 px-4 py-4 space-y-4">
+        <div className="flex items-center gap-2 justify-center">
+          <div className="w-1.5 h-5 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.6)]" />
+          <h1 className={THEME.heading + " text-xl tracking-[0.2em]"}>TITAN</h1>
+        </div>
+        
+        <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
+          {navItems.map((v) => (
             <button 
-              type="submit" disabled={loading}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all active:scale-95 disabled:opacity-50"
+              key={v.id} 
+              onClick={() => setCurrentView(v.id as any)} 
+              className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${
+                currentView === v.id 
+                  ? 'bg-blue-600 text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]' 
+                  : 'text-zinc-600 hover:text-zinc-300'
+              }`}
             >
-              {loading ? 'Bezig met opslaan...' : 'Sla Gains op 💪'}
+              {v.label}
             </button>
-          </form>
-        </section>
+          ))}
+        </div>
+      </nav>
 
-        {/* AI Sectie */}
-        <section className="mb-8">
-          <button 
-            onClick={handleAIAdvice}
-            disabled={adviceLoading || logs.length === 0}
-            className="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:opacity-90 transition-all disabled:grayscale"
-          >
-            {adviceLoading ? 'AI Coach analyseert je data...' : 'Genereer AI Advies ✨'}
-          </button>
-          
-          {advice && (
-            <div className="mt-4 p-5 bg-purple-50 dark:bg-purple-900/10 border border-purple-200 dark:border-purple-800 rounded-2xl text-sm leading-relaxed animate-in fade-in slide-in-from-top-4 duration-500">
-              <strong className="block mb-2 text-purple-700 dark:text-purple-400">AI Coach Advies:</strong>
-              {advice}
-            </div>
-          )}
-        </section>
+      <div className="max-w-xl mx-auto p-4 space-y-6">
+        
+        {/* --- VIEW: DASHBOARD --- */}
+        {currentView === 'dashboard' && (
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
+            <UnifiedCalendar 
+              selectedDate={selectedDate} 
+              onDateSelect={(date: string) => setSelectedDate(date)} 
+              refreshTrigger={refreshTrigger}
+              weeklyGoal={weeklyGoal}
+            />
 
-        {/* Geschiedenis Sectie */}
-        <section>
-          <h2 className="text-xl font-bold mb-4 px-2">Recent gelogd</h2>
-          <div className="flex flex-col gap-3">
-            {logs.length === 0 && <p className="text-zinc-500 px-2 italic text-sm">Nog geen trainingen gelogd. Tijd voor de gym!</p>}
-            {logs.map((log) => (
-              <div key={log.id} className="flex justify-between items-center bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-100 dark:border-zinc-800 shadow-sm">
-                <div>
-                  <p className="font-bold">{log.oefening_naam}</p>
-                  <p className="text-xs text-zinc-500">{new Date(log.created_at).toLocaleDateString()}</p>
-                </div>
-                <div className="text-right text-sm">
-                  <p className="font-mono text-blue-500">{log.gewicht}kg</p>
-                  <p className="text-zinc-400">{log.sets} x {log.reps}</p>
-                </div>
+            <MuscleHeatmap selectedDate={selectedDate} />
+
+            <AISection selectedDate={selectedDate} />
+
+            <WorkoutForm selectedDate={selectedDate} onSaved={triggerRefresh} />
+            
+            <div className="pt-4">
+              <div className="flex items-center gap-4 mb-4">
+                <div className="h-px flex-1 bg-white/5" />
+                <h2 className={THEME.textMuted}>Session Logs</h2>
+                <div className="h-px flex-1 bg-white/5" />
               </div>
-            ))}
+              <LogList 
+                selectedDate={selectedDate} 
+                refreshTrigger={refreshTrigger} 
+                autoEditLogs={pendingLogs} 
+                onAutoEditStarted={() => setPendingLogs(null)} 
+              />
+            </div>
           </div>
-        </section>
+        )}
+
+        {/* --- VIEW: ACTIVITY ARCHIVE --- */}
+        {currentView === 'activity' && (
+          <VisitHistory onDayClick={(date: string) => { 
+            setSelectedDate(date); 
+            setCurrentView('dashboard'); 
+          }} />
+        )}
+
+        {/* --- VIEW: TITAN COMMAND CHAT --- */}
+        {currentView === 'chat' && (
+          <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+            <div className="text-center mb-6 space-y-1">
+              <h2 className={THEME.heading + " text-2xl"}>Titan <span className="text-blue-500">Command</span></h2>
+              <p className={THEME.textMuted}>Deep Data Analysis & Coaching</p>
+            </div>
+            <TitanChat />
+          </div>
+        )}
+
+        {/* --- VIEW: LIBRARY --- */}
+        {currentView === 'library' && (
+          <TemplateManager 
+            selectedDate={selectedDate} 
+            onApply={(logs: any[]) => { 
+              setPendingLogs(logs); 
+              triggerRefresh(); 
+              setCurrentView('dashboard'); 
+            }} 
+          />
+        )}
+
+        {/* --- VIEW: RECORDS --- */}
+        {currentView === 'records' && (
+          <div className="animate-in fade-in zoom-in-95 duration-500">
+            <PRDashboard />
+          </div>
+        )}
+        
+        {/* --- VIEW: SETTINGS --- */}
+        {currentView === 'settings' && (
+          <div className="animate-in fade-in duration-500">
+            <Settings weeklyGoal={weeklyGoal} onGoalChange={(val: number) => setWeeklyGoal(val)} />
+          </div>
+        )}
       </div>
+      
+      {/* Subtiele glow achtergrond voor de luxe vibe */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-blue-600/5 blur-[120px] -z-10 pointer-events-none" />
     </main>
   )
 }
