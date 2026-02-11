@@ -74,3 +74,17 @@ export async function updateLog(id: string, updates: any) {
   await supabase.from('logs').update(updates).eq('id', id);
   return { success: true };
 }
+
+// Voeg deze toe aan je bestaande 'use server' acties
+export async function verifyChatPassword(password: string) {
+  const { data, error } = await supabase.rpc('check_chat_access', { 
+    input_password: password 
+  });
+
+  if (error) {
+    console.error("Auth error:", error);
+    return false;
+  }
+  
+  return data as boolean;
+}

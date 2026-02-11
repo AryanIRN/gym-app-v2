@@ -3,25 +3,54 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 
+// DE ULTIEME LIJST MET SPECIFIEKE DINGEN
+const TITAN_OBJECTS = [
+  { name: 'SpaceX Starships 🚀', weight: 5000000 },
+  { name: 'Boeing 747s (volgeladen) ✈️', weight: 440000 },
+  { name: 'Blauwe Vinvissen 🐋', weight: 150000 },
+  { name: 'Space Shuttles 🛸', weight: 75000 },
+  { name: 'Legertanks (Leopard 2)  Tanks 🎖️', weight: 62000 },
+  { name: 'Humpback Whales 🐳', weight: 30000 },
+  { name: 'F-16 Fighter Jets 🛩️', weight: 12000 },
+  { name: 'Afrikaanse Olifanten 🐘', weight: 6000 },
+  { name: 'Monster Trucks 🛻', weight: 4500 },
+  { name: 'Tesla Cybertrucks 📐', weight: 3000 },
+  { name: 'Witte Neushoorns 🦏', weight: 2300 },
+  { name: 'Toyota Aygo\'s 🚗', weight: 900 },
+  { name: 'Concertvleugels 🎹', weight: 500 },
+  { name: 'Amerikaanse Bisons 🐃', weight: 450 },
+  { name: 'Verkoopautomaten 🥤', weight: 300 },
+  { name: 'Grizzly Beren 🐻', weight: 250 },
+  { name: 'Dwayne "The Rock" Johnsons 🗿', weight: 118 },
+  { name: 'Wasmachines 🧺', weight: 75 },
+  { name: 'Golden Retrievers 🦮', weight: 30 },
+  { name: 'Kratten Hertog Jan (24x) 🍺', weight: 15 },
+  { name: 'Dikke Huiskatten 🐈', weight: 6 },
+  { name: 'Chihuahuas 🐕', weight: 2 },
+  { name: 'Big Macs 🍔', weight: 0.22 }
+]
+
+const TITAN_RANKS = [
+  { threshold: 0, title: "FEATHERWEIGHT 🪶", color: "text-zinc-500" },
+  { threshold: 5000, title: "MOVING COMPANY 📦", color: "text-blue-400" },
+  { threshold: 20000, title: "HEAVY MACHINERY 🏗️", color: "text-purple-400" },
+  { threshold: 50000, title: "FORCE OF NATURE 🌪️", color: "text-amber-500" },
+  { threshold: 100000, title: "PLANET MOVER 🌍", color: "text-red-500 animate-pulse" }
+]
+
 export default function MassVisualizer({ currentUser }: { currentUser: string }) {
   const [totalVolume, setTotalVolume] = useState(0)
-
-  const COMPARISONS = [
-    { threshold: 15000, name: 'een Schoolbus 🚌', weight: 15000 },
-    { threshold: 6000, name: 'een Afrikaanse Olifant 🐘', weight: 6000 },
-    { threshold: 2500, name: 'een Witte Neushoorn 🦏', weight: 2500 },
-    { threshold: 1200, name: 'een Fiat 500 🚗', weight: 1200 },
-    { threshold: 600, name: 'een Vleugelpiano 🎹', weight: 600 },
-    { threshold: 200, name: 'een Grizzly Beer 🐻', weight: 200 },
-    { threshold: 0, name: 'een Gouden Retriever 🦮', weight: 30 }
-  ]
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     const fetchWeeklyVolume = async () => {
+      // Bereken de start van de week (Maandag)
       const now = new Date()
-      const first = now.getDate() - now.getDay() + (now.getDay() === 0 ? -6 : 1)
-      const monday = new Date(new Date().setDate(first)).toISOString().split('T')[0]
+      const day = now.getDay()
+      const diff = now.getDate() - day + (day === 0 ? -6 : 1)
+      const monday = new Date(now.setDate(diff)).toISOString().split('T')[0]
 
+      // Haal alle logs van deze week op
       const { data } = await supabase
         .from('logs')
         .select('sets_data')
@@ -31,42 +60,94 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
       if (data) {
         let vol = 0
         data.forEach(log => {
-          log.sets_data?.forEach((s: any) => {
-            vol += (parseFloat(s.gewicht) || 0) * (parseFloat(s.reps) || 0)
-          })
+          if (Array.isArray(log.sets_data)) {
+            log.sets_data.forEach((s: any) => {
+              // Vermenigvuldig gewicht * reps voor volume
+              const weight = parseFloat(s.gewicht) || 0
+              const reps = parseFloat(s.reps) || 0
+              // Check of het geen gekke data is (bijv cardio)
+              if (weight > 0 && reps > 0) vol += weight * reps
+            })
+          }
         })
         setTotalVolume(vol)
       }
+      setLoading(false)
     }
     fetchWeeklyVolume()
   }, [currentUser])
 
-  // Vind het beste object om mee te vergelijken
+  // LOGICA: Zoek het grappigste object
+  // We zoeken een object waarbij het aantal (count) tussen de 1 en 100 ligt.
+  // Zo krijg je "24 Kratten Bier" in plaats van "0.0003 Vliegtuigen" of "100000 Cavia's".
   const getComparison = () => {
-    const obj = COMPARISONS.find(c => totalVolume >= c.threshold) || COMPARISONS[COMPARISONS.length - 1]
-    const count = (totalVolume / obj.weight).toFixed(1)
-    return { ...obj, count }
+    if (totalVolume === 0) return { count: 0, name: 'Lucht ☁️' }
+
+    // Zoek het eerste object dat een getal >= 1 oplevert
+    const match = TITAN_OBJECTS.find(obj => (totalVolume / obj.weight) >= 1) 
+    
+    // Als we niks vinden (volume is super laag), pakken we het kleinste object (Big Mac)
+    const bestObj = match || TITAN_OBJECTS[TITAN_OBJECTS.length - 1]
+    
+    const rawCount = totalVolume / bestObj.weight
+    
+    // Afronden: als het > 10 is, geen decimalen. Anders 1 decimaal.
+    const count = rawCount > 10 ? Math.round(rawCount) : rawCount.toFixed(1)
+    
+    return { ...bestObj, count }
+  }
+
+  // Bepaal de Rank
+  const getRank = () => {
+    // Reverse loop om de hoogste threshold te vinden
+    const rank = [...TITAN_RANKS].reverse().find(r => totalVolume >= r.threshold)
+    return rank || TITAN_RANKS[0]
   }
 
   const { name, count } = getComparison()
+  const rank = getRank()
+
+  if (loading) return <div className="h-24 bg-zinc-900/50 rounded-xl animate-pulse" />
 
   return (
-    <div className={`${THEME.surface} ${THEME.card} border-blue-500/20 bg-gradient-to-br from-blue-600/[0.05] to-transparent`}>
-      <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-white/5 flex items-center justify-center text-2xl shadow-inner">
-          {name.split(' ').pop()}
+    <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden group border-white/5`}>
+      
+      {/* BACKGROUND GRADIENT BASED ON RANK */}
+      <div className={`absolute inset-0 opacity-5 pointer-events-none bg-gradient-to-br from-transparent to-current ${rank.color.replace('text-', 'bg-')}`} />
+
+      <div className="flex items-center gap-4 relative z-10">
+        {/* ICON BOX */}
+        <div className="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-3xl shadow-inner">
+           {name.split(' ').pop()?.replace(/[^a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]+/g, '') ? name.split(' ').pop() : '🏗️'}
         </div>
-        <div className="flex-1">
-          <p className="text-[10px] font-black text-blue-500 uppercase tracking-[0.2em]">Weekly Mass Displacement</p>
-          <p className="text-sm text-zinc-300 leading-tight mt-1">
-            Lekker bezig, <span className="text-white font-bold capitalize">{currentUser}</span>! Je hebt deze week het gewicht van <span className="text-blue-400 font-black">{count}x {name}</span> verzet.
+
+        <div className="flex-1 min-w-0">
+          {/* RANK TITLE */}
+          <div className="flex justify-between items-baseline mb-1">
+            <span className={`text-[9px] font-black uppercase tracking-[0.2em] ${rank.color}`}>
+              {rank.title}
+            </span>
+            <span className="text-[9px] font-mono text-zinc-600">WEEKLY LOAD</span>
+          </div>
+
+          {/* MAIN TEXT */}
+          <p className="text-xs text-zinc-300 leading-relaxed truncate-lines-2">
+            <span className="text-white font-bold capitalize">{currentUser}</span>, je hebt deze week 
+            <span className={`font-black ml-1 ${rank.color}`}>{totalVolume.toLocaleString()} KG</span> verplaatst.
+          </p>
+          
+          <p className="text-[11px] text-zinc-500 mt-1 italic">
+            Dat is gelijk aan <span className="text-white font-bold">{count}x {name}</span>.
           </p>
         </div>
       </div>
       
-      <div className="mt-4 pt-3 border-t border-white/5 flex justify-between items-center">
-        <span className="text-[9px] font-mono text-zinc-600 uppercase">Totaal Volume:</span>
-        <span className="text-xs font-black text-zinc-400 font-mono">{totalVolume.toLocaleString()} KG</span>
+      {/* PROGRESS BAR (Visual Flair) */}
+      <div className="mt-4 h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+         <div 
+            className={`h-full ${rank.color.replace('text-', 'bg-')} transition-all duration-1000 ease-out`} 
+            style={{ width: `${Math.min((totalVolume / 100000) * 100, 100)}%` }} 
+         />
       </div>
     </div>
   )
