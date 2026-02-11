@@ -29,15 +29,18 @@ export default function Settings({ weeklyGoal, onGoalChange }: SettingsProps) {
           </div>
         </div>
 
-        <div className="flex justify-between items-center bg-black/20 p-4 rounded-xl border border-white/5">
-          <div className="flex gap-2">
+        {/* DE FIX: overflow-x-auto zorgt dat je kunt scrollen als het niet past */}
+        <div className="bg-black/20 py-4 rounded-xl border border-white/5">
+          <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar snap-x">
             {[1, 2, 3, 4, 5, 6, 7].map((num) => (
               <button
                 key={num}
                 onClick={() => updateGoal(num)}
-                className={`w-10 h-10 rounded-lg font-mono font-black transition-all ${
+                // flex-shrink-0 zorgt dat de knoppen niet geplet worden
+                // snap-center zorgt voor een fijn 'klik' gevoel tijdens scrollen
+                className={`flex-shrink-0 w-12 h-12 rounded-xl font-mono font-black transition-all snap-center flex items-center justify-center text-sm ${
                   weeklyGoal === num 
-                    ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]' 
+                    ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] scale-105' 
                     : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'
                 }`}
               >
@@ -51,8 +54,6 @@ export default function Settings({ weeklyGoal, onGoalChange }: SettingsProps) {
           Dit doel wordt gebruikt om je voortgang in de Consistency Pulse te berekenen.
         </p>
       </div>
-
-      
     </div>
   )
 }
