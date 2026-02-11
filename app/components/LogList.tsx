@@ -15,9 +15,7 @@ interface LogListProps {
 
 export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted }: LogListProps) {
   const [logs, setLogs] = useState<any[]>([])
-  const [allTimeMaxes, setAllTimeMaxes] = useState<{[key: string]: number}>({})
-  
-  // NIEUW: We houden bij wat de max is van VANDAAG per oefening
+  const [prevBests, setPrevBests] = useState<{[key: string]: number}>({})
   const [dailyMaxes, setDailyMaxes] = useState<{[key: string]: number}>({})
 
   const parseNote = (note: string) => {
@@ -43,9 +41,13 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const getStats = (sets: any[]) => {
     let vol = 0, max = 0;
     sets?.forEach(s => {
+      // Warmup sets tellen we liever niet mee voor de max, maar voor volume mag wel
+      // Als je dat wel wilt, kun je hier checken op s.type !== 'warmup'
       const g = parseFloat(s.gewicht) || 0;
       vol += g * (parseFloat(s.reps) || 0);
-      if (g > max) max = g;
+      
+      // We negeren warm-ups voor de MAX berekening voor PRs
+      if (s.type !== 'warmup' && g > max) max = g;
     });
     return { vol, max };
   }
@@ -55,26 +57,33 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     if (data) {
       setLogs(data);
 
-      // 1. Bereken de maxes van VANDAAG
       const dMax: {[key: string]: number} = {};
       data.forEach(log => {
         const { max } = getStats(log.sets_data);
-        // Als dit gewicht hoger is dan wat we tot nu toe hebben gezien vandaag, sla het op
         if (!dMax[log.oefening_naam] || max > dMax[log.oefening_naam]) {
           dMax[log.oefening_naam] = max;
         }
       });
       setDailyMaxes(dMax);
 
-      // 2. Bereken de maxes van het VERLEDEN (All Time tot gisteren)
-      const maxes: any = {};
+      const prevs: any = {};
       for (const log of data) {
-        const { data: hist } = await supabase.from('logs').select('sets_data').eq('oefening_naam', log.oefening_naam).lt('datum', selectedDate);
+        const { data: hist } = await supabase
+            .from('logs')
+            .select('sets_data')
+            .eq('oefening_naam', log.oefening_naam)
+            .lt('datum', selectedDate)
+            .order('datum', { ascending: false })
+            .limit(5);
+
         let hMax = 0;
-        hist?.forEach(o => o.sets_data?.forEach((s: any) => { if (parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht); }));
-        maxes[log.oefening_naam] = hMax;
+        hist?.forEach(o => o.sets_data?.forEach((s: any) => { 
+            // Ook hier: check of het geen warmup was in het verleden
+            if (s.type !== 'warmup' && parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht); 
+        }));
+        prevs[log.oefening_naam] = hMax;
       }
-      setAllTimeMaxes(maxes);
+      setPrevBests(prevs);
     }
   }
 
@@ -94,15 +103,23 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     <div className="space-y-4 pb-12">
       {logs.map((log) => {
         const { vol, max } = getStats(log.sets_data);
-        const prevBest = allTimeMaxes[log.oefening_naam] || 0;
+        const prevBest = prevBests[log.oefening_naam] || 0;
         
-        // DE FIX:
-        // Het is pas visueel een PR als:
-        // 1. Je record van vorig keer is verbroken (max > prevBest)
-        // 2. Dit ook echt je beste set van VANDAAG is (max === dailyMaxes...)
         const isDailyBest = dailyMaxes[log.oefening_naam] === max;
         const isPR = isDailyBest && max > prevBest && prevBest > 0;
         
+        let trend = null;
+        if (prevBest > 0) {
+            const diff = max - prevBest;
+            if (diff > 0) {
+                trend = <span className="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded ml-2">▲ +{diff}kg</span>
+            } else if (diff < 0) {
+                trend = <span className="text-[9px] font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded ml-2">▼ {diff}kg</span>
+            } else {
+                trend = <span className="text-[9px] font-bold text-zinc-500 bg-white/5 px-1.5 py-0.5 rounded ml-2">=</span>
+            }
+        }
+
         const { badge, text } = parseNote(log.notitie);
 
         return (
@@ -132,9 +149,12 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 <p className={THEME.textMuted}>Volume</p>
                 <p className="font-mono text-zinc-100 font-bold">{vol}kg</p>
               </div>
-              <div className="bg-black/20 rounded-xl p-3 border border-white/5">
+              <div className="bg-black/20 rounded-xl p-3 border border-white/5 flex flex-col justify-center">
                 <p className={isPR ? 'text-amber-500/50 text-[10px] font-bold uppercase tracking-widest' : THEME.textMuted}>Max</p>
-                <p className={`font-mono font-bold ${isPR ? 'text-amber-500' : 'text-zinc-100'}`}>{max}kg</p>
+                <div className="flex items-center">
+                    <p className={`font-mono font-bold ${isPR ? 'text-amber-500' : 'text-zinc-100'}`}>{max}kg</p>
+                    {trend}
+                </div>
               </div>
             </div>
 
@@ -148,14 +168,38 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
             )}
 
             <div className="space-y-1">
-              {log.sets_data?.map((s: any, i: number) => (
-                <div key={i} className="flex justify-between items-center py-2 border-b border-white/5 last:border-0">
-                  <span className="text-zinc-600 font-mono text-[9px]">SET {i+1}</span>
-                  <span className={`font-mono text-sm ${isPR && parseFloat(s.gewicht) === max ? 'text-amber-500 font-bold' : 'text-zinc-400'}`}>
-                    {s.gewicht}kg × {s.reps}
-                  </span>
-                </div>
-              ))}
+              {log.sets_data?.map((s: any, i: number) => {
+                // VISUELE LOGICA VOOR LOG LIST
+                let setBadge = null
+                let opacity = 'opacity-100'
+                let rowColor = 'text-zinc-400'
+                
+                if (s.type === 'warmup') {
+                    setBadge = <span className="text-[8px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded mr-2">W</span>
+                    opacity = 'opacity-50' 
+                } else if (s.type === 'backoff') {
+                    setBadge = <span className="text-[8px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded mr-2">B</span>
+                } else if (s.type === 'dropset') {
+                    setBadge = <span className="text-[8px] font-bold text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded mr-2">D</span>
+                }
+
+                if (isPR && parseFloat(s.gewicht) === max && s.type !== 'warmup') {
+                    rowColor = 'text-amber-500 font-bold'
+                    opacity = 'opacity-100'
+                }
+
+                return (
+                  <div key={i} className={`flex justify-between items-center py-2 border-b border-white/5 last:border-0 ${opacity}`}>
+                    <div className="flex items-center">
+                        <span className="text-zinc-600 font-mono text-[9px] w-8">SET {i+1}</span>
+                        {setBadge}
+                    </div>
+                    <span className={`font-mono text-sm ${rowColor}`}>
+                      {s.gewicht}kg × {s.reps}
+                    </span>
+                  </div>
+                )
+              })}
             </div>
             
             <ProgressGraph oefeningNaam={log.oefening_naam} selectedDate={selectedDate} />

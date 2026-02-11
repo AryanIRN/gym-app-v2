@@ -13,6 +13,7 @@
     "@supabase/supabase-js": "^2.95.3",
     "@types/canvas-confetti": "^1.9.0",
     "canvas-confetti": "^1.9.4",
+    "html-to-image": "^1.11.13",
     "modern-screenshot": "^4.6.8",
     "next": "16.1.6",
     "react": "19.2.3",

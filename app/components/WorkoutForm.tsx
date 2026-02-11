@@ -6,12 +6,13 @@ import { IntensitySelector } from './workout/IntensitySelector'
 import { SetRow } from './workout/SetRow'
 import { RestTimer } from './workout/RestTimer'
 import { SessionAnalysis } from './workout/SessionAnalysis'
+import PRCard from './workout/PRCard'
 import confetti from 'canvas-confetti'
 
 type LogEntry = {
   id?: number
   oefening_naam: string
-  sets_data: { gewicht: number; reps: number }[]
+  sets_data: { gewicht: number; reps: number; type?: string }[]
   notitie?: string
   categorie?: string
 }
@@ -25,7 +26,7 @@ interface WorkoutFormProps {
 
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit }: WorkoutFormProps) {
   const [naam, setNaam] = useState('')
-  const [sets, setSets] = useState<{ gewicht: number; reps: number }[]>([{ gewicht: 0, reps: 0 }])
+  const [sets, setSets] = useState<{ gewicht: number; reps: number; type?: string }[]>([{ gewicht: 0, reps: 0 }])
   const [notitie, setNotitie] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | null>(null)
   
@@ -36,6 +37,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [alleOefeningen, setAlleOefeningen] = useState<any[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
+  const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
 
   // 1. EDIT MODUS
   useEffect(() => {
@@ -74,12 +76,16 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     loadData()
   }, [])
 
-  // 3. Ghost Data
+  // 3. Ghost Data Fetching
   useEffect(() => {
     if (initialLog) return
 
     const fetchGhost = async () => {
-      if (naam.length < 3) return setSmartLoad(null)
+      if (naam.length < 3) {
+        setSmartLoad(null)
+        setGhostSets(null)
+        return
+      }
       
       const { data } = await supabase
         .from('logs')
@@ -93,14 +99,16 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         const prevSets = data[0].sets_data
         setGhostSets(prevSets)
         
-        const topSet = prevSets.reduce((prev: any, curr: any) => (curr.gewicht > prev.gewicht) ? curr : prev)
-        const prevNote = data[0].notitie || ''
+        const topSet = prevSets.reduce((prev: any, curr: any) => {
+            if (curr.type === 'warmup') return prev;
+            return (curr.gewicht > prev.gewicht) ? curr : prev
+        }, prevSets[0])
 
         if (sets.length === 1 && sets[0].gewicht === 0) {
           setSets(prevSets.map(() => ({ gewicht: 0, reps: 0 })))
         }
 
-        setSmartLoad(`Vorige: ${prevSets.length} sets | Top: ${topSet.gewicht}kg × ${topSet.reps} ${prevNote ? `| 📝 ${prevNote}` : ''}`)
+        setSmartLoad(`Top: ${topSet.gewicht}kg × ${topSet.reps}`)
       } else {
         setSmartLoad(null)
         setGhostSets(null)
@@ -108,6 +116,43 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     }
     fetchGhost()
   }, [naam, selectedDate, initialLog])
+
+  // --- NIEUW: DE HISTORY PEEK RENDERER ---
+  const renderPreviousSession = () => {
+    if (!ghostSets || ghostSets.length === 0) return null;
+
+    return (
+      <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 mb-2 animate-in slide-in-from-top-2 duration-500">
+        <div className="flex justify-between items-center mb-3 border-b border-white/5 pb-2">
+          <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Previous Session</h4>
+          <span className="text-[9px] font-bold text-blue-500/50 uppercase tracking-widest">History Peek</span>
+        </div>
+        <div className="space-y-2">
+          {ghostSets.map((s: any, i: number) => (
+            <div key={i} className="flex justify-between items-center opacity-40">
+              <div className="flex items-center gap-2">
+                <span className="text-[9px] font-mono text-zinc-600 w-8">SET {i + 1}</span>
+                {s.type && (
+                  <span className={`text-[8px] font-bold px-1 rounded uppercase ${
+                    s.type === 'warmup' ? 'text-amber-500 bg-amber-500/10' : 
+                    s.type === 'backoff' ? 'text-blue-400 bg-blue-500/10' : 
+                    'text-purple-400 bg-purple-500/10'
+                  }`}>
+                    {s.type[0]}
+                  </span>
+                )}
+              </div>
+              <div className="flex gap-4 font-mono">
+                <span className="text-xs font-bold text-white w-10 text-right">{s.gewicht}kg</span>
+                <span className="text-xs text-zinc-600">×</span>
+                <span className="text-xs font-bold text-white w-6 text-left">{s.reps}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -125,28 +170,22 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       categorie: selCat || matching?.categorie || 'Overig'
     }
 
-    // --- NIEUW: Check wat je vandaag al hebt gedaan ---
     const { data: todayLogs } = await supabase
       .from('logs')
       .select('sets_data')
       .eq('oefening_naam', naam)
       .eq('datum', selectedDate)
 
-    // Bereken het dag-record tot nu toe
     let maxToday = 0
     if (todayLogs) {
       todayLogs.forEach(log => {
-        // Skip de log die we nu aan het editen zijn (anders vergelijk je met jezelf)
-        // Maar aangezien confetti alleen bij nieuwe logs werkt, is dit vooral voor de zekerheid
         log.sets_data.forEach((s: any) => {
-          if (s.gewicht > maxToday) maxToday = s.gewicht
+          if (s.gewicht > maxToday && s.type !== 'warmup') maxToday = s.gewicht
         })
       })
     }
-    // -------------------------------------------------
 
     let error;
-
     if (initialLog?.id) {
       const res = await supabase.from('logs').update(payload).eq('id', initialLog.id)
       error = res.error
@@ -156,22 +195,19 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     }
 
     if (!error) {
-      // --- SLIMME CONFETTI LOGICA ---
-      // We vuren confetti alleen als:
-      // 1. Het een nieuwe log is (geen edit)
-      // 2. We ghost data hebben (vorige sessie historie)
-      // 3. Je huidige max hoger is dan vorige sessie max
-      // 4. NIEUW: Je huidige max OOK hoger is dan wat je vandaag al hebt gedaan
       if (!initialLog && ghostSets && ghostSets.length > 0) {
-        const currentMax = Math.max(...cleanSets.map(s => s.gewicht))
-        const prevMax = Math.max(...ghostSets.map((s: any) => s.gewicht))
+        const currentMax = Math.max(...cleanSets.filter(s => s.type !== 'warmup').map(s => s.gewicht))
+        const prevMax = Math.max(...ghostSets.filter((s:any) => s.type !== 'warmup').map((s: any) => s.gewicht))
         
         if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday) {
            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+           setShowPRCard({
+             exercise: naam,
+             weight: currentMax,
+             reps: cleanSets.find(s => s.gewicht === currentMax)?.reps || 0
+           })
         }
       }
-      // -----------------------------------------
-
       setNaam('')
       setSets([{ gewicht: 0, reps: 0 }])
       setNotitie('')
@@ -200,14 +236,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         <div className="space-y-2">
           <div className="relative">
             <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
-            {!initialLog && smartLoad && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
+            {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
           </div>
           
-          {!initialLog && smartLoad && (
-            <div className="bg-blue-600/5 border-l-2 border-blue-500/50 px-3 py-2 rounded-r-xl animate-in slide-in-from-top-1">
-              <p className="text-[10px] text-blue-400 italic leading-relaxed">{smartLoad}</p>
-            </div>
-          )}
+          {/* DE HISTORY PEEK WORDT HIER GETOOND */}
+          {!initialLog && naam.length >= 3 && renderPreviousSession()}
         </div>
 
         <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
@@ -236,6 +269,16 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           </button>
         </div>
       </form>
+
+      {showPRCard && (
+        <PRCard 
+          exercise={showPRCard.exercise}
+          weight={showPRCard.weight}
+          reps={showPRCard.reps}
+          date={new Date().toLocaleDateString('nl-NL')}
+          onClose={() => setShowPRCard(null)}
+        />
+      )}
 
       {!initialLog && <SessionAnalysis selectedDate={selectedDate} />}
     </section>

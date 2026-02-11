@@ -3,21 +3,60 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 
-export default function VisitHistory({ onDayClick }: { onDayClick: (date: string) => void }) {
+interface VisitHistoryProps {
+  onDayClick: (date: string) => void
+}
+
+export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
   const [visits, setVisits] = useState<string[]>([])
-  // Let op: Ik heb de Fetch logic iets aangepast zodat hij de 'visits' state ook echt vult
+  const [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date())
 
   useEffect(() => {
-    const fetchAllVisits = async () => {
-      const { data } = await supabase.from('logs').select('datum')
+    const fetchHistory = async () => {
+      const { data } = await supabase
+        .from('logs')
+        .select('datum, oefening_naam, sets_data')
+        .order('datum', { ascending: true })
+
       if (data) {
-        // Zorg dat we strings opslaan
-        const uniqueDays = Array.from(new Set(data.map(d => d.datum)))
-        setVisits(uniqueDays)
+        const uniqueVisits = new Set<string>()
+        const prDates = new Set<string>()
+        const exerciseRecords: { [key: string]: number } = {} 
+
+        data.forEach(log => {
+          uniqueVisits.add(log.datum)
+
+          // 1. Bepaal de max van DEZE sessie
+          let sessionMax = 0
+          if (Array.isArray(log.sets_data)) {
+            log.sets_data.forEach((s: any) => {
+              const g = parseFloat(s.gewicht) || 0
+              if (g > sessionMax) sessionMax = g
+            })
+          }
+
+          // 2. Haal het record op dat we TOT NU TOE kennen
+          const currentRecord = exerciseRecords[log.oefening_naam] || 0
+
+          // 3. De Check
+          if (sessionMax > currentRecord) {
+            // We updaten het record sowieso, want dit is de nieuwe lat
+            exerciseRecords[log.oefening_naam] = sessionMax
+
+            // MAAR: We markeren het alleen als PR-dag als er al een vorig record was (> 0).
+            // De allereerste keer telt dus niet mee.
+            if (currentRecord > 0) {
+              prDates.add(log.datum)
+            }
+          }
+        })
+
+        setVisits(Array.from(uniqueVisits))
+        setPrDays(Array.from(prDates))
       }
     }
-    fetchAllVisits()
+    fetchHistory()
   }, [])
 
   const year = viewDate.getFullYear()
@@ -28,7 +67,6 @@ export default function VisitHistory({ onDayClick }: { onDayClick: (date: string
 
   const monthName = viewDate.toLocaleString('nl-NL', { month: 'long', year: 'numeric' })
 
-  // Helpers voor navigatie
   const prevMonth = () => setViewDate(new Date(year, month - 1, 1))
   const nextMonth = () => setViewDate(new Date(year, month + 1, 1))
 
@@ -36,7 +74,7 @@ export default function VisitHistory({ onDayClick }: { onDayClick: (date: string
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="text-center space-y-1">
         <h2 className={THEME.heading + " text-2xl"}>Visit <span className="text-blue-500">Archive</span></h2>
-        <p className={THEME.textMuted}>Consistentie is koning</p>
+        <p className={THEME.textMuted}>Jouw trainingsgeschiedenis</p>
       </div>
 
       <div className={`${THEME.surface} ${THEME.card}`}>
@@ -47,7 +85,6 @@ export default function VisitHistory({ onDayClick }: { onDayClick: (date: string
         </div>
 
         <div className="grid grid-cols-7 gap-2">
-          {/* HIER WAS DE FOUT: Nu gebruiken we 'i' (index) als key */}
           {['M', 'D', 'W', 'D', 'V', 'Z', 'Z'].map((d, i) => (
             <span key={i} className="text-[8px] font-black text-zinc-700 text-center mb-2">{d}</span>
           ))}
@@ -56,25 +93,31 @@ export default function VisitHistory({ onDayClick }: { onDayClick: (date: string
           
           {Array.from({ length: daysInMonth }).map((_, i) => {
             const d = i + 1
-            // Let op timezone issues, maar voor simpele logica werkt dit vaak prima:
-            const dateObj = new Date(year, month, d);
-            // Corrigeer voor timezone offset om de juiste YYYY-MM-DD string te krijgen
-            const dateStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+            const dateObj = new Date(year, month, d)
+            const dateStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0]
             
             const hasVisited = visits.includes(dateStr)
+            const isPR = prDays.includes(dateStr)
             const isToday = dateStr === new Date().toISOString().split('T')[0]
+
+            let btnClass = 'bg-white/5 border-transparent text-zinc-600 hover:border-zinc-700'
+            
+            if (hasVisited) {
+                if (isPR) {
+                    btnClass = 'bg-amber-500/10 border-amber-500 text-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
+                } else {
+                    btnClass = 'bg-blue-600 border-blue-400 text-white shadow-[0_0_10px_rgba(37,99,235,0.2)]'
+                }
+            }
 
             return (
               <button
                 key={d}
                 onClick={() => onDayClick(dateStr)}
-                className={`aspect-square rounded-lg flex items-center justify-center text-[10px] font-mono transition-all border ${
-                  hasVisited 
-                    ? 'bg-blue-600 border-blue-400 text-white shadow-[0_0_10px_rgba(37,99,235,0.2)]' 
-                    : 'bg-white/5 border-transparent text-zinc-600 hover:border-zinc-700'
-                } ${isToday ? 'ring-1 ring-white/30' : ''}`}
+                className={`aspect-square rounded-lg flex flex-col items-center justify-center transition-all border ${btnClass} ${isToday ? 'ring-1 ring-white' : ''}`}
               >
-                {d}
+                <span className="text-[10px] font-mono font-bold">{d}</span>
+                {isPR && <span className="text-[8px] leading-none mt-[-2px]">🏆</span>}
               </button>
             )
           })}
@@ -84,12 +127,12 @@ export default function VisitHistory({ onDayClick }: { onDayClick: (date: string
       <div className="grid grid-cols-2 gap-3">
         <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
           <p className={THEME.textMuted}>Totaal Sessies</p>
-          <p className="text-2xl font-black italic text-blue-500">{visits.length}</p>
+          <p className="text-2xl font-black italic text-zinc-100">{visits.length}</p>
         </div>
+        
         <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className={THEME.textMuted}>Maand Score</p>
-          <p className="text-2xl font-black italic text-zinc-100">
-             {/* Filter logic iets veiliger gemaakt */}
+          <p className={THEME.textMuted}>Deze Maand</p>
+          <p className="text-2xl font-black italic text-blue-500">
             {visits.filter(v => v.startsWith(viewDate.toISOString().slice(0, 7))).length}
           </p>
         </div>
