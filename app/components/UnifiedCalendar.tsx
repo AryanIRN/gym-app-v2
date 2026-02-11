@@ -3,7 +3,15 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 
-export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, weeklyGoal }: any) {
+interface UnifiedCalendarProps {
+  selectedDate: string
+  onDateSelect: (date: string) => void
+  refreshTrigger: number
+  weeklyGoal: number
+  currentUser: string // <--- TOEGEVOEGD
+}
+
+export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, weeklyGoal, currentUser }: UnifiedCalendarProps) {
   const [activeDays, setActiveDays] = useState<string[]>([]), [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date(selectedDate))
   const todayStr = new Date().toISOString().split('T')[0]
@@ -13,21 +21,38 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       const curr = new Date(viewDate), day = curr.getDay(), diff = curr.getDate() - day + (day === 0 ? -6 : 1)
       const monday = new Date(curr.setDate(diff)), first = monday.toISOString().split('T')[0]
       const last = new Date(new Date(monday).setDate(monday.getDate() + 6)).toISOString().split('T')[0]
-      const { data: logs } = await supabase.from('logs').select('datum, oefening_naam, sets_data').gte('datum', first).lte('datum', last)
+      
+      const { data: logs } = await supabase
+        .from('logs')
+        .select('datum, oefening_naam, sets_data')
+        .eq('username', currentUser) // <--- FILTER OP USER
+        .gte('datum', first)
+        .lte('datum', last)
+
       if (logs) {
         setActiveDays(Array.from(new Set(logs.map(d => d.datum))))
         const daysWithPR: string[] = []
         for (const log of logs) {
-          const { data: hist } = await supabase.from('logs').select('sets_data').eq('oefening_naam', log.oefening_naam).lt('datum', log.datum)
-          let hMax = 0; hist?.forEach(old => old.sets_data?.forEach((s: any) => { if (parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht) }))
-          const cMax = Math.max(...log.sets_data.map((s: any) => parseFloat(s.gewicht) || 0))
+          const { data: hist } = await supabase
+            .from('logs')
+            .select('sets_data')
+            .eq('username', currentUser) // <--- FILTER OP USER HISTORIE
+            .eq('oefening_naam', log.oefening_naam)
+            .lt('datum', log.datum)
+
+          let hMax = 0; 
+          hist?.forEach(old => old.sets_data?.forEach((s: any) => { 
+            if (s.type !== 'warmup' && parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht) 
+          }))
+          
+          const cMax = Math.max(...log.sets_data.filter((s:any) => s.type !== 'warmup').map((s: any) => parseFloat(s.gewicht) || 0))
           if (hMax > 0 && cMax > hMax && !daysWithPR.includes(log.datum)) daysWithPR.push(log.datum)
         }
         setPrDays(daysWithPR)
       }
     }
     fetch()
-  }, [viewDate, refreshTrigger])
+  }, [viewDate, refreshTrigger, currentUser]); // <--- REFRESH BIJ USER SWITCH
 
   return (
     <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden`}>
@@ -36,7 +61,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
           <button onClick={() => setViewDate(new Date(viewDate.setDate(viewDate.getDate() - 7)))} className={THEME.btnGhost}>←</button>
           <div className="flex flex-col items-center">
             <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">{viewDate.toLocaleString('nl-NL', { month: 'long' })}</h3>
-            {selectedDate !== todayStr && <button onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }} className="text-[7px] font-black text-blue-500 uppercase mt-1 animate-pulse">Ga naar vandaag</button>}
+            {selectedDate !== todayStr && <button onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }} className="text-[7px] font-black text-blue-500 uppercase mt-1">Vandaag</button>}
           </div>
           <button onClick={() => setViewDate(new Date(viewDate.setDate(viewDate.getDate() + 7)))} className={THEME.btnGhost}>→</button>
         </div>

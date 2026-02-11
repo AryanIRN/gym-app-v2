@@ -3,91 +3,74 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { supabase } from "@/lib/supabase";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+const apiKey = process.env.GEMINI_API_KEY;
+const genAI = new GoogleGenerativeAI(apiKey || "");
 
-// --- AI CORE ACTIONS ---
-
-/**
- * TREND COACH: Voor het snelle advies op het dashboard.
- */
 export async function getGymAdvice(prompt: string) {
   try {
-    const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-    
+    if (!apiKey) throw new Error("GEMINI_API_KEY ontbreekt");
+
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-2.0-flash", 
+      generationConfig: { maxOutputTokens: 500, temperature: 0.7 } 
+    });
+
     const result = await model.generateContent(prompt);
-    return result.response.text();
+    const response = await result.response;
+    
+    return {
+      text: response.text(),
+      usage: response.usageMetadata
+    };
   } catch (error: any) {
     console.error("TITAN ADVICE ERROR:", error.message);
-    
-    // Fallback naar pro als preview even niet reageert
-    try {
-      const fallback = genAI.getGenerativeModel({ model: "gemini-pro" });
-      const res = await fallback.generateContent(prompt);
-      return res.response.text();
-    } catch (e) {
-      return "Titan Intelligence offline. Check terminal voor 404/403 errors.";
-    }
+    return { text: `Systeemfout: ${error.message}`, usage: null };
   }
 }
 
-/**
- * COMMAND CENTER CHAT: Voor de diepe gesprekken over je data.
- */
+export async function getTitanDeepAnalysis(prompt: string) {
+  try {
+    const model = genAI.getGenerativeModel({ 
+      model: "gemini-2.0-flash", 
+      generationConfig: { maxOutputTokens: 1000, temperature: 0.8 } 
+    });
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+
+    return {
+      text: response.text(),
+      usage: response.usageMetadata
+    };
+  } catch (error: any) {
+    console.error("TITAN DEEP ERROR:", error.message);
+    return { text: "Analyse systeem offline. Check terminal.", usage: null };
+  }
+}
+
 export async function chatWithTitan(userMessage: string, historySummary: string) {
   try {
     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
+    const prompt = `Jij bent TITAN AI. Context: ${historySummary}. Vraag: ${userMessage}.`;
     
-    const prompt = `
-      Jij bent de TITAN Elite Coach. Een high-performance trainer die spreekt in feiten en motivatie.
-      
-      TRAININGSHISTORIE:
-      ${historySummary}
-      
-      VRAAG: "${userMessage}"
-      
-      STIJLREGELS:
-      1. Wees beknopt (maximaal 5-6 zinnen).
-      2. Erken prestaties direct (bijv. die 155kg bench is bruut).
-      3. Geef 1 of 2 harde technische tips gebaseerd op progressive overload.
-      4. Gebruik een krachtige, sport-tech toon (geen overbodige intro's/outro's).
-      5. Formatteer belangrijke stats in **bold**.
-    `;
-
     const result = await model.generateContent(prompt);
-    return result.response.text();
+    const response = await result.response;
+
+    return {
+      text: response.text(),
+      usage: response.usageMetadata
+    };
   } catch (error: any) {
-    console.error("TITAN COMMAND ERROR:", error.message);
-    return `Strategisch systeem herstelt. Error: ${error.message}`;
+    console.error("TITAN CHAT ERROR:", error.message);
+    return { text: "Chat offline. Check terminal.", usage: null };
   }
 }
 
-// --- DATABASE CRUD ACTIONS ---
-
-/**
- * Verwijder een log sessie
- */
 export async function deleteLog(id: string) {
-  const { error } = await supabase
-    .from('logs')
-    .delete()
-    .eq('id', id);
-  
-  if (error) throw new Error(error.message);
+  await supabase.from('logs').delete().eq('id', id);
   return { success: true };
 }
 
-/**
- * Update een bestaande log sessie
- */
-export async function updateLog(id: string, updates: { oefening_naam: string, sets_data: any[] }) {
-  const { error } = await supabase
-    .from('logs')
-    .update({ 
-      oefening_naam: updates.oefening_naam, 
-      sets_data: updates.sets_data 
-    })
-    .eq('id', id);
-  
-  if (error) throw new Error(error.message);
+export async function updateLog(id: string, updates: any) {
+  await supabase.from('logs').update(updates).eq('id', id);
   return { success: true };
 }

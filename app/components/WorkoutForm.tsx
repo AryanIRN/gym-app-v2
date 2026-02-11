@@ -5,7 +5,6 @@ import { THEME } from '@/lib/theme'
 import { IntensitySelector } from './workout/IntensitySelector'
 import { SetRow } from './workout/SetRow'
 import { RestTimer } from './workout/RestTimer'
-import { SessionAnalysis } from './workout/SessionAnalysis'
 import PRCard from './workout/PRCard'
 import confetti from 'canvas-confetti'
 
@@ -22,9 +21,10 @@ interface WorkoutFormProps {
   onSaved: () => void
   initialLog?: LogEntry | null
   onCancelEdit?: () => void
+  currentUser: string // <--- VERPLICHT TOEGEVOEGD
 }
 
-export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit }: WorkoutFormProps) {
+export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
   const [naam, setNaam] = useState('')
   const [sets, setSets] = useState<{ gewicht: number; reps: number; type?: string }[]>([{ gewicht: 0, reps: 0 }])
   const [notitie, setNotitie] = useState('')
@@ -76,7 +76,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     loadData()
   }, [])
 
-  // 3. Ghost Data Fetching
+  // 3. Ghost Data Fetching (Gefilterd op currentUser)
   useEffect(() => {
     if (initialLog) return
 
@@ -91,6 +91,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         .from('logs')
         .select('sets_data, notitie')
         .eq('oefening_naam', naam)
+        .eq('username', currentUser) // Filter op de huidige atleet
         .lt('datum', selectedDate)
         .order('datum', { ascending: false })
         .limit(1)
@@ -115,9 +116,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       }
     }
     fetchGhost()
-  }, [naam, selectedDate, initialLog])
+  }, [naam, selectedDate, initialLog, currentUser])
 
-  // --- NIEUW: DE HISTORY PEEK RENDERER ---
   const renderPreviousSession = () => {
     if (!ghostSets || ghostSets.length === 0) return null;
 
@@ -125,7 +125,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 mb-2 animate-in slide-in-from-top-2 duration-500">
         <div className="flex justify-between items-center mb-3 border-b border-white/5 pb-2">
           <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Previous Session</h4>
-          <span className="text-[9px] font-bold text-blue-500/50 uppercase tracking-widest">History Peek</span>
+          <span className="text-[9px] font-bold text-blue-500/50 uppercase tracking-widest">{currentUser} History</span>
         </div>
         <div className="space-y-2">
           {ghostSets.map((s: any, i: number) => (
@@ -164,6 +164,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
     const payload = {
       oefening_naam: naam,
+      username: currentUser, // Cruciaal voor multi-user
       datum: selectedDate,
       sets_data: cleanSets,
       notitie: finalNote,
@@ -174,6 +175,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       .from('logs')
       .select('sets_data')
       .eq('oefening_naam', naam)
+      .eq('username', currentUser) // Filter op user
       .eq('datum', selectedDate)
 
     let maxToday = 0
@@ -225,7 +227,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       {!initialLog && <RestTimer />}
 
       <form onSubmit={save} className={`${THEME.card} ${THEME.surface} space-y-4 border ${initialLog ? 'border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.1)]' : 'border-transparent'}`}>
-        
+        {/* Header Edit Mode */}
         {initialLog && (
           <div className="flex justify-between items-center pb-2 border-b border-white/5">
             <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest animate-pulse">⚠️ EDIT MODE</span>
@@ -233,35 +235,38 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           </div>
         )}
 
+        {/* Naam Input */}
         <div className="space-y-2">
           <div className="relative">
             <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
             {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
           </div>
-          
-          {/* DE HISTORY PEEK WORDT HIER GETOOND */}
           {!initialLog && naam.length >= 3 && renderPreviousSession()}
         </div>
 
         <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
 
+        {/* Categorieën */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
           {availableCategories.map(c => (
             <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-white/5 text-zinc-500'}`}>{c}</button>
           ))}
         </div>
 
+        {/* Sets */}
         <div className="space-y-2 border-t border-white/5 pt-4">
           {sets.map((s, i) => (
             <SetRow key={i} index={i} set={s} ghost={ghostSets?.[i]} onChange={(data) => {const n=[...sets]; n[i]=data; setSets(n)}} onRemove={() => setSets(sets.filter((_, idx) => idx !== i))} showRemove={sets.length > 1} />
           ))}
         </div>
 
+        {/* Notities & Intensiteit */}
         <div className="pt-2 flex flex-col gap-2">
           <IntensitySelector value={intensity} onChange={setIntensity} />
           <input type="text" value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Notitie (bijv: volgende keer zwaarder)" className="w-full bg-transparent border-b border-white/10 p-2 text-xs text-zinc-300 outline-none focus:border-blue-500" />
         </div>
 
+        {/* Save Buttons */}
         <div className="flex gap-3 pt-2">
           <button type="button" onClick={() => setSets([...sets, {gewicht: 0, reps: 0}])} className={THEME.btnSecondary + " flex-1 py-4 text-[10px]"}>+ ADD SET</button>
           <button type="submit" disabled={isSaving} className={THEME.btnPrimary + " flex-[2] py-4"}>
@@ -270,6 +275,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         </div>
       </form>
 
+      {/* PR Card Modal */}
       {showPRCard && (
         <PRCard 
           exercise={showPRCard.exercise}
@@ -279,8 +285,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           onClose={() => setShowPRCard(null)}
         />
       )}
-
-      {!initialLog && <SessionAnalysis selectedDate={selectedDate} />}
     </section>
   )
 }

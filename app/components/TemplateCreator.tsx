@@ -3,7 +3,12 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 
-export default function TemplateCreator({ onSave }: { onSave: () => void }) {
+interface TemplateCreatorProps {
+  onSave: () => void
+  currentUser: string // <--- TOEGEVOEGD
+}
+
+export default function TemplateCreator({ onSave, currentUser }: TemplateCreatorProps) {
   const [templateNaam, setTemplateNaam] = useState('')
   const [gekozenOefeningen, setGekozenOefeningen] = useState<any[]>([])
   const [alleOefeningen, setAlleOefeningen] = useState<any[]>([])
@@ -17,7 +22,6 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
       const { data } = await supabase.from('oefeningen').select('*').order('naam')
       if (data) {
         setAlleOefeningen(data)
-        // Haal unieke categorieën uit de database
         const uniqueCats = Array.from(new Set(data.map((o: any) => o.categorie))).filter(Boolean) as string[]
         setCategories(uniqueCats)
       }
@@ -36,7 +40,13 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
     if (!templateNaam || gekozenOefeningen.length === 0) return alert("Naam en oefeningen verplicht!")
     setIsSaving(true)
     try {
-      const { data: template, error: tErr } = await supabase.from('templates').insert([{ naam: templateNaam }]).select().single()
+      // Sla de template op MET de username
+      const { data: template, error: tErr } = await supabase
+        .from('templates')
+        .insert([{ naam: templateNaam, username: currentUser }]) // <--- HIER GEBRUIKT
+        .select()
+        .single()
+      
       if (tErr) throw tErr
 
       const oefeningenData = gekozenOefeningen.map((oef, index) => ({
@@ -55,7 +65,6 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
     }
   }
 
-  // Filter logica: filter op categorie ÉN op zoekterm
   const filtered = alleOefeningen.filter(o => {
     const matchesCat = selCat ? o.categorie === selCat : true
     const matchesSearch = o.naam.toLowerCase().includes(search.toLowerCase())
@@ -63,13 +72,11 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
   })
 
   return (
-    <div className={`${THEME.card} ${THEME.surface} border-dashed border-zinc-700 space-y-6 mb-8`}>
+    <div className={`${THEME.card} ${THEME.surface} border-dashed border-zinc-700 space-y-6 mb-8 animate-in fade-in zoom-in-95`}>
       <div className="text-center">
-        <h3 className={THEME.textMuted}>Template Builder</h3>
-        <p className="text-[10px] text-zinc-600 font-bold uppercase mt-1 text-center">Stel je nieuwe routine samen</p>
+        <h3 className={THEME.textMuted}>Template Builder ({currentUser})</h3>
       </div>
       
-      {/* 1. Template Naam */}
       <input 
         type="text" placeholder="Naam van je schema..." 
         value={templateNaam} onChange={e => setTemplateNaam(e.target.value)}
@@ -77,7 +84,6 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
       />
 
       <div className="space-y-4 pt-4 border-t border-white/5">
-        <p className={THEME.textMuted}>Stap 1: Kies Categorie</p>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           <button 
             onClick={() => setSelCat(null)}
@@ -95,15 +101,12 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
           ))}
         </div>
 
-        {/* 2. Oefening Selectie */}
-        <p className={THEME.textMuted}>Stap 2: Voeg Oefeningen toe</p>
         <div className="space-y-3">
           <input 
-            type="text" placeholder={`Zoek in ${selCat || 'alle oefeningen'}...`} 
+            type="text" placeholder={`Zoek oefening...`} 
             value={search} onChange={e => setSearch(e.target.value)}
             className={THEME.input + " py-3 text-xs"}
           />
-          
           <div className="grid grid-cols-1 gap-1 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
             {filtered.slice(0, 20).map(o => (
               <button 
@@ -118,20 +121,13 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
         </div>
       </div>
 
-      {/* 3. Geselecteerde lijst */}
       {gekozenOefeningen.length > 0 && (
         <div className="space-y-3 pt-4 border-t border-white/5">
-          <p className={THEME.textMuted}>Jouw Selectie ({gekozenOefeningen.length})</p>
           <div className="flex flex-wrap gap-2">
             {gekozenOefeningen.map(o => (
               <div key={o.id} className="bg-zinc-800 border border-white/10 pl-3 pr-1 py-1 rounded-lg flex items-center gap-2">
                 <span className="text-[10px] font-bold text-zinc-200">{o.naam}</span>
-                <button 
-                  onClick={() => setGekozenOefeningen(gekozenOefeningen.filter(x => x.id !== o.id))}
-                  className="w-6 h-6 flex items-center justify-center text-red-500/50 hover:text-red-500 transition-colors"
-                >
-                  ✕
-                </button>
+                <button onClick={() => setGekozenOefeningen(gekozenOefeningen.filter(x => x.id !== o.id))} className="w-6 h-6 text-red-500/50 hover:text-red-500">✕</button>
               </div>
             ))}
           </div>
@@ -140,9 +136,9 @@ export default function TemplateCreator({ onSave }: { onSave: () => void }) {
 
       <button 
         onClick={opslaan} disabled={isSaving || !templateNaam || gekozenOefeningen.length === 0}
-        className={`${THEME.btnPrimary} w-full py-4 mt-4 disabled:opacity-20 disabled:grayscale`}
+        className={`${THEME.btnPrimary} w-full py-4 mt-4`}
       >
-        {isSaving ? 'Bezig met opslaan...' : 'Schema Definitief Opslaan 💾'}
+        {isSaving ? 'Bezig met opslaan...' : 'Schema Opslaan 💾'}
       </button>
     </div>
   )

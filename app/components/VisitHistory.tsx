@@ -5,18 +5,21 @@ import { THEME } from '@/lib/theme'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
+  currentUser: string // Toegevoegd voor multi-user support
 }
 
-export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
+export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryProps) {
   const [visits, setVisits] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date())
 
   useEffect(() => {
     const fetchHistory = async () => {
+      // We filteren de historie direct op de actieve gebruiker
       const { data } = await supabase
         .from('logs')
         .select('datum, oefening_naam, sets_data')
+        .eq('username', currentUser) // Multi-user filter
         .order('datum', { ascending: true })
 
       if (data) {
@@ -27,7 +30,6 @@ export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
         data.forEach(log => {
           uniqueVisits.add(log.datum)
 
-          // 1. Bepaal de max van DEZE sessie
           let sessionMax = 0
           if (Array.isArray(log.sets_data)) {
             log.sets_data.forEach((s: any) => {
@@ -36,16 +38,12 @@ export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
             })
           }
 
-          // 2. Haal het record op dat we TOT NU TOE kennen
           const currentRecord = exerciseRecords[log.oefening_naam] || 0
 
-          // 3. De Check
           if (sessionMax > currentRecord) {
-            // We updaten het record sowieso, want dit is de nieuwe lat
             exerciseRecords[log.oefening_naam] = sessionMax
 
-            // MAAR: We markeren het alleen als PR-dag als er al een vorig record was (> 0).
-            // De allereerste keer telt dus niet mee.
+            // Markeer als PR als er een vorig record bestond
             if (currentRecord > 0) {
               prDates.add(log.datum)
             }
@@ -57,7 +55,7 @@ export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
       }
     }
     fetchHistory()
-  }, [])
+  }, [currentUser]) // Refresh de kalender zodra de user wisselt
 
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
@@ -74,7 +72,7 @@ export default function VisitHistory({ onDayClick }: VisitHistoryProps) {
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
       <div className="text-center space-y-1">
         <h2 className={THEME.heading + " text-2xl"}>Visit <span className="text-blue-500">Archive</span></h2>
-        <p className={THEME.textMuted}>Jouw trainingsgeschiedenis</p>
+        <p className={THEME.textMuted}>Trainingsgeschiedenis van <span className="text-white capitalize">{currentUser}</span></p>
       </div>
 
       <div className={`${THEME.surface} ${THEME.card}`}>

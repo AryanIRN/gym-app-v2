@@ -11,9 +11,10 @@ interface LogListProps {
   onEdit: (log: any) => void
   autoEditLogs?: any[]
   onAutoEditStarted?: () => void
+  currentUser: string // Toegevoegd voor multi-user support
 }
 
-export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted }: LogListProps) {
+export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted, currentUser }: LogListProps) {
   const [logs, setLogs] = useState<any[]>([])
   const [prevBests, setPrevBests] = useState<{[key: string]: number}>({})
   const [dailyMaxes, setDailyMaxes] = useState<{[key: string]: number}>({})
@@ -41,19 +42,24 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const getStats = (sets: any[]) => {
     let vol = 0, max = 0;
     sets?.forEach(s => {
-      // Warmup sets tellen we liever niet mee voor de max, maar voor volume mag wel
-      // Als je dat wel wilt, kun je hier checken op s.type !== 'warmup'
       const g = parseFloat(s.gewicht) || 0;
       vol += g * (parseFloat(s.reps) || 0);
       
-      // We negeren warm-ups voor de MAX berekening voor PRs
+      // We negeren warm-ups voor de MAX berekening voor PRs en trends
       if (s.type !== 'warmup' && g > max) max = g;
     });
     return { vol, max };
   }
 
   const fetchLogs = async () => {
-    const { data } = await supabase.from('logs').select('*').eq('datum', selectedDate).order('created_at', { ascending: false });
+    // 1. Haal de logs op van de huidige datum én de huidige gebruiker
+    const { data } = await supabase
+        .from('logs')
+        .select('*')
+        .eq('datum', selectedDate)
+        .eq('username', currentUser) // Multi-user filter
+        .order('created_at', { ascending: false });
+
     if (data) {
       setLogs(data);
 
@@ -66,19 +72,20 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
       });
       setDailyMaxes(dMax);
 
+      // 2. Haal de historische bests op (ook gefilterd op currentUser)
       const prevs: any = {};
       for (const log of data) {
         const { data: hist } = await supabase
             .from('logs')
             .select('sets_data')
             .eq('oefening_naam', log.oefening_naam)
+            .eq('username', currentUser) // Cruciaal: alleen eigen historie checken
             .lt('datum', selectedDate)
             .order('datum', { ascending: false })
             .limit(5);
 
         let hMax = 0;
         hist?.forEach(o => o.sets_data?.forEach((s: any) => { 
-            // Ook hier: check of het geen warmup was in het verleden
             if (s.type !== 'warmup' && parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht); 
         }));
         prevs[log.oefening_naam] = hMax;
@@ -90,7 +97,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   useEffect(() => {
     fetchLogs();
     if (autoEditLogs && onAutoEditStarted) onAutoEditStarted(); 
-  }, [selectedDate, refreshTrigger, autoEditLogs]);
+  }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]); // currentUser toegevoegd aan deps
 
   const handleDelete = async (id: string) => {
     if (confirm("Deze oefening verwijderen uit je log?")) {
@@ -169,7 +176,6 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
 
             <div className="space-y-1">
               {log.sets_data?.map((s: any, i: number) => {
-                // VISUELE LOGICA VOOR LOG LIST
                 let setBadge = null
                 let opacity = 'opacity-100'
                 let rowColor = 'text-zinc-400'
@@ -202,14 +208,15 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
               })}
             </div>
             
-            <ProgressGraph oefeningNaam={log.oefening_naam} selectedDate={selectedDate} />
+            {/* Vergeet niet de ProgressGraph ook de user mee te geven als je die hebt aangepast */}
+            <ProgressGraph oefeningNaam={log.oefening_naam} selectedDate={selectedDate} currentUser={currentUser} />
           </div>
         )
       })}
       
       {logs.length === 0 && (
         <div className="text-center py-12">
-          <p className="text-zinc-600 text-sm">Nog geen trainingen gelogd vandaag.</p>
+          <p className="text-zinc-600 text-sm">Nog geen trainingen gelogd vandaag voor {currentUser}.</p>
         </div>
       )}
     </div>
