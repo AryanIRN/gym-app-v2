@@ -12,7 +12,7 @@ import TemplateManager from '@/app/components/TemplateManager'
 import Settings from '@/app/components/Settings'
 import UnifiedCalendar from '@/app/components/UnifiedCalendar'
 import VisitHistory from '@/app/components/VisitHistory'
-import AISection from '@/app/components/AISection'
+// AISection is VERWIJDERD
 import TitanChat from '@/app/components/TitanChat'
 import ExerciseCodex from '@/app/components/ExerciseCodex'
 import MassVisualizer from '@/app/components/workout/MassVisualizer'
@@ -23,7 +23,6 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
   
-  // 'records' is uit de tabs, maar blijft een geldige view state
   const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard'>('dashboard')
   
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
@@ -129,7 +128,7 @@ export default function Home() {
           </button>
         </div>
         
-        {/* TABS: 'records' is hier verwijderd omdat hij nu boven staat */}
+        {/* TABS */}
         <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
           {['dashboard', 'activity', 'chat', 'library', 'codex', 'settings'].map((id) => (
             <button key={id} onClick={() => setCurrentView(id as any)} className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${currentView === id ? 'bg-blue-600 text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]' : 'text-zinc-600 hover:text-zinc-300'}`}>{id}</button>
@@ -151,10 +150,7 @@ export default function Home() {
               currentUser={currentUser} 
             />
 
-            {/* AI staat hier nog wel, want dat gaat over planning/toekomst */}
-            {!editingLog && (
-              <AISection selectedDate={selectedDate} currentUser={currentUser} />
-            )}
+            {/* AI SECTION IS HIER VERWIJDERD */}
 
             <WorkoutForm 
               selectedDate={selectedDate} 
@@ -185,7 +181,6 @@ export default function Home() {
         {/* --- 2. ACTIVITY (PERFORMANCE HUB) --- */}
         {currentView === 'activity' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-             {/* ALLEEN MassVisualizer en VisitHistory */}
              <MassVisualizer currentUser={currentUser} />
              
              <div className="pt-4 border-t border-white/5">
@@ -199,7 +194,7 @@ export default function Home() {
 
         {/* --- OVERIGE VIEWS --- */}
         {currentView === 'leaderboard' && <GlobalLeaderboard />}
-        {currentView === 'records' && <PRDashboard currentUser={currentUser} />} {/* Records View staat hier */}
+        {currentView === 'records' && <PRDashboard currentUser={currentUser} />}
         
         {currentView === 'codex' && <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500"><ExerciseCodex currentUser={currentUser} /></div>}
         {currentView === 'chat' && <div className="animate-in fade-in slide-in-from-right-4 duration-500"><TitanChat currentUser={currentUser} /></div>}

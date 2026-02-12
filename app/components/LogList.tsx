@@ -1,9 +1,8 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { deleteLog } from '@/app/actions'
-import ProgressGraph from './ProgressGraph'
 
 interface LogListProps {
   selectedDate: string
@@ -11,7 +10,7 @@ interface LogListProps {
   onEdit: (log: any) => void
   autoEditLogs?: any[]
   onAutoEditStarted?: () => void
-  currentUser: string // Toegevoegd voor multi-user support
+  currentUser: string
 }
 
 export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted, currentUser }: LogListProps) {
@@ -45,19 +44,17 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
       const g = parseFloat(s.gewicht) || 0;
       vol += g * (parseFloat(s.reps) || 0);
       
-      // We negeren warm-ups voor de MAX berekening voor PRs en trends
       if (s.type !== 'warmup' && g > max) max = g;
     });
     return { vol, max };
   }
 
   const fetchLogs = async () => {
-    // 1. Haal de logs op van de huidige datum én de huidige gebruiker
     const { data } = await supabase
         .from('logs')
         .select('*')
         .eq('datum', selectedDate)
-        .eq('username', currentUser) // Multi-user filter
+        .eq('username', currentUser)
         .order('created_at', { ascending: false });
 
     if (data) {
@@ -72,14 +69,13 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
       });
       setDailyMaxes(dMax);
 
-      // 2. Haal de historische bests op (ook gefilterd op currentUser)
       const prevs: any = {};
       for (const log of data) {
         const { data: hist } = await supabase
             .from('logs')
             .select('sets_data')
             .eq('oefening_naam', log.oefening_naam)
-            .eq('username', currentUser) // Cruciaal: alleen eigen historie checken
+            .eq('username', currentUser)
             .lt('datum', selectedDate)
             .order('datum', { ascending: false })
             .limit(5);
@@ -97,7 +93,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   useEffect(() => {
     fetchLogs();
     if (autoEditLogs && onAutoEditStarted) onAutoEditStarted(); 
-  }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]); // currentUser toegevoegd aan deps
+  }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
 
   const handleDelete = async (id: string) => {
     if (confirm("Deze oefening verwijderen uit je log?")) {
@@ -187,6 +183,9 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                     setBadge = <span className="text-[8px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded mr-2">B</span>
                 } else if (s.type === 'dropset') {
                     setBadge = <span className="text-[8px] font-bold text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded mr-2">D</span>
+                } else if (s.type === 'pr') {
+                    // PR Attempt (Visueel goud)
+                    setBadge = <span className="text-[8px] font-bold text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded mr-2 border border-yellow-500/20">★</span>
                 }
 
                 if (isPR && parseFloat(s.gewicht) === max && s.type !== 'warmup') {
@@ -207,9 +206,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 )
               })}
             </div>
-            
-            {/* Vergeet niet de ProgressGraph ook de user mee te geven als je die hebt aangepast */}
-            <ProgressGraph oefeningNaam={log.oefening_naam} selectedDate={selectedDate} currentUser={currentUser} />
+            {/* GRAFIEK IS HIER VERWIJDERD */}
           </div>
         )
       })}

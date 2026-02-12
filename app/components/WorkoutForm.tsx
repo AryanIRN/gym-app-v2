@@ -25,15 +25,57 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
+// --- NIEUWE WARMUP WIZARD COMPONENT ---
+function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose: () => void }) {
+    const steps = [
+        { label: 'Bar',     pct: 0,    weight: 20, reps: 20 },
+        { label: 'Flow',    pct: 0.40, weight: Math.round((targetWeight * 0.40) / 2.5) * 2.5, reps: 10 },
+        { label: 'Prep',    pct: 0.60, weight: Math.round((targetWeight * 0.60) / 2.5) * 2.5, reps: 5 },
+        { label: 'Ramp',    pct: 0.80, weight: Math.round((targetWeight * 0.80) / 2.5) * 2.5, reps: 3 },
+        { label: 'Potent',  pct: 0.90, weight: Math.round((targetWeight * 0.90) / 2.5) * 2.5, reps: 1 },
+    ].filter(s => s.weight < targetWeight && s.weight > 0) // Filter onzin stappen
+
+    // Verwijder duplicaten (bijv als bar zwaarder is dan 40%)
+    const uniqueSteps = steps.filter((s, i, self) => 
+        i === self.findIndex((t) => (t.weight === s.weight))
+    )
+
+    return (
+        <div className="bg-zinc-900 border border-amber-500/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
+            <button onClick={onClose} className="absolute top-2 right-2 text-zinc-500 hover:text-white">✕</button>
+            <div className="flex items-center gap-2 mb-3 border-b border-white/5 pb-2">
+                <span className="text-lg">🔥</span>
+                <div>
+                    <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Warmup Protocol</h4>
+                    <p className="text-[9px] text-zinc-500">Target: <span className="text-white font-bold">{targetWeight}kg</span></p>
+                </div>
+            </div>
+            <div className="space-y-2">
+                {uniqueSteps.map((s, i) => (
+                    <div key={i} className="flex justify-between items-center group">
+                        <div className="flex flex-col">
+                            <span className="text-[8px] font-black uppercase text-zinc-500 group-hover:text-amber-500 transition-colors">{s.label}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                            <span className="text-sm font-black text-white">{s.weight}kg</span>
+                            <span className="text-[10px] font-bold text-zinc-600">x {s.reps}</span>
+                        </div>
+                    </div>
+                ))}
+                <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex justify-between items-center opacity-50">
+                    <span className="text-[8px] uppercase text-zinc-500 font-bold">Work Set</span>
+                    <span className="text-sm font-black text-white">{targetWeight}kg</span>
+                </div>
+            </div>
+        </div>
+    )
+}
+
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
   const [naam, setNaam] = useState('')
-  
-  // HIER IS DE FIX: gewicht en reps kunnen nu 'string' (leeg) zijn.
-  // We initialiseren met '' (lege string) zodat de placeholder zichtbaar is.
   const [sets, setSets] = useState<{ id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }[]>([
     { id: 'init-1', gewicht: '', reps: '', type: 'normal', locked: false }
   ])
-  
   const [notitie, setNotitie] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
   
@@ -43,28 +85,28 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
   const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
+  
+  // WARMUP STATE
+  const [showWarmupWizard, setShowWarmupWizard] = useState(false)
+  const [warmupTarget, setWarmupTarget] = useState<string>('')
 
   const generateId = () => Math.random().toString(36).substr(2, 9)
 
   useEffect(() => {
     if (initialLog) {
       setNaam(initialLog.oefening_naam)
-      // Bij laden van bestaande log: houd nummers aan.
       setSets(initialLog.sets_data.map(s => ({ ...s, id: generateId(), locked: true })) || [{ id: generateId(), gewicht: '', reps: '', locked: false }])
       setSelCat(initialLog.categorie || null)
-      
       let noteText = initialLog.notitie || ''
       if (noteText.includes('[EASY]')) { setIntensity('easy'); noteText = noteText.replace('[EASY]', '').trim(); }
       else if (noteText.includes('[SOLID]')) { setIntensity('solid'); noteText = noteText.replace('[SOLID]', '').trim(); }
       else if (noteText.includes('[FAIL]')) { setIntensity('fail'); noteText = noteText.replace('[FAIL]', '').trim(); }
       else if (noteText.includes('[FAILED]')) { setIntensity('failed'); noteText = noteText.replace('[FAILED]', '').trim(); }
       else { setIntensity(null); }
-      
       setNotitie(noteText)
       setGhostSets(null)
     } else {
       setNaam('')
-      // Nieuwe sessie: lege strings
       setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }])
       setNotitie('')
       setIntensity(null)
@@ -86,20 +128,17 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   useEffect(() => {
     if (initialLog) return
     const fetchGhost = async () => {
-      if (naam.length < 3) {
-        setGhostSets(null); return
+      if (naam.length < 3) { setGhostSets(null); return }
+      const { data } = await supabase.from('logs').select('sets_data, notitie').eq('oefening_naam', naam).eq('username', currentUser).lt('datum', selectedDate).order('datum', { ascending: false }).limit(1)
+      if (data?.[0]) {
+          setGhostSets(data[0].sets_data)
+          // Als we ghost data hebben, zet dan alvast een suggestie voor de warmup target
+          const maxGhost = Math.max(...data[0].sets_data.filter((s:any) => s.type !== 'warmup').map((s:any) => s.gewicht || 0))
+          if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
+      } else {
+          setGhostSets(null)
+          setWarmupTarget('')
       }
-      const { data } = await supabase
-        .from('logs')
-        .select('sets_data, notitie')
-        .eq('oefening_naam', naam)
-        .eq('username', currentUser)
-        .lt('datum', selectedDate)
-        .order('datum', { ascending: false })
-        .limit(1)
-
-      if (data?.[0]) setGhostSets(data[0].sets_data)
-      else setGhostSets(null)
     }
     fetchGhost()
   }, [naam, selectedDate, initialLog, currentUser])
@@ -111,20 +150,12 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   }
 
   const addSet = () => {
-    // Nieuwe set toevoegen: leeg starten voor placeholder
     setSets([...sets, { id: generateId(), gewicht: '', reps: '', type: 'normal', locked: false }])
   }
 
   const toggleLock = (index: number) => {
-    const newSets = [...sets]
-    const current = newSets[index]
-    if (!current.locked) {
-        // Locken mag nu ook bij 0 (bodyweight)
-        // Checken of het niet leeg is? Mag, maar 0 is nu geldig.
-        current.locked = true
-    } else {
-        current.locked = false
-    }
+    const newSets = [...sets]; const current = newSets[index];
+    if (!current.locked) current.locked = true; else current.locked = false;
     setSets(newSets)
   }
 
@@ -137,7 +168,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     if (!ghostSets || ghostSets.length === 0) return null;
     return (
       <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 mb-2 animate-in slide-in-from-top-2 duration-500">
-        {/* ... (render logica zelfde als voorheen) */}
         <div className="flex justify-between items-center mb-3 border-b border-white/5 pb-2">
           <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Previous Session</h4>
           <span className="text-[9px] font-bold text-blue-500/50 uppercase tracking-widest">{currentUser} History</span>
@@ -161,63 +191,32 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSaving(true)
-    
     const matching = alleOefeningen.find(o => o.naam === naam)
     const finalNote = intensity ? `[${intensity.toUpperCase()}] ${notitie}` : notitie
-    
-    // SANITIZE DATA: Zet lege strings om naar 0 voor de database
-    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({
-        ...rest,
-        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht,
-        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps
-    }))
-    
-    // Filter lege sets (alles 0) als je dat wilt, of sta toe. 
-    // Meestal wil je 0kg 0reps niet opslaan.
-    const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0 || (s.gewicht === 0 && s.reps > 0)) // Sta 0kg toe als reps > 0
+    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({ ...rest, gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht, reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps }))
+    const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0 || (s.gewicht === 0 && s.reps > 0))
 
-    const payload = {
-      oefening_naam: naam,
-      username: currentUser,
-      datum: selectedDate,
-      sets_data: validSets,
-      notitie: finalNote,
-      categorie: selCat || matching?.categorie || 'Overig'
-    }
+    const payload = { oefening_naam: naam, username: currentUser, datum: selectedDate, sets_data: validSets, notitie: finalNote, categorie: selCat || matching?.categorie || 'Overig' }
 
-    // PR Check (gebruikt validSets)
     const { data: todayLogs } = await supabase.from('logs').select('sets_data').eq('oefening_naam', naam).eq('username', currentUser).eq('datum', selectedDate)
     let maxToday = 0
     if (todayLogs) todayLogs.forEach(log => log.sets_data.forEach((s: any) => { if (s.gewicht > maxToday && s.type !== 'warmup') maxToday = s.gewicht }))
 
     let error;
-    if (initialLog?.id) {
-      const res = await supabase.from('logs').update(payload).eq('id', initialLog.id)
-      error = res.error
-    } else {
-      const res = await supabase.from('logs').insert([payload])
-      error = res.error
-    }
+    if (initialLog?.id) { const res = await supabase.from('logs').update(payload).eq('id', initialLog.id); error = res.error } 
+    else { const res = await supabase.from('logs').insert([payload]); error = res.error }
 
     if (!error) {
       if (!initialLog && ghostSets && ghostSets.length > 0) {
         const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup').map(s => s.gewicht))
         const prevMax = Math.max(...ghostSets.filter((s:any) => s.type !== 'warmup').map((s: any) => s.gewicht))
-        
         if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
            setShowPRCard({ exercise: naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
         }
       }
-      if (!initialLog) {
-          setNaam('')
-          setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }]) // Reset naar leeg
-          setNotitie('')
-          setIntensity(null)
-          setSelCat(null)
-      } else {
-          if (onCancelEdit) onCancelEdit()
-      }
+      if (!initialLog) { setNaam(''); setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }]); setNotitie(''); setIntensity(null); setSelCat(null); setWarmupTarget(''); setShowWarmupWizard(false); } 
+      else { if (onCancelEdit) onCancelEdit() }
       onSaved()
     }
     setIsSaving(false)
@@ -238,11 +237,46 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         )}
 
         <div className="space-y-2">
-          <div className="relative">
-            <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
-            {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
+          {/* HEADER MET OEFENING NAAM EN WARMUP KNOP */}
+          <div className="flex gap-2">
+              <div className="relative flex-1">
+                <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
+                {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
+              </div>
+              
+              {/* WARMUP TRIGGER BUTTON */}
+              {!initialLog && naam.length > 2 && (
+                  <button 
+                    type="button" 
+                    onClick={() => setShowWarmupWizard(!showWarmupWizard)}
+                    className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-amber-500 hover:border-amber-500/50'}`}
+                  >
+                      🔥
+                  </button>
+              )}
           </div>
-          {!initialLog && naam.length >= 3 && renderPreviousSession()}
+
+          {/* WARMUP WIZARD PANEL */}
+          {showWarmupWizard && (
+              <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
+                  <div className="flex flex-col gap-2 mb-4">
+                      <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-widest">Target Weight (kg)</label>
+                      <input 
+                        type="number" 
+                        autoFocus
+                        value={warmupTarget} 
+                        onChange={e => setWarmupTarget(e.target.value)} 
+                        placeholder="100" 
+                        className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1"
+                      />
+                  </div>
+                  {parseFloat(warmupTarget) > 20 && (
+                      <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />
+                  )}
+              </div>
+          )}
+
+          {!initialLog && naam.length >= 3 && !showWarmupWizard && renderPreviousSession()}
         </div>
 
         <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
@@ -267,11 +301,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                  ))}
              </Reorder.Group>
 
-             <button
-               type="button"
-               onClick={addSet}
-               className="w-full py-3 mt-2 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase text-zinc-500 hover:text-white hover:border-white/30 hover:bg-white/5 transition-all active:scale-95"
-             >
+             <button type="button" onClick={addSet} className="w-full py-3 mt-2 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase text-zinc-500 hover:text-white hover:border-white/30 hover:bg-white/5 transition-all active:scale-95">
                + Set Toevoegen
              </button>
         </div>
@@ -289,13 +319,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       </form>
 
       {showPRCard && (
-        <PRCard 
-          exercise={showPRCard.exercise}
-          weight={showPRCard.weight}
-          reps={showPRCard.reps}
-          date={new Date().toLocaleDateString('nl-NL')}
-          onClose={() => setShowPRCard(null)}
-        />
+        <PRCard exercise={showPRCard.exercise} weight={showPRCard.weight} reps={showPRCard.reps} date={new Date().toLocaleDateString('nl-NL')} onClose={() => setShowPRCard(null)} />
       )}
     </section>
   )

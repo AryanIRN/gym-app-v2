@@ -2,84 +2,247 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+
+const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
+
+type Tab = 'bench' | 'visits'
 
 export default function GlobalLeaderboard() {
-  const [leaders, setLeaders] = useState<{ username: string; visits: number }[]>([])
+  const [activeTab, setActiveTab] = useState<Tab>('bench')
+  const [chartData, setChartData] = useState<any[]>([])
+  const [users, setUsers] = useState<string[]>([])
+  const [king, setKing] = useState<{name: string, score: number} | null>(null)
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 })
   const [loading, setLoading] = useState(true)
 
+  // 1. Countdown Logic
   useEffect(() => {
-    const fetchLeaderboard = async () => {
-      // We roepen hier de SQL functie aan die we net hebben gemaakt
-      const { data, error } = await supabase.rpc('get_leaderboard')
+    const target = new Date('2027-01-01T00:00:00')
+    const interval = setInterval(() => {
+      const now = new Date()
+      const diff = target.getTime() - now.getTime()
+      if (diff <= 0) return clearInterval(interval)
       
-      if (data) setLeaders(data)
+      setTimeLeft({
+        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
+        mins: Math.floor((diff / 1000 / 60) % 60),
+        secs: Math.floor((diff / 1000) % 60)
+      })
+    }, 1000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // 2. Data Fetch Logic
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true)
+      setChartData([])
+      setKing(null)
+
+      // --- LOGICA VOOR BENCH PRESS ---
+      if (activeTab === 'bench') {
+        const { data: logs } = await supabase
+            .from('logs')
+            .select('username, datum, sets_data, oefening_naam')
+            .ilike('oefening_naam', '%bench%')
+            .order('datum', { ascending: true })
+
+        if (logs && logs.length > 0) {
+            const userList = Array.from(new Set(logs.map(l => l.username)))
+            setUsers(userList)
+            const timelineMap: { [key: string]: any } = {}
+            let absoluteMax = 0
+            let currentKingName = ""
+
+            logs.forEach(log => {
+                const date = log.datum
+                if (!timelineMap[date]) timelineMap[date] = { date }
+                
+                let sessionMax = 0
+                if (Array.isArray(log.sets_data)) {
+                    log.sets_data.forEach((s: any) => {
+                        const w = parseFloat(s.gewicht) || 0
+                        // Filter warmups en failed sets (0 reps)
+                        if (s.type !== 'warmup' && (parseFloat(s.reps) || 0) > 0 && w > sessionMax) {
+                            sessionMax = w
+                        }
+                    })
+                }
+
+                if (sessionMax > 0) {
+                    timelineMap[date][log.username] = sessionMax
+                    if (sessionMax > absoluteMax) {
+                        absoluteMax = sessionMax
+                        currentKingName = log.username
+                    }
+                }
+            })
+
+            if (currentKingName) setKing({ name: currentKingName, score: absoluteMax })
+            
+            const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
+            setChartData(sortedData)
+        }
+      } 
+      // --- LOGICA VOOR VISITS (CONSISTENCY) ---
+      else {
+        // We halen gewoon ALLE unieke dagen per user op
+        const { data: logs } = await supabase.from('logs').select('username, datum').order('datum', { ascending: true })
+        if (logs) {
+            const userVisits: {[key: string]: Set<string>} = {}
+            const timelineMap: { [key: string]: any } = {}
+            const runningTotals: {[key: string]: number} = {}
+
+            logs.forEach(log => {
+                if (!userVisits[log.username]) {
+                    userVisits[log.username] = new Set()
+                    runningTotals[log.username] = 0
+                }
+
+                if (!userVisits[log.username].has(log.datum)) {
+                    userVisits[log.username].add(log.datum)
+                    runningTotals[log.username]++
+                    
+                    const date = log.datum
+                    if (!timelineMap[date]) timelineMap[date] = { date }
+                    
+                    // Update timeline voor iedereen zodat lijnen niet breken
+                    Object.keys(runningTotals).forEach(u => {
+                         timelineMap[date][u] = runningTotals[u]
+                    })
+                }
+            })
+
+            // Bepaal de Visits Koning
+            let maxVisits = 0
+            let visitKing = ""
+            Object.entries(runningTotals).forEach(([u, total]) => {
+                if (total > maxVisits) { maxVisits = total; visitKing = u }
+            })
+            setKing({ name: visitKing, score: maxVisits })
+            setUsers(Object.keys(runningTotals))
+
+            const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
+            setChartData(sortedData)
+        }
+      }
       setLoading(false)
     }
 
-    fetchLeaderboard()
-  }, [])
-
-  if (loading) return <div className="p-4 text-center text-[10px] text-zinc-500 animate-pulse">LOADING RANKINGS...</div>
+    fetchData()
+  }, [activeTab])
 
   return (
-    <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-700">
+    <div className="space-y-6 animate-in fade-in duration-1000 pb-10">
       
-      <div className="flex items-center justify-between mb-4 px-2">
-        <h2 className="text-xl font-black text-white italic tracking-tighter">GLOBAL <span className="text-blue-500">RANKING</span></h2>
-        <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Most Visits</span>
+      {/* COUNTDOWN */}
+      <div className="grid grid-cols-4 gap-2">
+        {Object.entries(timeLeft).map(([label, value]) => (
+          <div key={label} className="bg-zinc-900/50 border border-white/5 rounded-2xl p-3 text-center">
+            <p className="text-xl font-black text-white leading-none">{value}</p>
+            <p className="text-[7px] text-zinc-500 font-black uppercase tracking-widest mt-1">{label}</p>
+          </div>
+        ))}
       </div>
+      <p className="text-center text-[8px] font-black text-zinc-600 uppercase tracking-[0.3em] mb-4">Road to 2027 Supremacy</p>
 
-      <div className="space-y-2">
-        {leaders.map((user, index) => {
-          // Medaille logica
-          let rankIcon = <span className="text-zinc-500 font-mono text-xs font-bold">#{index + 1}</span>
-          let borderClass = "border-white/5"
-          let bgClass = "bg-zinc-900/50"
-          let textClass = "text-zinc-300"
-
-          if (index === 0) {
-            rankIcon = <span className="text-2xl">🥇</span>
-            borderClass = "border-yellow-500/30"
-            bgClass = "bg-yellow-500/10"
-            textClass = "text-yellow-100"
-          } else if (index === 1) {
-            rankIcon = <span className="text-xl">🥈</span>
-            borderClass = "border-zinc-400/30"
-            textClass = "text-zinc-200"
-          } else if (index === 2) {
-            rankIcon = <span className="text-xl">🥉</span>
-            borderClass = "border-amber-700/30"
-            textClass = "text-amber-100"
-          }
-
-          return (
-            <div 
-              key={user.username} 
-              className={`flex items-center justify-between p-4 rounded-2xl border ${borderClass} ${bgClass} transition-all hover:scale-[1.02]`}
+      {/* --- TAB SELECTOR (ALLEEN BENCH & VISITS) --- */}
+      <div className="flex bg-zinc-900/50 p-1 rounded-xl border border-white/5 gap-1">
+        {[
+            { id: 'bench', label: 'Bench Press Wars', icon: '🏋️‍♂️' },
+            { id: 'visits', label: 'Consistency King', icon: '📅' }
+        ].map((tab) => (
+            <button 
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id as Tab)}
+                className={`flex-1 py-4 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center gap-1 ${
+                    activeTab === tab.id 
+                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' 
+                    : 'text-zinc-500 hover:text-white hover:bg-white/5'
+                }`}
             >
-              <div className="flex items-center gap-4">
-                <div className="w-8 flex justify-center">{rankIcon}</div>
-                <div>
-                  <p className={`text-xs font-black uppercase tracking-widest ${textClass}`}>
-                    {user.username || 'Unknown'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="text-right">
-                <span className="text-xl font-black text-white">{user.visits}</span>
-                <p className="text-[8px] text-zinc-500 uppercase font-bold">Workouts</p>
-              </div>
-            </div>
-          )
-        })}
+                <span className="text-lg">{tab.icon}</span>
+                {tab.label}
+            </button>
+        ))}
       </div>
 
-      {leaders.length === 0 && (
-        <div className="text-center p-8 border border-dashed border-white/10 rounded-2xl">
-          <p className="text-zinc-500 text-xs">Nog geen data beschikbaar.</p>
+      {/* THE KING SECTION */}
+      {king ? (
+        <div className="relative group">
+          <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+          <div className={`relative ${THEME.surface} ${THEME.card} border-blue-500/30 flex items-center justify-between p-6 rounded-3xl`}>
+            <div>
+              <p className="text-[10px] font-black text-blue-500 uppercase tracking-[0.2em] mb-1">
+                 {activeTab === 'visits' ? 'Meest Consistent' : 'Koning van de Bench'}
+              </p>
+              <h3 className="text-2xl font-black text-white italic tracking-tighter uppercase">{king.name}</h3>
+            </div>
+            <div className="text-right">
+              <span className="text-4xl block mb-1">👑</span>
+              <p className="text-xl font-black text-white leading-none">
+                  {king.score}
+                  <span className="text-xs text-zinc-500 ml-1 italic">{activeTab === 'visits' ? 'x' : 'KG'}</span>
+              </p>
+            </div>
+          </div>
         </div>
+      ) : (
+        !loading && <div className="p-6 text-center border border-dashed border-white/5 rounded-3xl"><p className="text-[10px] text-zinc-500 uppercase">Geen data beschikbaar.</p></div>
       )}
+
+      {/* CHART SECTION */}
+      <div className={`${THEME.surface} ${THEME.card} border-white/5 p-4 rounded-3xl`}>
+        {loading ? (
+            <div className="h-[280px] flex items-center justify-center">
+                <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+            </div>
+        ) : (
+            <div className="h-[280px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} opacity={0.2} />
+                <XAxis 
+                    dataKey="date" 
+                    stroke="#52525b" 
+                    tick={{ fontSize: 9, fontWeight: 'bold' }} 
+                    tickFormatter={(str) => new Date(str).toLocaleDateString('nl-NL', { month: 'short', day: 'numeric' })}
+                    tickLine={false}
+                    axisLine={false}
+                />
+                <YAxis 
+                    stroke="#52525b" 
+                    tick={{ fontSize: 9, fontWeight: 'bold' }} 
+                    tickLine={false}
+                    axisLine={false}
+                    domain={['auto', 'auto']}
+                />
+                <Tooltip 
+                    contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '16px', fontSize: '10px' }}
+                    itemStyle={{ fontWeight: 'bold', textTransform: 'uppercase' }}
+                />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: '9px', paddingTop: '20px', textTransform: 'uppercase', fontWeight: '900' }} />
+                
+                {users.map((user, index) => (
+                    <Line
+                    key={user}
+                    type="monotone"
+                    dataKey={user}
+                    stroke={COLORS[index % COLORS.length]}
+                    strokeWidth={4}
+                    dot={{ r: 4, fill: COLORS[index % COLORS.length], strokeWidth: 0 }}
+                    activeDot={{ r: 7, stroke: '#fff', strokeWidth: 2 }}
+                    connectNulls
+                    animationDuration={1500}
+                    />
+                ))}
+                </LineChart>
+            </ResponsiveContainer>
+            </div>
+        )}
+      </div>
     </div>
   )
 }
