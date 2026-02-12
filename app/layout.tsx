@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -12,9 +12,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// --- VIEWPORT CONFIG (Voor de echte App-ervaring) ---
+export const viewport: Viewport = {
+  themeColor: "#09090b",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false, // Voorkomt irritant inzoomen op iPhone bij inputs
+};
+
+// --- METADATA (Voor PWA & Homescreen) ---
 export const metadata: Metadata = {
-  title: "TITAN",
-  description: "Elite Strength Tracking",
+  title: "TITAN CORE",
+  description: "Elite Strength Tracking & Recovery Protocol",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "TITAN CORE",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export default function RootLayout({
@@ -23,13 +42,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      {/* HIER ZIT DE FIX: suppressHydrationWarning op de BODY */}
+    <html lang="nl" className="dark">
+      <head>
+        {/* Extra meta tag voor iOS om de statusbar zwart te maken */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <link rel="apple-touch-icon" href="/logo.png" />
+      </head>
       <body
         suppressHydrationWarning={true}
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-950 text-white selection:bg-blue-500/30`}
       >
-        {children}
+        <div className="min-h-screen relative overflow-x-hidden">
+          {children}
+        </div>
       </body>
     </html>
   );

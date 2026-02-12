@@ -7,7 +7,6 @@ import { THEME } from '@/lib/theme'
 // --- COMPONENTS ---
 import WorkoutForm from '@/app/components/WorkoutForm'
 import LogList from '@/app/components/LogList'
-// MuscleHeatmap import verwijderd
 import PRDashboard from '@/app/components/PRDashboard'
 import TemplateManager from '@/app/components/TemplateManager'
 import Settings from '@/app/components/Settings'
@@ -23,6 +22,8 @@ export default function Home() {
   // --- STATE ---
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
+  
+  // 'records' is uit de tabs, maar blijft een geldige view state
   const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard'>('dashboard')
   
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
@@ -90,7 +91,33 @@ export default function Home() {
       {/* HEADER NAVIGATION */}
       <nav className="sticky top-0 z-50 bg-black/90 backdrop-blur-xl border-b border-white/5 px-4 py-4 space-y-4">
         <div className="flex items-center justify-between max-w-xl mx-auto">
-          <button onClick={() => setCurrentView('leaderboard')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'leaderboard' ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>🏆</button>
+          
+          {/* LINKER KANT: Leaderboard & Records */}
+          <div className="flex gap-2">
+            {/* LEADERBOARD (Beker) */}
+            <button 
+                onClick={() => setCurrentView('leaderboard')} 
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
+                    currentView === 'leaderboard' 
+                    ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]' 
+                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'
+                }`}
+            >
+                🏆
+            </button>
+
+            {/* HALL OF FAME / RECORDS (Kroon) */}
+            <button 
+                onClick={() => setCurrentView('records')} 
+                className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
+                    currentView === 'records' 
+                    ? 'bg-purple-500/20 border-purple-500/50 text-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.3)]' 
+                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'
+                }`}
+            >
+                👑
+            </button>
+          </div>
 
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-5 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.6)]" />
@@ -102,8 +129,9 @@ export default function Home() {
           </button>
         </div>
         
+        {/* TABS: 'records' is hier verwijderd omdat hij nu boven staat */}
         <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
-          {['dashboard', 'activity', 'chat', 'library', 'records', 'codex', 'settings'].map((id) => (
+          {['dashboard', 'activity', 'chat', 'library', 'codex', 'settings'].map((id) => (
             <button key={id} onClick={() => setCurrentView(id as any)} className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${currentView === id ? 'bg-blue-600 text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]' : 'text-zinc-600 hover:text-zinc-300'}`}>{id}</button>
           ))}
         </div>
@@ -171,10 +199,12 @@ export default function Home() {
 
         {/* --- OVERIGE VIEWS --- */}
         {currentView === 'leaderboard' && <GlobalLeaderboard />}
+        {currentView === 'records' && <PRDashboard currentUser={currentUser} />} {/* Records View staat hier */}
+        
         {currentView === 'codex' && <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500"><ExerciseCodex currentUser={currentUser} /></div>}
         {currentView === 'chat' && <div className="animate-in fade-in slide-in-from-right-4 duration-500"><TitanChat currentUser={currentUser} /></div>}
         {currentView === 'library' && <TemplateManager selectedDate={selectedDate} currentUser={currentUser} onApply={(logs) => { setPendingLogs(logs); triggerRefresh(); setCurrentView('dashboard'); }} />}
-        {currentView === 'records' && <PRDashboard currentUser={currentUser} />}
+        
         {currentView === 'settings' && <Settings weeklyGoal={weeklyGoal} onGoalChange={setWeeklyGoal} currentUser={currentUser} />}
       </div>
 

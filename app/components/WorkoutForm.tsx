@@ -6,8 +6,8 @@ import { IntensitySelector } from './workout/IntensitySelector'
 import RestTimer from './workout/RestTimer' 
 import PRCard from './workout/PRCard'
 import confetti from 'canvas-confetti'
-// Hier importeren we je opgesplitste component
 import { SetRow } from './workout/SetRow'
+import { Reorder } from 'framer-motion'
 
 type LogEntry = {
   id?: number
@@ -28,13 +28,13 @@ interface WorkoutFormProps {
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
   const [naam, setNaam] = useState('')
   
-  // State sets met 'locked' property
-  const [sets, setSets] = useState<{ gewicht: number; reps: number; type?: string; locked: boolean }[]>([
-    { gewicht: 0, reps: 0, type: 'normal', locked: false }
+  // HIER IS DE FIX: gewicht en reps kunnen nu 'string' (leeg) zijn.
+  // We initialiseren met '' (lege string) zodat de placeholder zichtbaar is.
+  const [sets, setSets] = useState<{ id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }[]>([
+    { id: 'init-1', gewicht: '', reps: '', type: 'normal', locked: false }
   ])
   
   const [notitie, setNotitie] = useState('')
-  // Type geupdate met 'failed'
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
   
   const [isSaving, setIsSaving] = useState(false)
@@ -44,11 +44,13 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [selCat, setSelCat] = useState<string | null>(null)
   const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
 
-  // 1. EDIT MODUS
+  const generateId = () => Math.random().toString(36).substr(2, 9)
+
   useEffect(() => {
     if (initialLog) {
       setNaam(initialLog.oefening_naam)
-      setSets(initialLog.sets_data.map(s => ({ ...s, locked: true })) || [{ gewicht: 0, reps: 0, locked: false }])
+      // Bij laden van bestaande log: houd nummers aan.
+      setSets(initialLog.sets_data.map(s => ({ ...s, id: generateId(), locked: true })) || [{ id: generateId(), gewicht: '', reps: '', locked: false }])
       setSelCat(initialLog.categorie || null)
       
       let noteText = initialLog.notitie || ''
@@ -62,14 +64,14 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       setGhostSets(null)
     } else {
       setNaam('')
-      setSets([{ gewicht: 0, reps: 0, locked: false }])
+      // Nieuwe sessie: lege strings
+      setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }])
       setNotitie('')
       setIntensity(null)
       setSelCat(null)
     }
   }, [initialLog])
 
-  // 2. Data laden
   useEffect(() => {
     const loadData = async () => {
       const { data } = await supabase.from('oefeningen').select('naam, categorie').order('naam')
@@ -81,7 +83,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     loadData()
   }, [])
 
-  // 3. Ghost Data
   useEffect(() => {
     if (initialLog) return
     const fetchGhost = async () => {
@@ -103,34 +104,25 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     fetchGhost()
   }, [naam, selectedDate, initialLog, currentUser])
 
-  // --- LOGICA VOOR SETS ---
-
   const handleSetChange = (index: number, updatedSet: any) => {
     const newSets = [...sets]
     newSets[index] = updatedSet
     setSets(newSets)
   }
 
+  const addSet = () => {
+    // Nieuwe set toevoegen: leeg starten voor placeholder
+    setSets([...sets, { id: generateId(), gewicht: '', reps: '', type: 'normal', locked: false }])
+  }
+
   const toggleLock = (index: number) => {
     const newSets = [...sets]
     const current = newSets[index]
-
     if (!current.locked) {
-        // Locken
-        if (current.gewicht === 0 && current.reps === 0) return 
+        // Locken mag nu ook bij 0 (bodyweight)
+        // Checken of het niet leeg is? Mag, maar 0 is nu geldig.
         current.locked = true
-        
-        // Auto-Add nieuwe regel
-        if (index === newSets.length - 1) {
-            newSets.push({ 
-                gewicht: current.gewicht, // Kopieer gewicht
-                reps: 0, 
-                type: current.type,
-                locked: false 
-            })
-        }
     } else {
-        // Unlocken
         current.locked = false
     }
     setSets(newSets)
@@ -138,15 +130,14 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
   const removeSet = (index: number) => {
      const newSets = sets.filter((_, i) => i !== index)
-     setSets(newSets.length ? newSets : [{ gewicht: 0, reps: 0, locked: false }])
+     setSets(newSets.length ? newSets : [{ id: generateId(), gewicht: '', reps: '', locked: false }])
   }
-
-  // --- RENDERING ---
 
   const renderPreviousSession = () => {
     if (!ghostSets || ghostSets.length === 0) return null;
     return (
       <div className="bg-zinc-900/40 border border-white/5 rounded-2xl p-4 mb-2 animate-in slide-in-from-top-2 duration-500">
+        {/* ... (render logica zelfde als voorheen) */}
         <div className="flex justify-between items-center mb-3 border-b border-white/5 pb-2">
           <h4 className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Previous Session</h4>
           <span className="text-[9px] font-bold text-blue-500/50 uppercase tracking-widest">{currentUser} History</span>
@@ -174,35 +165,30 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     const matching = alleOefeningen.find(o => o.naam === naam)
     const finalNote = intensity ? `[${intensity.toUpperCase()}] ${notitie}` : notitie
     
-    const cleanSets = sets
-        .filter(s => s.gewicht > 0 || s.reps > 0)
-        .map(({ locked, ...rest }) => rest)
+    // SANITIZE DATA: Zet lege strings om naar 0 voor de database
+    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({
+        ...rest,
+        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht,
+        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps
+    }))
+    
+    // Filter lege sets (alles 0) als je dat wilt, of sta toe. 
+    // Meestal wil je 0kg 0reps niet opslaan.
+    const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0 || (s.gewicht === 0 && s.reps > 0)) // Sta 0kg toe als reps > 0
 
     const payload = {
       oefening_naam: naam,
       username: currentUser,
       datum: selectedDate,
-      sets_data: cleanSets,
+      sets_data: validSets,
       notitie: finalNote,
       categorie: selCat || matching?.categorie || 'Overig'
     }
 
-    // PR Check
-    const { data: todayLogs } = await supabase
-      .from('logs')
-      .select('sets_data')
-      .eq('oefening_naam', naam)
-      .eq('username', currentUser)
-      .eq('datum', selectedDate)
-
+    // PR Check (gebruikt validSets)
+    const { data: todayLogs } = await supabase.from('logs').select('sets_data').eq('oefening_naam', naam).eq('username', currentUser).eq('datum', selectedDate)
     let maxToday = 0
-    if (todayLogs) {
-      todayLogs.forEach(log => {
-        log.sets_data.forEach((s: any) => {
-          if (s.gewicht > maxToday && s.type !== 'warmup') maxToday = s.gewicht
-        })
-      })
-    }
+    if (todayLogs) todayLogs.forEach(log => log.sets_data.forEach((s: any) => { if (s.gewicht > maxToday && s.type !== 'warmup') maxToday = s.gewicht }))
 
     let error;
     if (initialLog?.id) {
@@ -215,25 +201,23 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
     if (!error) {
       if (!initialLog && ghostSets && ghostSets.length > 0) {
-        const currentMax = Math.max(...cleanSets.filter(s => s.type !== 'warmup').map(s => s.gewicht))
+        const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup').map(s => s.gewicht))
         const prevMax = Math.max(...ghostSets.filter((s:any) => s.type !== 'warmup').map((s: any) => s.gewicht))
         
-        // Alleen confetti als het geen failed attempt was
         if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
-           setShowPRCard({
-             exercise: naam,
-             weight: currentMax,
-             reps: cleanSets.find(s => s.gewicht === currentMax)?.reps || 0
-           })
+           setShowPRCard({ exercise: naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
         }
       }
-      setNaam('')
-      setSets([{ gewicht: 0, reps: 0, locked: false }])
-      setNotitie('')
-      setIntensity(null)
-      setSelCat(null)
-      if (onCancelEdit) onCancelEdit()
+      if (!initialLog) {
+          setNaam('')
+          setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }]) // Reset naar leeg
+          setNotitie('')
+          setIntensity(null)
+          setSelCat(null)
+      } else {
+          if (onCancelEdit) onCancelEdit()
+      }
       onSaved()
     }
     setIsSaving(false)
@@ -262,31 +246,34 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         </div>
 
         <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
-
         <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-          {availableCategories.map(c => (
-            <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-white/5 text-zinc-500'}`}>{c}</button>
-          ))}
+          {availableCategories.map(c => <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-white/5 text-zinc-500'}`}>{c}</button>)}
         </div>
 
         {/* --- SETS LOOP --- */}
         <div className="space-y-2 border-t border-white/5 pt-4">
-             <div className="flex px-2 text-[9px] text-zinc-600 font-black uppercase tracking-widest mb-1">
-                {/* Headers optioneel */}
-             </div>
+             <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
+                 {sets.map((s, i) => (
+                    <SetRow 
+                        key={s.id} 
+                        index={i} 
+                        set={s} 
+                        ghost={ghostSets?.[i] || null} 
+                        onChange={(updated) => handleSetChange(i, updated)}
+                        onToggleLock={() => toggleLock(i)}
+                        onRemove={() => removeSet(i)}
+                        showRemove={sets.length > 1}
+                    />
+                 ))}
+             </Reorder.Group>
 
-             {sets.map((s, i) => (
-                <SetRow 
-                    key={i} 
-                    index={i} 
-                    set={s} 
-                    ghost={ghostSets?.[i] || null} 
-                    onChange={(updated) => handleSetChange(i, updated)}
-                    onToggleLock={() => toggleLock(i)}
-                    onRemove={() => removeSet(i)}
-                    showRemove={sets.length > 1}
-                />
-             ))}
+             <button
+               type="button"
+               onClick={addSet}
+               className="w-full py-3 mt-2 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase text-zinc-500 hover:text-white hover:border-white/30 hover:bg-white/5 transition-all active:scale-95"
+             >
+               + Set Toevoegen
+             </button>
         </div>
         
         <div className="pt-2 flex flex-col gap-2">

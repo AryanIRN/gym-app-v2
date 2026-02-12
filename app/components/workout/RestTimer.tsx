@@ -6,52 +6,89 @@ export default function RestTimer() {
   const [isActive, setIsActive] = useState(false)
   const endTimeRef = useRef<number | null>(null)
 
-  // Geluidje voor als de timer afgaat
-  const playBeep = () => {
-    const context = new AudioContext()
-    const osc = context.createOscillator()
-    osc.type = 'sine'
-    osc.frequency.setValueAtTime(880, context.currentTime)
-    osc.connect(context.destination)
-    osc.start()
-    osc.stop(context.currentTime + 0.5)
+  // Vraag toestemming voor notificaties zodra de gebruiker voor het eerst klikt
+  const requestNotificationPermission = () => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
   }
 
+  const playBeep = () => {
+    try {
+      const context = new AudioContext()
+      const osc = context.createOscillator()
+      const gain = context.createGain()
+      osc.type = 'sine'
+      osc.frequency.setValueAtTime(880, context.currentTime)
+      gain.gain.setValueAtTime(0.5, context.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.5)
+      osc.connect(gain)
+      gain.connect(context.destination)
+      osc.start()
+      osc.stop(context.currentTime + 0.5)
+
+      // STUUR SYSTEEM NOTIFICATIE
+      if (Notification.permission === 'granted') {
+        new Notification('TITAN RECOVERY', {
+          body: 'Rust voorbij! Tijd voor de volgende set. 🔥',
+          icon: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png'
+        })
+      }
+    } catch (e) { console.error("Beep failed", e) }
+  }
+
+  useEffect(() => {
+    const savedEndTime = localStorage.getItem('titan_timer_end')
+    if (savedEndTime) {
+      const remaining = Math.round((parseInt(savedEndTime) - Date.now()) / 1000)
+      if (remaining > 0) {
+        endTimeRef.current = parseInt(savedEndTime)
+        setSeconds(remaining)
+        setIsActive(true)
+      } else {
+        localStorage.removeItem('titan_timer_end')
+      }
+    }
+  }, [])
+
   const startTimer = (secs: number) => {
-    const now = Date.now()
-    const endTime = now + (secs * 1000)
+    requestNotificationPermission() // Vraag permissie
+    const endTime = Date.now() + (secs * 1000)
     endTimeRef.current = endTime
+    localStorage.setItem('titan_timer_end', endTime.toString())
     setSeconds(secs)
     setIsActive(true)
 
-    // LOCKSCREEN HACK: Zorgt dat timer zichtbaar is op lockscreen
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `RUST: ${secs}s`,
-        artist: 'TITAN CORE',
-        album: 'Recovery Protocol',
+        artist: 'TITAN CORE - Recovery Protocol',
         artwork: [{ src: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png', sizes: '512x512', type: 'image/png' }]
       })
     }
   }
 
+  const stopTimer = () => {
+    setIsActive(false)
+    setSeconds(0)
+    endTimeRef.current = null
+    localStorage.removeItem('titan_timer_end')
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = null
+  }
+
   useEffect(() => {
     let interval: any
-
     if (isActive && endTimeRef.current) {
       interval = setInterval(() => {
         const now = Date.now()
         const remaining = Math.round((endTimeRef.current! - now) / 1000)
 
         if (remaining <= 0) {
-          setSeconds(0)
-          setIsActive(false)
           playBeep()
-          if ('mediaSession' in navigator) navigator.mediaSession.metadata = null
+          stopTimer()
           clearInterval(interval)
         } else {
           setSeconds(remaining)
-          // Update lockscreen tekst
           if ('mediaSession' in navigator) {
             navigator.mediaSession.metadata = new MediaMetadata({
               title: `NOG ${remaining}s TOT VOLGENDE SET`,
@@ -62,7 +99,20 @@ export default function RestTimer() {
       }, 500)
     }
 
-    return () => clearInterval(interval)
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && endTimeRef.current) {
+        const now = Date.now()
+        const remaining = Math.round((endTimeRef.current - now) / 1000)
+        if (remaining <= 0) stopTimer()
+        else setSeconds(remaining)
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => {
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
   }, [isActive])
 
   if (!isActive && seconds === 0) {
@@ -71,7 +121,7 @@ export default function RestTimer() {
         {[60, 90, 120, 180].map((t) => (
           <button 
             key={t}
-            type="button" // Belangrijk: voorkomt dat hij het formulier submit
+            type="button"
             onClick={() => startTimer(t)}
             className="flex-1 py-4 bg-zinc-900 border border-white/5 rounded-2xl text-[10px] font-black text-zinc-500 hover:text-blue-500 hover:border-blue-500/20 transition-all active:scale-95"
           >
@@ -84,7 +134,7 @@ export default function RestTimer() {
 
   return (
     <div 
-      onClick={() => { setIsActive(false); setSeconds(0); }}
+      onClick={stopTimer}
       className="mb-6 p-5 bg-blue-600 rounded-3xl flex items-center justify-between animate-pulse cursor-pointer shadow-lg shadow-blue-500/20"
     >
       <div className="flex items-center gap-3">
