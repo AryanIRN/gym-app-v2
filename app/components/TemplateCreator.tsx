@@ -26,8 +26,6 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
       const { data } = await supabase.from('oefeningen').select('*').order('naam')
       if (data) {
         setAlleOefeningen(data)
-        
-        // Haal alleen unieke categorieën op
         const uniqueCats = Array.from(new Set(data.map((o: any) => o.categorie))).filter(Boolean) as string[]
         setCategories(uniqueCats)
 
@@ -82,7 +80,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     }
   }
 
-  // Filter logica op basis van Categorie en Zoekterm
+  // Filter logica
   const filtered = alleOefeningen.filter(o => {
     const matchesCat = selCat ? o.categorie === selCat : true
     const matchesSearch = o.naam.toLowerCase().includes(search.toLowerCase())
@@ -107,18 +105,18 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
       <div className="space-y-4 pt-4 border-t border-white/5">
         <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">2. Oefeningen Selecteren</label>
         
-        {/* Categorie Filter */}
+        {/* Categorie Filter (Theme Aware) */}
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           <button 
             onClick={() => setSelCat(null)}
-            className={`px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase transition-all whitespace-nowrap ${!selCat ? 'bg-blue-600 text-white' : 'bg-white/5 text-zinc-500'}`}
+            className={`px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase transition-all whitespace-nowrap ${!selCat ? 'bg-primary text-white' : 'bg-white/5 text-zinc-500'}`}
           >
             Alle Secties
           </button>
           {categories.map(c => (
             <button 
               key={c} onClick={() => setSelCat(c)}
-              className={`px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.3)]' : 'bg-white/5 text-zinc-500'}`}
+              className={`px-3 py-1.5 rounded-lg text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 text-zinc-500'}`}
             >
               {c}
             </button>
@@ -142,7 +140,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
                   disabled={!!isGeselecteerd}
                   className={`w-full p-3 text-left rounded-lg text-[11px] font-bold border transition-all flex justify-between items-center group
                     ${isGeselecteerd 
-                      ? 'bg-blue-600/10 border-blue-500/20 text-blue-500 opacity-50 cursor-default' 
+                      ? 'bg-primary/10 border-primary/20 text-primary opacity-50 cursor-default' // GESELECTEERD = THEME COLOR
                       : 'bg-white/5 border-transparent hover:border-white/10 text-zinc-300 hover:bg-white/10'}`}
                 >
                   <div className="flex flex-col">
@@ -160,7 +158,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         </div>
       </div>
 
-      {/* Gekozen items (De 'Winkelwagen') */}
+      {/* Gekozen items (Theme Aware) */}
       <div className="space-y-3 pt-4 border-t border-white/5">
         <div className="flex justify-between items-center">
             <label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">3. Gekozen Oefeningen ({gekozenOefeningen.length})</label>
@@ -170,7 +168,8 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         </div>
         <div className="flex flex-wrap gap-2 min-h-[40px]">
           {gekozenOefeningen.map((o, i) => (
-            <div key={i} className="bg-blue-600 text-white pl-3 pr-1 py-1 rounded-lg flex items-center gap-2 animate-in fade-in slide-in-from-left-2 shadow-lg shadow-blue-900/20">
+            // PILLEN ZIJN NU THEME COLOR
+            <div key={i} className="bg-primary text-white pl-3 pr-1 py-1 rounded-lg flex items-center gap-2 animate-in fade-in slide-in-from-left-2 shadow-lg shadow-primary/20">
               <span className="text-[10px] font-black">{o.naam}</span>
               <button 
                 onClick={() => setGekozenOefeningen(gekozenOefeningen.filter((_, idx) => idx !== i))} 
@@ -186,7 +185,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
       <button 
         onClick={opslaan} 
         disabled={isSaving || !templateNaam || gekozenOefeningen.length === 0}
-        className={`${THEME.btnPrimary} w-full py-4 mt-4 shadow-[0_0_30px_rgba(37,99,235,0.2)]`}
+        className={`${THEME.btnPrimary} w-full py-4 mt-4 shadow-[0_0_30px_rgba(var(--primary),0.2)]`} // Shadow fix
       >
         {isSaving ? 'Bezig met smeden...' : initialData ? 'Wijzigingen Opslaan' : 'Titan Schema Opslaan 💾'}
       </button>

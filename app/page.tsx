@@ -12,18 +12,19 @@ import TemplateManager from '@/app/components/TemplateManager'
 import Settings from '@/app/components/Settings'
 import UnifiedCalendar from '@/app/components/UnifiedCalendar'
 import VisitHistory from '@/app/components/VisitHistory'
-// AISection is VERWIJDERD
 import TitanChat from '@/app/components/TitanChat'
 import ExerciseCodex from '@/app/components/ExerciseCodex'
 import MassVisualizer from '@/app/components/workout/MassVisualizer'
 import GlobalLeaderboard from '@/app/components/GlobalLeaderboard'
+import FuelTracker from '@/app/components/FuelTracker' // NIEUW
 
 export default function Home() {
   // --- STATE ---
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
   
-  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard'>('dashboard')
+  // 'fuel' toegevoegd aan de types
+  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'fuel' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard'>('dashboard')
   
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
   const [editingLog, setEditingLog] = useState<any>(null)
@@ -36,6 +37,12 @@ export default function Home() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
+
+  // --- 0. THEME LOADER ---
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('titan_theme') || 'titan'
+    document.documentElement.setAttribute('data-theme', savedTheme)
+  }, [])
 
   // --- 1. AUTH & USER MAPPING ---
   useEffect(() => {
@@ -80,7 +87,7 @@ export default function Home() {
 
   if (!currentUser) return (
     <div className="min-h-screen bg-black flex items-center justify-center">
-      <div className="w-2 h-10 bg-blue-600 animate-pulse rounded-full shadow-[0_0_20px_#2563eb]" />
+      <div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" />
     </div>
   )
 
@@ -91,9 +98,7 @@ export default function Home() {
       <nav className="sticky top-0 z-50 bg-black/90 backdrop-blur-xl border-b border-white/5 px-4 py-4 space-y-4">
         <div className="flex items-center justify-between max-w-xl mx-auto">
           
-          {/* LINKER KANT: Leaderboard & Records */}
           <div className="flex gap-2">
-            {/* LEADERBOARD (Beker) */}
             <button 
                 onClick={() => setCurrentView('leaderboard')} 
                 className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
@@ -105,7 +110,6 @@ export default function Home() {
                 🏆
             </button>
 
-            {/* HALL OF FAME / RECORDS (Kroon) */}
             <button 
                 onClick={() => setCurrentView('records')} 
                 className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
@@ -119,7 +123,7 @@ export default function Home() {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="w-1.5 h-5 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.6)]" />
+            <div className="w-1.5 h-5 bg-primary rounded-full shadow-[0_0_15px_rgba(var(--primary),0.6)]" />
             <h1 className={THEME.heading + " text-xl tracking-[0.2em]"}>TITAN</h1>
           </div>
           
@@ -128,10 +132,18 @@ export default function Home() {
           </button>
         </div>
         
-        {/* TABS */}
+        {/* TABS (Nu inclusief 'fuel') */}
         <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
-          {['dashboard', 'activity', 'chat', 'library', 'codex', 'settings'].map((id) => (
-            <button key={id} onClick={() => setCurrentView(id as any)} className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${currentView === id ? 'bg-blue-600 text-white shadow-[0_0_20px_rgba(37,99,235,0.3)]' : 'text-zinc-600 hover:text-zinc-300'}`}>{id}</button>
+          {['dashboard', 'activity', 'fuel', 'chat', 'library', 'codex', 'settings'].map((id) => (
+            <button 
+              key={id} 
+              onClick={() => setCurrentView(id as any)} 
+              className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${
+                currentView === id ? 'bg-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'text-zinc-600 hover:text-zinc-300'
+              }`}
+            >
+              {id}
+            </button>
           ))}
         </div>
       </nav>
@@ -139,7 +151,7 @@ export default function Home() {
       {/* CONTENT AREA */}
       <div className="max-w-xl mx-auto p-4 space-y-6">
         
-        {/* --- 1. DASHBOARD (CLEAN & FOCUSED) --- */}
+        {/* --- 1. DASHBOARD --- */}
         {currentView === 'dashboard' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
             <UnifiedCalendar 
@@ -149,8 +161,6 @@ export default function Home() {
               weeklyGoal={weeklyGoal} 
               currentUser={currentUser} 
             />
-
-            {/* AI SECTION IS HIER VERWIJDERD */}
 
             <WorkoutForm 
               selectedDate={selectedDate} 
@@ -178,7 +188,7 @@ export default function Home() {
           </div>
         )}
 
-        {/* --- 2. ACTIVITY (PERFORMANCE HUB) --- */}
+        {/* --- 2. ACTIVITY --- */}
         {currentView === 'activity' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
              <MassVisualizer currentUser={currentUser} />
@@ -189,6 +199,13 @@ export default function Home() {
                     onDayClick={(d) => { setSelectedDate(d); setCurrentView('dashboard'); }} 
                 />
              </div>
+          </div>
+        )}
+
+        {/* --- 3. FUEL (NIEUW) --- */}
+        {currentView === 'fuel' && (
+          <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+            <FuelTracker currentUser={currentUser} selectedDate={selectedDate} />
           </div>
         )}
 
@@ -203,7 +220,8 @@ export default function Home() {
         {currentView === 'settings' && <Settings weeklyGoal={weeklyGoal} onGoalChange={setWeeklyGoal} currentUser={currentUser} />}
       </div>
 
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-blue-600/5 blur-[120px] -z-10 pointer-events-none" />
+      {/* DYNAMISCHE ACHTERGROND GLOW */}
+      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-primary/5 blur-[120px] -z-10 pointer-events-none" />
     </main>
   )
 }

@@ -8,6 +8,7 @@ import PRCard from './workout/PRCard'
 import confetti from 'canvas-confetti'
 import { SetRow } from './workout/SetRow'
 import { Reorder } from 'framer-motion'
+import { processVoiceCommand } from '@/app/actions' // Zorg dat deze in je actions.ts staat
 
 type LogEntry = {
   id?: number
@@ -25,7 +26,6 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
-// --- NIEUWE WARMUP WIZARD COMPONENT ---
 function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose: () => void }) {
     const steps = [
         { label: 'Bar',     pct: 0,    weight: 20, reps: 20 },
@@ -33,20 +33,19 @@ function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose
         { label: 'Prep',    pct: 0.60, weight: Math.round((targetWeight * 0.60) / 2.5) * 2.5, reps: 5 },
         { label: 'Ramp',    pct: 0.80, weight: Math.round((targetWeight * 0.80) / 2.5) * 2.5, reps: 3 },
         { label: 'Potent',  pct: 0.90, weight: Math.round((targetWeight * 0.90) / 2.5) * 2.5, reps: 1 },
-    ].filter(s => s.weight < targetWeight && s.weight > 0) // Filter onzin stappen
+    ].filter(s => s.weight < targetWeight && s.weight > 0)
 
-    // Verwijder duplicaten (bijv als bar zwaarder is dan 40%)
     const uniqueSteps = steps.filter((s, i, self) => 
         i === self.findIndex((t) => (t.weight === s.weight))
     )
 
     return (
-        <div className="bg-zinc-900 border border-amber-500/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
+        <div className="bg-zinc-900 border border-primary/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
             <button onClick={onClose} className="absolute top-2 right-2 text-zinc-500 hover:text-white">✕</button>
             <div className="flex items-center gap-2 mb-3 border-b border-white/5 pb-2">
                 <span className="text-lg">🔥</span>
                 <div>
-                    <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Warmup Protocol</h4>
+                    <h4 className="text-[10px] font-black text-primary uppercase tracking-widest">Warmup Protocol</h4>
                     <p className="text-[9px] text-zinc-500">Target: <span className="text-white font-bold">{targetWeight}kg</span></p>
                 </div>
             </div>
@@ -54,7 +53,7 @@ function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose
                 {uniqueSteps.map((s, i) => (
                     <div key={i} className="flex justify-between items-center group">
                         <div className="flex flex-col">
-                            <span className="text-[8px] font-black uppercase text-zinc-500 group-hover:text-amber-500 transition-colors">{s.label}</span>
+                            <span className="text-[8px] font-black uppercase text-zinc-500 group-hover:text-primary transition-colors">{s.label}</span>
                         </div>
                         <div className="flex items-center gap-3">
                             <span className="text-sm font-black text-white">{s.weight}kg</span>
@@ -86,11 +85,68 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [selCat, setSelCat] = useState<string | null>(null)
   const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
   
-  // WARMUP STATE
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string>('')
 
+  // --- VOICE STATE ---
+  const [isListening, setIsListening] = useState(false)
+
   const generateId = () => Math.random().toString(36).substr(2, 9)
+
+  // --- TITAN VOICE PROTOCOL ---
+  const startTitanProtocol = () => {
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) return alert("Je browser ondersteunt geen spraakherkenning.");
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'nl-NL';
+    recognition.interimResults = false;
+
+    recognition.onstart = () => setIsListening(true);
+    recognition.onend = () => setIsListening(false);
+    recognition.onerror = () => setIsListening(false);
+
+recognition.onresult = async (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setIsListening(false);
+
+      const data = await processVoiceCommand(transcript);
+      
+      if (data) {
+        // 1. Oefening naam invullen
+        if (data.exercise) setNaam(data.exercise.toUpperCase());
+        
+        // 2. Sets verwerken
+        const count = data.sets_count || 1;
+        
+        setSets(prev => {
+          // Als het maar 1 set is, vullen we gewoon de laatste set aan die open staat
+          if (count === 1) {
+            const newSets = [...prev];
+            const lastIndex = newSets.length - 1;
+            if (data.weight) newSets[lastIndex].gewicht = data.weight;
+            if (data.reps) newSets[lastIndex].reps = data.reps;
+            return newSets;
+          } 
+          
+          // Als er meer sets zijn (bijv. "10 sets"), maken we die in één keer aan
+          const generatedSets = [];
+          for (let i = 0; i < count; i++) {
+            generatedSets.push({
+              id: generateId(),
+              gewicht: data.weight || '',
+              reps: data.reps || '',
+              type: 'normal',
+              locked: false
+            });
+          }
+          return generatedSets;
+        });
+      }
+    };
+
+    recognition.start();
+  };
 
   useEffect(() => {
     if (initialLog) {
@@ -132,7 +188,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       const { data } = await supabase.from('logs').select('sets_data, notitie').eq('oefening_naam', naam).eq('username', currentUser).lt('datum', selectedDate).order('datum', { ascending: false }).limit(1)
       if (data?.[0]) {
           setGhostSets(data[0].sets_data)
-          // Als we ghost data hebben, zet dan alvast een suggestie voor de warmup target
           const maxGhost = Math.max(...data[0].sets_data.filter((s:any) => s.type !== 'warmup').map((s:any) => s.gewicht || 0))
           if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
       } else {
@@ -155,7 +210,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
   const toggleLock = (index: number) => {
     const newSets = [...sets]; const current = newSets[index];
-    if (!current.locked) current.locked = true; else current.locked = false;
+    current.locked = !current.locked;
     setSets(newSets)
   }
 
@@ -237,26 +292,42 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         )}
 
         <div className="space-y-2">
-          {/* HEADER MET OEFENING NAAM EN WARMUP KNOP */}
           <div className="flex gap-2">
               <div className="relative flex-1">
                 <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
-                {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_#3b82f6]" />}
+                {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
               </div>
               
-              {/* WARMUP TRIGGER BUTTON */}
+              {/* TITAN VOICE CONTROL BUTTON */}
+              {!initialLog && (
+                <button 
+                  type="button" 
+                  onClick={startTitanProtocol}
+                  className={`w-12 rounded-xl border flex items-center justify-center transition-all ${
+                    isListening 
+                    ? 'bg-red-500 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)] animate-pulse' 
+                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-primary hover:border-primary/50'
+                  }`}
+                >
+                  <span className="text-lg">{isListening ? '🛑' : '🎙️'}</span>
+                </button>
+              )}
+
               {!initialLog && naam.length > 2 && (
                   <button 
                     type="button" 
                     onClick={() => setShowWarmupWizard(!showWarmupWizard)}
-                    className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-amber-500 hover:border-amber-500/50'}`}
+                    className={`px-3 rounded-xl border flex items-center justify-center transition-all ${
+                        showWarmupWizard 
+                        ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' 
+                        : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-primary hover:border-primary/50'
+                    }`}
                   >
                       🔥
                   </button>
               )}
           </div>
 
-          {/* WARMUP WIZARD PANEL */}
           {showWarmupWizard && (
               <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
                   <div className="flex flex-col gap-2 mb-4">
@@ -267,7 +338,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                         value={warmupTarget} 
                         onChange={e => setWarmupTarget(e.target.value)} 
                         placeholder="100" 
-                        className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1"
+                        className="bg-transparent border-b-2 border-primary text-2xl font-black text-white focus:outline-none w-full pb-1"
                       />
                   </div>
                   {parseFloat(warmupTarget) > 20 && (
@@ -281,10 +352,9 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
         <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-          {availableCategories.map(c => <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-white/5 text-zinc-500'}`}>{c}</button>)}
+          {availableCategories.map(c => <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-bold uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 text-zinc-500 hover:text-zinc-300'}`}>{c}</button>)}
         </div>
 
-        {/* --- SETS LOOP --- */}
         <div className="space-y-2 border-t border-white/5 pt-4">
              <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
                  {sets.map((s, i) => (

@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import ProgressChart from './codex/ProgressChart'
-import OneRepMaxCalculator from './codex/OneRepMaxCalculator' // Importeer de calculator
+import OneRepMaxCalculator from './codex/OneRepMaxCalculator'
 
 interface CodexEntry {
   naam: string
@@ -24,7 +24,6 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
   const [search, setSearch] = useState('')
   const [selectedExercise, setSelectedExercise] = useState<CodexEntry | null>(null)
   
-  // State voor de calculator popup
   const [showCalculator, setShowCalculator] = useState(false)
 
   useEffect(() => {
@@ -112,19 +111,18 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
               ← Terug naar Codex
           </button>
 
-          {/* HIER ZIT DE WISSEL: CALCULATOR OF STANDAARD VIEW */}
           {showCalculator ? (
              <OneRepMaxCalculator 
                 initialWeight={selectedExercise.allTimeMax} 
                 onClose={() => setShowCalculator(false)} 
              />
           ) : (
-             <div className={`${THEME.card} ${THEME.surface} border-blue-500/20 shadow-[0_0_30px_rgba(37,99,235,0.15)] relative`}>
+             <div className={`${THEME.card} ${THEME.surface} border-primary/20 shadow-[0_0_30px_rgba(var(--primary),0.15)] relative`}>
                 
                 {/* 🔮 CALCULATOR KNOP */}
                 <button 
                     onClick={() => setShowCalculator(true)}
-                    className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-zinc-900 border border-white/10 hover:border-blue-500/50 rounded-xl group transition-all z-10 shadow-lg"
+                    className="absolute top-4 right-4 w-10 h-10 flex items-center justify-center bg-zinc-900 border border-white/10 hover:border-primary/50 rounded-xl group transition-all z-10 shadow-lg"
                     title="Bereken 1RM"
                 >
                     <span className="text-xl grayscale group-hover:grayscale-0 group-hover:scale-110 transition-all">🔮</span>
@@ -134,7 +132,8 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                 <div className="flex justify-between items-start border-b border-white/5 pb-4 mb-4 pr-14">
                     <div className="w-full">
                         <div className="flex gap-2 mb-2">
-                            <span className="px-2 py-0.5 rounded bg-blue-500/10 border border-blue-500/20 text-[8px] font-black text-blue-400 uppercase tracking-widest">
+                            {/* Categorie Badge (Theme Aware) */}
+                            <span className="px-2 py-0.5 rounded bg-primary/10 border border-primary/20 text-[8px] font-black text-primary uppercase tracking-widest">
                                 {selectedExercise.categorie}
                             </span>
                             {selectedExercise.spiergroep && (
@@ -168,7 +167,8 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                     </div>
                     <div className="bg-black/40 rounded-xl p-3 border border-white/5 text-center">
                         <p className="text-[7px] text-zinc-500 font-black uppercase tracking-widest">Volume</p>
-                        <p className="text-lg font-black text-blue-500">{(selectedExercise.totalVolume / 1000).toFixed(1)}k</p>
+                        {/* Volume is Theme Color */}
+                        <p className="text-lg font-black text-primary">{(selectedExercise.totalVolume / 1000).toFixed(1)}k</p>
                     </div>
                     <div className="bg-black/40 rounded-xl p-3 border border-white/5 text-center">
                         <p className="text-[7px] text-zinc-500 font-black uppercase tracking-widest">Sessies</p>
@@ -214,7 +214,8 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
   return (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <h2 className={THEME.heading + " text-2xl italic"}>Titan <span className="text-blue-500">Codex</span></h2>
+        {/* TITEL IS THEME COLOR */}
+        <h2 className={THEME.heading + " text-2xl italic"}>Titan <span className="text-primary">Codex</span></h2>
         <p className={THEME.textMuted}>Knowledge Base & Statistics ({exercises.length})</p>
       </div>
 
@@ -231,19 +232,22 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
           <button 
             key={i} 
             onClick={() => { setSelectedExercise(ex); setShowCalculator(false); }}
-            className={`${THEME.surface} ${THEME.card} border border-white/5 group text-left transition-all hover:border-blue-500/30 hover:bg-zinc-900 active:scale-[0.98] relative overflow-hidden`}
+            className={`${THEME.surface} ${THEME.card} border border-white/5 group text-left transition-all hover:border-primary/30 hover:bg-zinc-900 active:scale-[0.98] relative overflow-hidden`}
           >
+            {/* ZIJBALKJE IS THEME COLOR */}
             {ex.timesPerformed > 0 && (
-                <div className="absolute right-0 top-0 bottom-0 w-1 bg-blue-500/50" />
+                <div className="absolute right-0 top-0 bottom-0 w-1 bg-primary/50" />
             )}
 
             <div className="flex justify-between items-center pr-3">
               <div>
                 <div className="flex gap-2 items-center mb-1">
-                    <span className="text-[7px] font-black text-blue-500 uppercase tracking-widest">{ex.categorie}</span>
+                    {/* Categorie tekst is Theme Color */}
+                    <span className="text-[7px] font-black text-primary uppercase tracking-widest">{ex.categorie}</span>
                     {ex.spiergroep && <span className="text-[7px] font-bold text-zinc-600 uppercase tracking-wider truncate max-w-[150px]">• {ex.spiergroep}</span>}
                 </div>
-                <h3 className="text-sm font-black text-white italic group-hover:text-blue-400 transition-colors truncate">{ex.naam}</h3>
+                {/* Naam wordt Theme Color bij hover */}
+                <h3 className="text-sm font-black text-white italic group-hover:text-primary transition-colors truncate">{ex.naam}</h3>
               </div>
               
               <div className="text-right shrink-0">

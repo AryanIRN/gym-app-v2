@@ -6,10 +6,12 @@ interface ProgressChartProps {
   color?: string
 }
 
-export default function ProgressChart({ data, color = "#3b82f6" }: ProgressChartProps) {
+// DEFAULT KLEUR IS NU JOUW CSS THEMA VARIABELE
+export default function ProgressChart({ data, color = "var(--primary)" }: ProgressChartProps) {
   if (!data || data.length < 2) {
     return (
-      <div className="h-[200px] flex items-center justify-center border border-dashed border-white/10 rounded-xl bg-black/20">
+      // Border is nu Theme Aware
+      <div className="h-[200px] flex items-center justify-center border border-dashed border-primary/20 rounded-xl bg-black/20">
         <p className="text-[10px] text-zinc-600 font-bold uppercase">Nog niet genoeg data voor grafiek</p>
       </div>
     )
@@ -30,6 +32,7 @@ export default function ProgressChart({ data, color = "#3b82f6" }: ProgressChart
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
           <defs>
+            {/* GRADIENT GEBRUIKT NU OOK VAR(--PRIMARY) */}
             <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor={color} stopOpacity={0.3}/>
               <stop offset="95%" stopColor={color} stopOpacity={0}/>
@@ -53,12 +56,13 @@ export default function ProgressChart({ data, color = "#3b82f6" }: ProgressChart
             domain={['auto', 'auto']} // Zoom automatisch in op de range
           />
           <Tooltip 
-            contentStyle={{ backgroundColor: '#18181b', borderColor: '#27272a', borderRadius: '8px', fontSize: '12px' }}
+            // TOOLTIP BORDER IS NU THEME AWARE
+            contentStyle={{ backgroundColor: '#09090b', borderColor: 'var(--primary)', borderWidth: '1px', borderRadius: '12px', fontSize: '12px', boxShadow: '0 10px 30px -10px rgba(0,0,0,0.5)' }}
             itemStyle={{ color: '#fff', fontWeight: 'bold' }}
-            labelStyle={{ color: '#71717a', marginBottom: '0.25rem' }}
-            // HIER ZAT DE FIX: Type aangepast naar 'any' om de error te voorkomen
+            labelStyle={{ color: '#71717a', marginBottom: '0.25rem', fontSize: '10px', textTransform: 'uppercase', fontWeight: '900', letterSpacing: '0.1em' }}
             formatter={(value: any) => [`${value} kg`, 'Max']}
             labelFormatter={(label) => new Date(label).toLocaleDateString('nl-NL')}
+            cursor={{ stroke: 'var(--primary)', strokeWidth: 1, strokeDasharray: '4 4' }}
           />
           <Area 
             type="monotone" 

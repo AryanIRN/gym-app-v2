@@ -13,7 +13,7 @@ interface TemplateManagerProps {
 export default function TemplateManager({ selectedDate, onApply, currentUser }: TemplateManagerProps) {
   const [templates, setTemplates] = useState<any[]>([])
   const [isCreating, setIsCreating] = useState(false)
-  const [editingTemplate, setEditingTemplate] = useState<any | null>(null) // Voor bewerken
+  const [editingTemplate, setEditingTemplate] = useState<any | null>(null)
 
   const fetchTemplates = async () => {
     const { data } = await supabase
@@ -30,7 +30,7 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   }, [currentUser])
 
   const deleteTemplate = async (id: number, e: React.MouseEvent) => {
-    e.stopPropagation() // Voorkom dat de template direct gestart wordt
+    e.stopPropagation()
     if (!confirm("Weet je zeker dat je dit schema wilt verwijderen?")) return
 
     const { error } = await supabase.from('templates').delete().eq('id', id)
@@ -45,26 +45,12 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   }
 
   const applyTemplate = async (template: any) => {
+    // ... (logica blijft hetzelfde)
     const logsToInsert = [];
     for (const oef of template.template_oefeningen) {
-      const { data: lastLog } = await supabase
-        .from('logs')
-        .select('sets_data')
-        .eq('oefening_naam', oef.oefening_naam)
-        .eq('username', currentUser)
-        .lt('datum', selectedDate)
-        .order('datum', { ascending: false })
-        .limit(1);
-
-      logsToInsert.push({ 
-        oefening_naam: oef.oefening_naam, 
-        categorie: oef.categorie, 
-        datum: selectedDate, 
-        username: currentUser, 
-        sets_data: lastLog?.[0]?.sets_data || [{ gewicht: 0, reps: 0 }] 
-      });
+      const { data: lastLog } = await supabase.from('logs').select('sets_data').eq('oefening_naam', oef.oefening_naam).eq('username', currentUser).lt('datum', selectedDate).order('datum', { ascending: false }).limit(1);
+      logsToInsert.push({ oefening_naam: oef.oefening_naam, categorie: oef.categorie, datum: selectedDate, username: currentUser, sets_data: lastLog?.[0]?.sets_data || [{ gewicht: 0, reps: 0 }] });
     }
-
     const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*');
     if (!error && inserted) onApply(inserted);
   }
@@ -84,14 +70,15 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
       {isCreating && (
         <TemplateCreator 
           currentUser={currentUser} 
-          initialData={editingTemplate} // Geef data mee bij edit
+          initialData={editingTemplate}
           onSave={() => { setIsCreating(false); setEditingTemplate(null); fetchTemplates(); }} 
         />
       )}
 
       <div className="grid grid-cols-1 gap-3">
         {!isCreating && templates.map(t => (
-          <div key={t.id} onClick={() => applyTemplate(t)} className={`${THEME.card} ${THEME.surface} cursor-pointer text-left flex justify-between items-center group hover:border-blue-500/30 transition-all`}>
+          // Hover border is nu Theme Aware
+          <div key={t.id} onClick={() => applyTemplate(t)} className={`${THEME.card} ${THEME.surface} cursor-pointer text-left flex justify-between items-center group hover:border-primary/50 transition-all`}>
             <div>
               <p className={THEME.heading}>{t.naam}</p>
               <p className="text-[10px] text-zinc-600 font-bold uppercase">{t.template_oefeningen?.length} Oefeningen</p>
@@ -100,7 +87,8 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
             <div className="flex gap-2">
                 <button onClick={(e) => handleEdit(t, e)} className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-xs">✎</button>
                 <button onClick={(e) => deleteTemplate(t.id, e)} className="p-2 bg-red-500/10 hover:bg-red-500/20 text-red-500 rounded-lg text-xs">✕</button>
-                <span className="ml-2 text-blue-500 opacity-0 group-hover:opacity-100 transition-all text-xs font-black self-center">Start →</span>
+                {/* Start pijl is nu Theme Color */}
+                <span className="ml-2 text-primary opacity-0 group-hover:opacity-100 transition-all text-xs font-black self-center">Start →</span>
             </div>
           </div>
         ))}

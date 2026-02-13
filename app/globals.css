@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
+/* 1. HIER KOPPELEN WE DE VARIABELEN AAN TAILWIND */
+@theme {
+  /* Dit zorgt dat je 'bg-primary' en 'text-primary' kunt gebruiken */
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* 2. HIER DEFINIEREN WE DE KLEUREN PER THEMA */
+:root {
+  --background: #09090b;
+  --foreground: #ededed;
+
+  /* DEFAULT: TITAN (Blauw) */
+  --primary: #2563eb; 
+  --accent: #3b82f6; 
 }
 
+/* ARES (Rood) */
+[data-theme='ares'] {
+  --primary: #dc2626;
+  --accent: #ef4444;
+}
+
+/* VENOM (Paars) */
+[data-theme='venom'] {
+  --primary: #9333ea;
+  --accent: #a855f7;
+}
+
+/* HULK (Groen) */
+[data-theme='hulk'] {
+  --primary: #16a34a;
+  --accent: #22c55e;
+}
+
+/* MIDAS (Goud) */
+[data-theme='midas'] {
+  --primary: #ca8a04;
+  --accent: #eab308;
+}
+
+/* CYBER (Roze) */
+[data-theme='cyber'] {
+  --primary: #db2777;
+  --accent: #ec4899;
+}
+
+/* 3. BASIS STYLES */
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* Zorgt voor een soepele overgang als je klikt */
+  transition: background-color 0.3s ease, color 0.3s ease;
 }

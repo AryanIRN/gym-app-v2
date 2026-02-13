@@ -18,23 +18,13 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const [prevBests, setPrevBests] = useState<{[key: string]: number}>({})
   const [dailyMaxes, setDailyMaxes] = useState<{[key: string]: number}>({})
 
+  // ... (parseNote en getStats blijven hetzelfde) ...
   const parseNote = (note: string) => {
     if (!note) return { badge: null, text: '' }
-    
-    let badge = null
-    let text = note
-
-    if (note.includes('[EASY]')) {
-      badge = <span className="bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Easy 🟢</span>
-      text = note.replace('[EASY]', '').trim()
-    } else if (note.includes('[SOLID]')) {
-      badge = <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Solid 🟡</span>
-      text = note.replace('[SOLID]', '').trim()
-    } else if (note.includes('[FAIL]')) {
-      badge = <span className="bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Failure 🔴</span>
-      text = note.replace('[FAIL]', '').trim()
-    }
-
+    let badge = null; let text = note;
+    if (note.includes('[EASY]')) { badge = <span className="bg-green-500/10 text-green-400 border border-green-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Easy 🟢</span>; text = note.replace('[EASY]', '').trim(); }
+    else if (note.includes('[SOLID]')) { badge = <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Solid 🟡</span>; text = note.replace('[SOLID]', '').trim(); }
+    else if (note.includes('[FAIL]')) { badge = <span className="bg-red-500/10 text-red-400 border border-red-500/20 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wider">Failure 🔴</span>; text = note.replace('[FAIL]', '').trim(); }
     return { badge, text }
   }
 
@@ -43,84 +33,49 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     sets?.forEach(s => {
       const g = parseFloat(s.gewicht) || 0;
       vol += g * (parseFloat(s.reps) || 0);
-      
       if (s.type !== 'warmup' && g > max) max = g;
     });
     return { vol, max };
   }
+  // ... (EINDE parseNote en getStats) ...
 
   const fetchLogs = async () => {
-    const { data } = await supabase
-        .from('logs')
-        .select('*')
-        .eq('datum', selectedDate)
-        .eq('username', currentUser)
-        .order('created_at', { ascending: false });
-
+    const { data } = await supabase.from('logs').select('*').eq('datum', selectedDate).eq('username', currentUser).order('created_at', { ascending: false });
     if (data) {
       setLogs(data);
-
       const dMax: {[key: string]: number} = {};
-      data.forEach(log => {
-        const { max } = getStats(log.sets_data);
-        if (!dMax[log.oefening_naam] || max > dMax[log.oefening_naam]) {
-          dMax[log.oefening_naam] = max;
-        }
-      });
+      data.forEach(log => { const { max } = getStats(log.sets_data); if (!dMax[log.oefening_naam] || max > dMax[log.oefening_naam]) dMax[log.oefening_naam] = max; });
       setDailyMaxes(dMax);
-
       const prevs: any = {};
       for (const log of data) {
-        const { data: hist } = await supabase
-            .from('logs')
-            .select('sets_data')
-            .eq('oefening_naam', log.oefening_naam)
-            .eq('username', currentUser)
-            .lt('datum', selectedDate)
-            .order('datum', { ascending: false })
-            .limit(5);
-
+        const { data: hist } = await supabase.from('logs').select('sets_data').eq('oefening_naam', log.oefening_naam).eq('username', currentUser).lt('datum', selectedDate).order('datum', { ascending: false }).limit(5);
         let hMax = 0;
-        hist?.forEach(o => o.sets_data?.forEach((s: any) => { 
-            if (s.type !== 'warmup' && parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht); 
-        }));
+        hist?.forEach(o => o.sets_data?.forEach((s: any) => { if (s.type !== 'warmup' && parseFloat(s.gewicht) > hMax) hMax = parseFloat(s.gewicht); }));
         prevs[log.oefening_naam] = hMax;
       }
       setPrevBests(prevs);
     }
   }
 
-  useEffect(() => {
-    fetchLogs();
-    if (autoEditLogs && onAutoEditStarted) onAutoEditStarted(); 
-  }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
+  useEffect(() => { fetchLogs(); if (autoEditLogs && onAutoEditStarted) onAutoEditStarted(); }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
 
-  const handleDelete = async (id: string) => {
-    if (confirm("Deze oefening verwijderen uit je log?")) {
-      await deleteLog(id);
-      fetchLogs();
-    }
-  }
+  const handleDelete = async (id: string) => { if (confirm("Deze oefening verwijderen uit je log?")) { await deleteLog(id); fetchLogs(); } }
 
   return (
     <div className="space-y-4 pb-12">
       {logs.map((log) => {
         const { vol, max } = getStats(log.sets_data);
         const prevBest = prevBests[log.oefening_naam] || 0;
-        
         const isDailyBest = dailyMaxes[log.oefening_naam] === max;
+        // PR blijft GOUD (speciaal), maar de rest kan thematisch
         const isPR = isDailyBest && max > prevBest && prevBest > 0;
         
         let trend = null;
         if (prevBest > 0) {
             const diff = max - prevBest;
-            if (diff > 0) {
-                trend = <span className="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded ml-2">▲ +{diff}kg</span>
-            } else if (diff < 0) {
-                trend = <span className="text-[9px] font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded ml-2">▼ {diff}kg</span>
-            } else {
-                trend = <span className="text-[9px] font-bold text-zinc-500 bg-white/5 px-1.5 py-0.5 rounded ml-2">=</span>
-            }
+            if (diff > 0) trend = <span className="text-[9px] font-bold text-green-500 bg-green-500/10 px-1.5 py-0.5 rounded ml-2">▲ +{diff}kg</span>
+            else if (diff < 0) trend = <span className="text-[9px] font-bold text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded ml-2">▼ {diff}kg</span>
+            else trend = <span className="text-[9px] font-bold text-zinc-500 bg-white/5 px-1.5 py-0.5 rounded ml-2">=</span>
         }
 
         const { badge, text } = parseNote(log.notitie);
@@ -134,16 +89,8 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
               </div>
               
               <div className="flex gap-1">
-                <button 
-                  onClick={() => {
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    onEdit(log);
-                  }} 
-                  className={THEME.btnGhost}
-                >
-                  ✏️
-                </button>
-                <button onClick={() => handleDelete(log.id)} className={THEME.btnGhost + " hover:text-red-500"}>🗑️</button>
+                <button onClick={() => { window.scrollTo({ top: 0, behavior: 'smooth' }); onEdit(log); }} className="p-2 text-zinc-600 hover:text-primary transition-colors">✏️</button>
+                <button onClick={() => handleDelete(log.id)} className="p-2 text-zinc-600 hover:text-red-500 transition-colors">🗑️</button>
               </div>
             </div>
 
@@ -177,14 +124,15 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 let rowColor = 'text-zinc-400'
                 
                 if (s.type === 'warmup') {
+                    // Warmup blijft Oranje (is standaard conventie)
                     setBadge = <span className="text-[8px] font-bold text-amber-500 bg-amber-500/10 px-1.5 py-0.5 rounded mr-2">W</span>
                     opacity = 'opacity-50' 
                 } else if (s.type === 'backoff') {
-                    setBadge = <span className="text-[8px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded mr-2">B</span>
+                    // BACKOFF IS NU THEMA KLEUR (Was blauw)
+                    setBadge = <span className="text-[8px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded mr-2">B</span>
                 } else if (s.type === 'dropset') {
                     setBadge = <span className="text-[8px] font-bold text-purple-400 bg-purple-500/10 px-1.5 py-0.5 rounded mr-2">D</span>
                 } else if (s.type === 'pr') {
-                    // PR Attempt (Visueel goud)
                     setBadge = <span className="text-[8px] font-bold text-yellow-500 bg-yellow-500/10 px-1.5 py-0.5 rounded mr-2 border border-yellow-500/20">★</span>
                 }
 
@@ -206,7 +154,6 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 )
               })}
             </div>
-            {/* GRAFIEK IS HIER VERWIJDERD */}
           </div>
         )
       })}

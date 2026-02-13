@@ -4,7 +4,9 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
-const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
+// We houden verschillende kleuren voor de lijnen zodat je de gebruikers uit elkaar houdt,
+// maar we kunnen de eerste kleur (vaak de kijker of de top) eventueel 'var(--primary)' maken.
+const COLORS = ['var(--primary)', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
 
 type Tab = 'bench' | 'visits'
 
@@ -41,7 +43,6 @@ export default function GlobalLeaderboard() {
       setChartData([])
       setKing(null)
 
-      // --- LOGICA VOOR BENCH PRESS ---
       if (activeTab === 'bench') {
         const { data: logs } = await supabase
             .from('logs')
@@ -64,7 +65,6 @@ export default function GlobalLeaderboard() {
                 if (Array.isArray(log.sets_data)) {
                     log.sets_data.forEach((s: any) => {
                         const w = parseFloat(s.gewicht) || 0
-                        // Filter warmups en failed sets (0 reps)
                         if (s.type !== 'warmup' && (parseFloat(s.reps) || 0) > 0 && w > sessionMax) {
                             sessionMax = w
                         }
@@ -81,14 +81,11 @@ export default function GlobalLeaderboard() {
             })
 
             if (currentKingName) setKing({ name: currentKingName, score: absoluteMax })
-            
             const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
             setChartData(sortedData)
         }
       } 
-      // --- LOGICA VOOR VISITS (CONSISTENCY) ---
       else {
-        // We halen gewoon ALLE unieke dagen per user op
         const { data: logs } = await supabase.from('logs').select('username, datum').order('datum', { ascending: true })
         if (logs) {
             const userVisits: {[key: string]: Set<string>} = {}
@@ -104,18 +101,14 @@ export default function GlobalLeaderboard() {
                 if (!userVisits[log.username].has(log.datum)) {
                     userVisits[log.username].add(log.datum)
                     runningTotals[log.username]++
-                    
                     const date = log.datum
                     if (!timelineMap[date]) timelineMap[date] = { date }
-                    
-                    // Update timeline voor iedereen zodat lijnen niet breken
                     Object.keys(runningTotals).forEach(u => {
                          timelineMap[date][u] = runningTotals[u]
                     })
                 }
             })
 
-            // Bepaal de Visits Koning
             let maxVisits = 0
             let visitKing = ""
             Object.entries(runningTotals).forEach(([u, total]) => {
@@ -123,14 +116,12 @@ export default function GlobalLeaderboard() {
             })
             setKing({ name: visitKing, score: maxVisits })
             setUsers(Object.keys(runningTotals))
-
             const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
             setChartData(sortedData)
         }
       }
       setLoading(false)
     }
-
     fetchData()
   }, [activeTab])
 
@@ -148,7 +139,7 @@ export default function GlobalLeaderboard() {
       </div>
       <p className="text-center text-[8px] font-black text-zinc-600 uppercase tracking-[0.3em] mb-4">Road to 2027 Supremacy</p>
 
-      {/* --- TAB SELECTOR (ALLEEN BENCH & VISITS) --- */}
+      {/* TAB SELECTOR (THEME AWARE) */}
       <div className="flex bg-zinc-900/50 p-1 rounded-xl border border-white/5 gap-1">
         {[
             { id: 'bench', label: 'Bench Press Wars', icon: '🏋️‍♂️' },
@@ -159,7 +150,7 @@ export default function GlobalLeaderboard() {
                 onClick={() => setActiveTab(tab.id as Tab)}
                 className={`flex-1 py-4 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center gap-1 ${
                     activeTab === tab.id 
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' 
+                    ? 'bg-primary text-white shadow-lg shadow-primary/20' 
                     : 'text-zinc-500 hover:text-white hover:bg-white/5'
                 }`}
             >
@@ -169,13 +160,14 @@ export default function GlobalLeaderboard() {
         ))}
       </div>
 
-      {/* THE KING SECTION */}
+      {/* THE KING SECTION (THEME AWARE) */}
       {king ? (
         <div className="relative group">
-          <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
-          <div className={`relative ${THEME.surface} ${THEME.card} border-blue-500/30 flex items-center justify-between p-6 rounded-3xl`}>
+          {/* Gradient gebruikt nu var(--primary) */}
+          <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
+          <div className={`relative ${THEME.surface} ${THEME.card} border-primary/30 flex items-center justify-between p-6 rounded-3xl`}>
             <div>
-              <p className="text-[10px] font-black text-blue-500 uppercase tracking-[0.2em] mb-1">
+              <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">
                  {activeTab === 'visits' ? 'Meest Consistent' : 'Koning van de Bench'}
               </p>
               <h3 className="text-2xl font-black text-white italic tracking-tighter uppercase">{king.name}</h3>
@@ -197,7 +189,8 @@ export default function GlobalLeaderboard() {
       <div className={`${THEME.surface} ${THEME.card} border-white/5 p-4 rounded-3xl`}>
         {loading ? (
             <div className="h-[280px] flex items-center justify-center">
-                <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
+                {/* Spinner is nu Theme kleur */}
+                <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
             </div>
         ) : (
             <div className="h-[280px] w-full">
@@ -220,7 +213,7 @@ export default function GlobalLeaderboard() {
                     domain={['auto', 'auto']}
                 />
                 <Tooltip 
-                    contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '16px', fontSize: '10px' }}
+                    contentStyle={{ backgroundColor: '#09090b', border: '1px solid var(--primary)', borderRadius: '16px', fontSize: '10px' }}
                     itemStyle={{ fontWeight: 'bold', textTransform: 'uppercase' }}
                 />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: '9px', paddingTop: '20px', textTransform: 'uppercase', fontWeight: '900' }} />

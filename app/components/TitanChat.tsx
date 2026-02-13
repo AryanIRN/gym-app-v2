@@ -7,8 +7,8 @@ import { THEME } from '@/lib/theme'
 // Een simpele functie om Markdown-achtige teksten om te zetten naar HTML elementen
 const formatMessage = (text: string) => {
   return text.split('\n').map((line, i) => {
-    // Headers (###)
-    if (line.startsWith('### ')) return <h3 key={i} className="text-blue-400 font-black mt-4 mb-2 uppercase tracking-widest text-[12px]">{line.replace('### ', '')}</h3>
+    // Headers (###) -> Text Primary
+    if (line.startsWith('### ')) return <h3 key={i} className="text-primary font-black mt-4 mb-2 uppercase tracking-widest text-[12px]">{line.replace('### ', '')}</h3>
     // Bold (**text**)
     const boldFormatted = line.split(/(\*\*.*?\*\*)/g).map((part, j) => {
       if (part.startsWith('**') && part.endsWith('**')) {
@@ -99,10 +99,12 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       <div className="flex flex-col items-center justify-center h-[50vh] space-y-6">
         <div className="relative">
             <div className="text-4xl animate-pulse">🔒</div>
-            <div className="absolute -inset-4 bg-blue-500/10 blur-xl rounded-full" />
+            {/* Glow is nu Theme Color */}
+            <div className="absolute -inset-4 bg-primary/10 blur-xl rounded-full" />
         </div>
         <div className="text-center space-y-1">
-            <h2 className="text-[10px] font-black text-blue-500 uppercase tracking-[0.3em]">Secure Interface</h2>
+            {/* Text is nu Theme Color */}
+            <h2 className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Secure Interface</h2>
             <p className="text-[9px] text-zinc-600 uppercase italic">Encrypted Connection Required</p>
         </div>
         <form onSubmit={handleAuth} className="w-full max-w-[220px] space-y-3">
@@ -117,7 +119,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           <button 
             type="submit" 
             disabled={isVerifying}
-            className="w-full bg-blue-600 py-3 rounded-xl text-[10px] font-black uppercase tracking-widest text-white shadow-[0_0_20px_rgba(37,99,235,0.2)] hover:bg-blue-500 transition-all active:scale-95"
+            className={THEME.btnPrimary + " w-full"}
           >
             {isVerifying ? 'Verifying...' : 'Initialize Titan'}
           </button>
@@ -134,7 +136,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start animate-in fade-in slide-in-from-left-4 duration-500'}`}>
             <div className={`max-w-[90%] p-4 rounded-2xl text-[12px] shadow-sm ${
                 m.role === 'user' 
-                ? 'bg-blue-600 text-white rounded-tr-none' 
+                ? 'bg-primary text-white rounded-tr-none shadow-lg shadow-primary/20' // USER BERICHT IS NU THEME KLEUR
                 : 'bg-zinc-900/80 backdrop-blur-sm border border-white/5 text-zinc-300 rounded-tl-none'
             }`}>
                {m.role === 'titan' ? (
@@ -151,8 +153,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                     <span className="text-[7px] text-zinc-700 uppercase font-black tracking-tighter">|</span>
                     <span className="text-[7px] text-zinc-700 uppercase font-black tracking-tighter">{m.usage.totalTokenCount} TKNS</span>
                     <span className="text-[7px] text-zinc-700 uppercase font-black tracking-tighter">|</span>
-                    {/* HIER WORDT DE COST GETOOND */}
-                    <span className="text-[7px] text-blue-500 uppercase font-black tracking-tighter">
+                    {/* COST TEXT IS NU THEME COLOR */}
+                    <span className="text-[7px] text-primary uppercase font-black tracking-tighter">
                       ${m.cost?.toFixed(5) || '0.00000'}
                     </span>
                 </div>
@@ -160,13 +162,13 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           </div>
         ))}
 
-        {/* TYPING INDICATOR */}
+        {/* TYPING INDICATOR (THEME AWARE) */}
         {loading && (
           <div className="flex flex-col items-start animate-pulse">
             <div className="bg-zinc-900 border border-white/5 p-4 rounded-2xl rounded-tl-none flex gap-1">
-              <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
+              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
+              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
             </div>
             <span className="text-[7px] text-zinc-600 mt-1 uppercase font-black ml-1">Titan is analyzing logs...</span>
           </div>
@@ -182,11 +184,13 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           onChange={e => setInput(e.target.value)} 
           placeholder="Ask Titan about your progress..." 
           disabled={loading}
-          className={THEME.input + " pr-12 py-4 bg-zinc-900/50 border-white/5 focus:border-blue-500/50 transition-all"} 
+          // Focus border is nu Theme Aware
+          className={THEME.input + " pr-12 py-4 bg-zinc-900/50 border-white/5 focus:border-primary/50 transition-all"} 
         />
         <button 
           disabled={loading || !input.trim()}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-blue-600 rounded-lg text-white font-bold disabled:opacity-30 disabled:grayscale transition-all"
+          // Send knop is nu Theme Aware
+          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-primary rounded-lg text-white font-bold disabled:opacity-30 disabled:grayscale transition-all hover:bg-accent"
         >
           {loading ? '...' : '→'}
         </button>

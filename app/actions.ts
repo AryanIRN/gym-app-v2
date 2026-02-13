@@ -117,3 +117,74 @@ export async function verifyChatPassword(password: string) {
   
   return data as boolean;
 }
+
+export async function analyzeNutritionLabel(base64Image: string) {
+  try {
+    const modelName = "gemini-2.0-flash-lite"; // Snel en goedkoop
+    const model = genAI.getGenerativeModel({ model: modelName });
+    const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
+
+    const prompt = `
+      Jij bent TITAN AI Vision. Analyseer deze afbeelding.
+      SCENARIO A: Het is een voedingslabel. Extraheer de exacte macros.
+      SCENARIO B: Het is een foto van een maaltijd/product. Schat de ingrediënten, de portiegrootte (in gram) en de macros (kcal, proteïne, koolhydraten, vetten).
+
+      Antwoord ALTIJD uitsluitend in dit JSON formaat:
+      {
+        "name": "naam van product of maaltijd",
+        "kcal": number,
+        "protein": number,
+        "carbs": number,
+        "fat": number,
+        "estimatedWeight": number,
+        "isEstimate": boolean (true als het een schatting van een bord eten is, false als het een label is)
+      }
+    `;
+
+    const result = await model.generateContent([
+      prompt,
+      { inlineData: { data: imageData, mimeType: "image/jpeg" } }
+    ]);
+
+    const response = await result.response;
+    const jsonMatch = response.text().match(/\{[\s\S]*\}/);
+    
+    const usage = response.usageMetadata;
+    return {
+      data: jsonMatch ? JSON.parse(jsonMatch[0]) : null,
+      cost: calculateCost(modelName, usage) // Je hebt je cost calculator al
+    };
+  } catch (error) {
+    console.error("VISION ERROR:", error);
+    return { data: null, cost: 0 };
+  }
+}
+
+
+
+export async function processVoiceCommand(transcript: string) {
+  try {
+    const genAI = new (require("@google/generative-ai").GoogleGenerativeAI)(process.env.GEMINI_API_KEY);
+    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-lite" });
+
+    const prompt = `
+      Jij bent TITAN AI, een fitness data parser.
+      Input: "${transcript}"
+      Extraheer de volgende informatie:
+      1. exercise: de naam van de oefening
+      2. weight: het gewicht in kg (als getal)
+      3. reps: het aantal herhalingen (als getal)
+      4. sets_count: hoe vaak deze set herhaald moet worden (bijv "3 sets" -> 3). Standaard is 1.
+
+      Antwoord uitsluitend in dit JSON formaat: 
+      { "exercise": "string", "weight": number, "reps": number, "sets_count": number }
+    `;
+
+    const result = await model.generateContent(prompt);
+    const text = result.response.text();
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    return jsonMatch ? JSON.parse(jsonMatch[0]) : null;
+  } catch (e) {
+    return null;
+  }
+}

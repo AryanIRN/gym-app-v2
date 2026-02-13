@@ -1,4 +1,5 @@
 'use client'
+import { useState, useEffect } from 'react'
 import { THEME } from '@/lib/theme'
 
 interface SettingsProps {
@@ -7,10 +8,32 @@ interface SettingsProps {
   currentUser: string;
 }
 
+const THEMES = [
+  { id: 'titan',  name: 'Titan',  color: 'bg-blue-600',  emoji: '🔵' },
+  { id: 'ares',   name: 'Ares',   color: 'bg-red-600',   emoji: '🔴' },
+  { id: 'venom',  name: 'Venom',  color: 'bg-purple-600', emoji: '🟣' },
+  { id: 'hulk',   name: 'Hulk',   color: 'bg-green-600', emoji: '🟢' },
+  { id: 'midas',  name: 'Midas',  color: 'bg-yellow-600', emoji: '🟡' },
+  { id: 'cyber',  name: 'Cyber',  color: 'bg-pink-600',  emoji: '🌸' },
+]
+
 export default function Settings({ weeklyGoal, onGoalChange, currentUser }: SettingsProps) {
-  
+  const [currentTheme, setCurrentTheme] = useState('titan')
+
+  useEffect(() => {
+    // Laad opgeslagen thema bij start
+    const saved = localStorage.getItem('titan_theme') || 'titan'
+    setCurrentTheme(saved)
+    document.documentElement.setAttribute('data-theme', saved)
+  }, [])
+
+  const changeTheme = (themeId: string) => {
+    setCurrentTheme(themeId)
+    localStorage.setItem('titan_theme', themeId)
+    document.documentElement.setAttribute('data-theme', themeId)
+  }
+
   const updateGoal = (val: number) => {
-    // Sla het doel op met een gebruikersspecifieke sleutel
     localStorage.setItem(`weeklyGoal_${currentUser}`, val.toString())
     onGoalChange(val)
   }
@@ -19,15 +42,44 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser }: Sett
     <div className="space-y-8 animate-in fade-in duration-500">
       <div className="text-center space-y-2">
         <h2 className={THEME.heading + " text-2xl"}>Control Center</h2>
-        <p className={THEME.textMuted}>Configureer je performance targets</p>
+        <p className={THEME.textMuted}>Configureer je interface</p>
       </div>
 
+      {/* --- THEME SWITCHER --- */}
+      <div className={`${THEME.surface} ${THEME.card} space-y-4`}>
+         <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-lg">🎨</div>
+          <div>
+            <h4 className="text-sm font-bold text-zinc-100">Interface Theme</h4>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold">Kies je kleur</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2">
+          {THEMES.map((theme) => (
+            <button
+              key={theme.id}
+              onClick={() => changeTheme(theme.id)}
+              className={`p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${
+                currentTheme === theme.id 
+                  ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10' 
+                  : 'bg-zinc-900/50 border-white/5 text-zinc-500 hover:bg-zinc-800'
+              }`}
+            >
+              <div className={`w-4 h-4 rounded-full ${theme.color} shadow-sm`} />
+              <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* --- WEEKLY GOAL --- */}
       <div className={`${THEME.surface} ${THEME.card} space-y-6`}>
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">🎯</div>
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">🎯</div>
           <div>
-            <h4 className="text-sm font-bold text-zinc-100">Weekly Training Goal ({currentUser})</h4>
-            <p className="text-[10px] text-zinc-500 uppercase font-bold">Hoe vaak wil je per week knallen?</p>
+            <h4 className="text-sm font-bold text-zinc-100">Weekly Goal ({currentUser})</h4>
+            <p className="text-[10px] text-zinc-500 uppercase font-bold">Training frequentie</p>
           </div>
         </div>
 
@@ -39,7 +91,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser }: Sett
                 onClick={() => updateGoal(num)}
                 className={`flex-shrink-0 w-12 h-12 rounded-xl font-mono font-black transition-all snap-center flex items-center justify-center text-sm ${
                   weeklyGoal === num 
-                    ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] scale-105' 
+                    ? 'bg-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.4)] scale-105' 
                     : 'bg-zinc-800 text-zinc-500 hover:bg-zinc-700'
                 }`}
               >
@@ -48,10 +100,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser }: Sett
             ))}
           </div>
         </div>
-
-        <p className="text-[9px] text-zinc-600 italic text-center px-4">
-          Dit persoonlijke doel wordt gebruikt om je voortgang in de Consistency Pulse te berekenen.
-        </p>
       </div>
     </div>
   )

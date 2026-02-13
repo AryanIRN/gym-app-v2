@@ -28,7 +28,6 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
 
         data.forEach(log => {
           uniqueVisits.add(log.datum)
-
           let sessionMax = 0
           if (Array.isArray(log.sets_data)) {
             log.sets_data.forEach((s: any) => {
@@ -36,17 +35,12 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
               if (g > sessionMax) sessionMax = g
             })
           }
-
           const currentRecord = exerciseRecords[log.oefening_naam] || 0
-
           if (sessionMax > currentRecord) {
             exerciseRecords[log.oefening_naam] = sessionMax
-            if (currentRecord > 0) {
-              prDates.add(log.datum)
-            }
+            if (currentRecord > 0) prDates.add(log.datum)
           }
         })
-
         setVisits(Array.from(uniqueVisits))
         setPrDays(Array.from(prDates))
       }
@@ -54,23 +48,25 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
     fetchHistory()
   }, [currentUser])
 
+  // Kalender logica
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const firstDay = new Date(year, month, 1).getDay()
   const offset = firstDay === 0 ? 6 : firstDay - 1
-
+  
   const monthName = viewDate.toLocaleString('nl-NL', { month: 'long', year: 'numeric' })
-
   const prevMonth = () => setViewDate(new Date(year, month - 1, 1))
   const nextMonth = () => setViewDate(new Date(year, month + 1, 1))
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
       
-      {/* HEADER MET DE NIEUWE SUBTITEL */}
+      {/* HEADER (THEME AWARE) */}
       <div className="text-center space-y-1">
-        <h2 className={THEME.heading + " text-2xl tracking-widest uppercase"}>Visit <span className="text-blue-500 italic">Archive</span></h2>
+        <h2 className={THEME.heading + " text-2xl tracking-widest uppercase"}>
+            Visit <span className="text-primary italic">Archive</span>
+        </h2>
         <p className="text-[9px] font-black text-zinc-500 uppercase tracking-[0.3em]">
           Consistentie is koning • <span className="text-white">{currentUser}</span>
         </p>
@@ -93,6 +89,7 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
           {Array.from({ length: daysInMonth }).map((_, i) => {
             const d = i + 1
             const dateObj = new Date(year, month, d)
+            // Fix timezone offset issue
             const dateStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0]
             
             const hasVisited = visits.includes(dateStr)
@@ -103,9 +100,11 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
             
             if (hasVisited) {
                 if (isPR) {
+                    // PR DAGEN BLIJVEN GOUD (Speciaal)
                     btnClass = 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.1)]'
                 } else {
-                    btnClass = 'bg-blue-600 border-blue-400 text-white shadow-[0_0_15px_rgba(37,99,235,0.2)]'
+                    // NORMALE DAGEN ZIJN THEME KLEUR (Primary)
+                    btnClass = 'bg-primary border-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.4)]'
                 }
             }
 
@@ -131,7 +130,8 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
         
         <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
           <p className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-1">Current Month</p>
-          <p className="text-2xl font-black italic text-blue-500">
+          {/* STATS ZIJN NU THEME KLEUR */}
+          <p className="text-2xl font-black italic text-primary">
             {visits.filter(v => v.startsWith(viewDate.toISOString().slice(0, 7))).length}
           </p>
         </div>

@@ -9,7 +9,7 @@ const TITAN_OBJECTS = [
   { name: 'Boeing 747s (volgeladen) ✈️', weight: 440000 },
   { name: 'Blauwe Vinvissen 🐋', weight: 150000 },
   { name: 'Space Shuttles 🛸', weight: 75000 },
-  { name: 'Legertanks (Leopard 2)  Tanks 🎖️', weight: 62000 },
+  { name: 'Legertanks (Leopard 2) 🎖️', weight: 62000 },
   { name: 'Humpback Whales 🐳', weight: 30000 },
   { name: 'F-16 Fighter Jets 🛩️', weight: 12000 },
   { name: 'Afrikaanse Olifanten 🐘', weight: 6000 },
@@ -30,16 +30,18 @@ const TITAN_OBJECTS = [
   { name: 'Big Macs 🍔', weight: 0.22 }
 ]
 
+// HIER ZIT DE MAGIE: ALLES IS NU 'PRIMARY', MAAR MET VERSCHILLENDE STERKTES
 const TITAN_RANKS = [
-  { threshold: 0, title: "FEATHERWEIGHT 🪶", color: "text-zinc-500" },
-  { threshold: 5000, title: "MOVING COMPANY 📦", color: "text-blue-400" },
-  { threshold: 20000, title: "HEAVY MACHINERY 🏗️", color: "text-purple-400" },
-  { threshold: 50000, title: "FORCE OF NATURE 🌪️", color: "text-amber-500" },
-  { threshold: 100000, title: "PLANET MOVER 🌍", color: "text-red-500 animate-pulse" }
+  { threshold: 0,      title: "FEATHERWEIGHT 🪶",      style: "text-zinc-600" }, // Rank 0 is grijs (nog niet begonnen)
+  { threshold: 5000,   title: "MOVING COMPANY 📦",     style: "text-primary/40 font-bold" }, // 40% zichtbaar
+  { threshold: 20000,  title: "HEAVY MACHINERY 🏗️",    style: "text-primary/70 font-bold" }, // 70% zichtbaar
+  { threshold: 50000,  title: "FORCE OF NATURE 🌪️",    style: "text-primary font-black" },   // 100% zichtbaar
+  { threshold: 100000, title: "PLANET MOVER 🌍",       style: "text-primary font-black animate-pulse drop-shadow-[0_0_10px_rgba(var(--primary),0.8)]" } // Glowing
 ]
 
 export default function MassVisualizer({ currentUser }: { currentUser: string }) {
   const [totalVolume, setTotalVolume] = useState(0)
+  const [displayVolume, setDisplayVolume] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -50,56 +52,54 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
       const diff = now.getDate() - day + (day === 0 ? -6 : 1)
       const monday = new Date(now.setDate(diff)).toISOString().split('T')[0]
 
-      // Haal alle logs van deze week op
-      const { data } = await supabase
-        .from('logs')
-        .select('sets_data')
-        .eq('username', currentUser)
-        .gte('datum', monday)
+      const { data } = await supabase.from('logs').select('sets_data').eq('username', currentUser).gte('datum', monday)
 
       if (data) {
         let vol = 0
         data.forEach(log => {
           if (Array.isArray(log.sets_data)) {
             log.sets_data.forEach((s: any) => {
-              // Vermenigvuldig gewicht * reps voor volume
               const weight = parseFloat(s.gewicht) || 0
               const reps = parseFloat(s.reps) || 0
-              // Check of het geen gekke data is (bijv cardio)
               if (weight > 0 && reps > 0) vol += weight * reps
             })
           }
         })
         setTotalVolume(vol)
+        
+        // Animate numbers up
+        let start = 0;
+        const duration = 1000;
+        const startTime = performance.now();
+
+        const animate = (currentTime: number) => {
+            const elapsed = currentTime - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const ease = 1 - Math.pow(1 - progress, 4);
+            
+            setDisplayVolume(Math.round(start + (vol - start) * ease));
+
+            if (progress < 1) {
+                requestAnimationFrame(animate);
+            }
+        };
+        requestAnimationFrame(animate);
       }
       setLoading(false)
     }
     fetchWeeklyVolume()
   }, [currentUser])
 
-  // LOGICA: Zoek het grappigste object
-  // We zoeken een object waarbij het aantal (count) tussen de 1 en 100 ligt.
-  // Zo krijg je "24 Kratten Bier" in plaats van "0.0003 Vliegtuigen" of "100000 Cavia's".
   const getComparison = () => {
-    if (totalVolume === 0) return { count: 0, name: 'Lucht ☁️' }
-
-    // Zoek het eerste object dat een getal >= 1 oplevert
+    if (totalVolume === 0) return { count: 0, name: 'Lucht ☁️', weight: 1 }
     const match = TITAN_OBJECTS.find(obj => (totalVolume / obj.weight) >= 1) 
-    
-    // Als we niks vinden (volume is super laag), pakken we het kleinste object (Big Mac)
     const bestObj = match || TITAN_OBJECTS[TITAN_OBJECTS.length - 1]
-    
     const rawCount = totalVolume / bestObj.weight
-    
-    // Afronden: als het > 10 is, geen decimalen. Anders 1 decimaal.
-    const count = rawCount > 10 ? Math.round(rawCount) : rawCount.toFixed(1)
-    
+    const count = rawCount > 10 ? Math.round(rawCount) : parseFloat(rawCount.toFixed(1))
     return { ...bestObj, count }
   }
 
-  // Bepaal de Rank
   const getRank = () => {
-    // Reverse loop om de hoogste threshold te vinden
     const rank = [...TITAN_RANKS].reverse().find(r => totalVolume >= r.threshold)
     return rank || TITAN_RANKS[0]
   }
@@ -107,24 +107,24 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
   const { name, count } = getComparison()
   const rank = getRank()
 
-  if (loading) return <div className="h-24 bg-zinc-900/50 rounded-xl animate-pulse" />
+  if (loading) return <div className="h-32 bg-zinc-900/50 rounded-xl animate-pulse border border-white/5" />
 
   return (
-    <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden group border-white/5`}>
+    <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden group border-white/5 transition-colors duration-500`}>
       
-      {/* BACKGROUND GRADIENT BASED ON RANK */}
-      <div className={`absolute inset-0 opacity-5 pointer-events-none bg-gradient-to-br from-transparent to-current ${rank.color.replace('text-', 'bg-')}`} />
+      {/* BACKGROUND GLOW (Theme based - Subtiel) */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none bg-gradient-to-br from-primary/30 via-transparent to-transparent" />
 
       <div className="flex items-center gap-4 relative z-10">
         {/* ICON BOX */}
-        <div className="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-3xl shadow-inner">
-           {name.split(' ').pop()?.replace(/[^a-zA-Z\u00C0-\u024F\u1E00-\u1EFF]+/g, '') ? name.split(' ').pop() : '🏗️'}
+        <div className="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-3xl shadow-inner group-hover:scale-110 transition-transform duration-300">
+           {name.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '🏗️'}
         </div>
 
         <div className="flex-1 min-w-0">
-          {/* RANK TITLE */}
+          {/* RANK TITLE (Hier wordt de Theme Style toegepast) */}
           <div className="flex justify-between items-baseline mb-1">
-            <span className={`text-[9px] font-black uppercase tracking-[0.2em] ${rank.color}`}>
+            <span className={`text-[9px] uppercase tracking-[0.2em] ${rank.style}`}>
               {rank.title}
             </span>
             <span className="text-[9px] font-mono text-zinc-600">WEEKLY LOAD</span>
@@ -132,20 +132,20 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
           {/* MAIN TEXT */}
           <p className="text-xs text-zinc-300 leading-relaxed truncate-lines-2">
-            <span className="text-white font-bold capitalize">{currentUser}</span>, je hebt deze week 
-            <span className={`font-black ml-1 ${rank.color}`}>{totalVolume.toLocaleString()} KG</span> verplaatst.
+            <span className="text-primary font-bold capitalize">{currentUser}</span>, je hebt deze week 
+            <span className={`font-black ml-1 text-white`}>{displayVolume.toLocaleString()} KG</span> verplaatst.
           </p>
           
           <p className="text-[11px] text-zinc-500 mt-1 italic">
-            Dat is gelijk aan <span className="text-white font-bold">{count}x {name}</span>.
+            Dat is gelijk aan <span className="text-white font-bold">{count}x {name.replace(/[\p{Emoji}\u200d]+/gu, '').trim()}</span>.
           </p>
         </div>
       </div>
       
-      {/* PROGRESS BAR (Visual Flair) */}
-      <div className="mt-4 h-1 w-full bg-zinc-800 rounded-full overflow-hidden">
+      {/* PROGRESS BAR (Altijd de sterke Primary kleur) */}
+      <div className="mt-4 h-1.5 w-full bg-zinc-800/50 rounded-full overflow-hidden border border-white/5">
          <div 
-            className={`h-full ${rank.color.replace('text-', 'bg-')} transition-all duration-1000 ease-out`} 
+            className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)] transition-all duration-1000 ease-out" 
             style={{ width: `${Math.min((totalVolume / 100000) * 100, 100)}%` }} 
          />
       </div>

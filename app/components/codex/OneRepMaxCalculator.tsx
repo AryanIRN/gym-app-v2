@@ -29,7 +29,8 @@ export default function OneRepMaxCalculator({ initialWeight = 0, onClose }: Prop
   const percentages = [95, 90, 85, 80, 75, 70, 65, 60]
 
   return (
-    <div className="bg-zinc-950 border border-blue-500/30 p-4 rounded-2xl shadow-2xl animate-in zoom-in-95 duration-200 relative">
+    // Border is nu Theme Aware
+    <div className="bg-zinc-950 border border-primary/30 p-4 rounded-2xl shadow-2xl animate-in zoom-in-95 duration-200 relative">
       
       <div className="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
         <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
@@ -44,12 +45,12 @@ export default function OneRepMaxCalculator({ initialWeight = 0, onClose }: Prop
           <label className="text-[9px] font-bold text-zinc-500 uppercase tracking-wider block mb-1">Gewicht (kg)</label>
           <input 
             type="number" 
-            // HIER IS DE FIX: Als het 0 is, toon leeg string. Anders het getal.
             value={weight || ''} 
             onFocus={(e) => e.target.select()} // Selecteer alles bij klik
             onChange={(e) => setWeight(parseFloat(e.target.value) || 0)}
             placeholder="0"
-            className={`${THEME.input} text-center font-black text-lg h-12 border-blue-500/20 focus:border-blue-500`}
+            // Focus Border is nu Theme Aware
+            className={`${THEME.input} text-center font-black text-lg h-12 border-primary/20 focus:border-primary`}
           />
         </div>
         <div>
@@ -62,10 +63,10 @@ export default function OneRepMaxCalculator({ initialWeight = 0, onClose }: Prop
         </div>
       </div>
 
-      {/* BIG RESULT */}
-      <div className="text-center mb-8 bg-gradient-to-b from-blue-500/10 to-transparent p-4 rounded-2xl border border-blue-500/20">
-        <p className="text-[9px] text-blue-400 font-bold uppercase tracking-[0.2em] mb-1">Theoretische 1RM</p>
-        <div className="text-5xl font-black text-white tracking-tighter drop-shadow-[0_0_15px_rgba(59,130,246,0.5)]">
+      {/* BIG RESULT (THEME AWARE) */}
+      <div className="text-center mb-8 bg-gradient-to-b from-primary/10 to-transparent p-4 rounded-2xl border border-primary/20">
+        <p className="text-[9px] text-primary font-bold uppercase tracking-[0.2em] mb-1">Theoretische 1RM</p>
+        <div className="text-5xl font-black text-white tracking-tighter drop-shadow-[0_0_15px_rgba(var(--primary),0.5)]">
           {orm}<span className="text-2xl text-zinc-500 ml-1">kg</span>
         </div>
       </div>
