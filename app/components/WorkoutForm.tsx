@@ -8,7 +8,6 @@ import PRCard from './workout/PRCard'
 import confetti from 'canvas-confetti'
 import { SetRow } from './workout/SetRow'
 import { Reorder } from 'framer-motion'
-import { processVoiceCommand } from '@/app/actions' // Zorg dat deze in je actions.ts staat
 
 type LogEntry = {
   id?: number
@@ -26,6 +25,7 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
+// --- WARMUP WIZARD ---
 function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose: () => void }) {
     const steps = [
         { label: 'Bar',     pct: 0,    weight: 20, reps: 20 },
@@ -88,65 +88,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string>('')
 
-  // --- VOICE STATE ---
-  const [isListening, setIsListening] = useState(false)
-
   const generateId = () => Math.random().toString(36).substr(2, 9)
-
-  // --- TITAN VOICE PROTOCOL ---
-  const startTitanProtocol = () => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) return alert("Je browser ondersteunt geen spraakherkenning.");
-
-    const recognition = new SpeechRecognition();
-    recognition.lang = 'nl-NL';
-    recognition.interimResults = false;
-
-    recognition.onstart = () => setIsListening(true);
-    recognition.onend = () => setIsListening(false);
-    recognition.onerror = () => setIsListening(false);
-
-recognition.onresult = async (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setIsListening(false);
-
-      const data = await processVoiceCommand(transcript);
-      
-      if (data) {
-        // 1. Oefening naam invullen
-        if (data.exercise) setNaam(data.exercise.toUpperCase());
-        
-        // 2. Sets verwerken
-        const count = data.sets_count || 1;
-        
-        setSets(prev => {
-          // Als het maar 1 set is, vullen we gewoon de laatste set aan die open staat
-          if (count === 1) {
-            const newSets = [...prev];
-            const lastIndex = newSets.length - 1;
-            if (data.weight) newSets[lastIndex].gewicht = data.weight;
-            if (data.reps) newSets[lastIndex].reps = data.reps;
-            return newSets;
-          } 
-          
-          // Als er meer sets zijn (bijv. "10 sets"), maken we die in één keer aan
-          const generatedSets = [];
-          for (let i = 0; i < count; i++) {
-            generatedSets.push({
-              id: generateId(),
-              gewicht: data.weight || '',
-              reps: data.reps || '',
-              type: 'normal',
-              locked: false
-            });
-          }
-          return generatedSets;
-        });
-      }
-    };
-
-    recognition.start();
-  };
 
   useEffect(() => {
     if (initialLog) {
@@ -297,21 +239,6 @@ recognition.onresult = async (event: any) => {
                 <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
                 {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
               </div>
-              
-              {/* TITAN VOICE CONTROL BUTTON */}
-              {!initialLog && (
-                <button 
-                  type="button" 
-                  onClick={startTitanProtocol}
-                  className={`w-12 rounded-xl border flex items-center justify-center transition-all ${
-                    isListening 
-                    ? 'bg-red-500 border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.5)] animate-pulse' 
-                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-primary hover:border-primary/50'
-                  }`}
-                >
-                  <span className="text-lg">{isListening ? '🛑' : '🎙️'}</span>
-                </button>
-              )}
 
               {!initialLog && naam.length > 2 && (
                   <button 

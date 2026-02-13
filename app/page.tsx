@@ -16,35 +16,33 @@ import TitanChat from '@/app/components/TitanChat'
 import ExerciseCodex from '@/app/components/ExerciseCodex'
 import MassVisualizer from '@/app/components/workout/MassVisualizer'
 import GlobalLeaderboard from '@/app/components/GlobalLeaderboard'
-import FuelTracker from '@/app/components/FuelTracker' // NIEUW
+import FuelTracker from '@/app/components/FuelTracker'
+import { FuelProfile } from '@/app/components/fuel/FuelProfile'
 
 export default function Home() {
-  // --- STATE ---
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
   
-  // 'fuel' toegevoegd aan de types
-  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'fuel' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard'>('dashboard')
+  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'fuel' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard' | 'biometrics'>('dashboard')
   
+  const [isProfileOpen, setIsProfileOpen] = useState(false)
+
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
   const [editingLog, setEditingLog] = useState<any>(null)
   const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
   const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
   
   const router = useRouter()
-  
   const supabase = createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
-  // --- 0. THEME LOADER ---
   useEffect(() => {
     const savedTheme = localStorage.getItem('titan_theme') || 'titan'
     document.documentElement.setAttribute('data-theme', savedTheme)
   }, [])
 
-  // --- 1. AUTH & USER MAPPING ---
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
@@ -56,14 +54,11 @@ export default function Home() {
           const generatedName = email?.split('@')[0] || 'Athlete'
           setCurrentUser(generatedName.charAt(0).toUpperCase() + generatedName.slice(1))
         }
-      } else {
-        router.push('/login')
-      }
+      } else { router.push('/login') }
     }
     getUser()
   }, [supabase, router])
 
-  // --- 2. PREFERENCES ---
   useEffect(() => {
     if (currentUser) {
       const savedGoal = localStorage.getItem(`weeklyGoal_${currentUser}`)
@@ -71,12 +66,9 @@ export default function Home() {
     }
   }, [currentUser])
 
-  // --- 3. ACTIONS ---
   const handleLogout = async () => {
     if(confirm("Uitloggen uit TITAN CORE?")) {
-      await supabase.auth.signOut()
-      router.refresh()
-      router.push('/login')
+      await supabase.auth.signOut(); router.refresh(); router.push('/login');
     }
   }
 
@@ -85,143 +77,115 @@ export default function Home() {
     setEditingLog(null)
   }
 
-  if (!currentUser) return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
-      <div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" />
-    </div>
-  )
+  if (!currentUser) return <div className="min-h-screen bg-black flex items-center justify-center"><div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" /></div>
 
   return (
     <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-10`}>
       
       {/* HEADER NAVIGATION */}
       <nav className="sticky top-0 z-50 bg-black/90 backdrop-blur-xl border-b border-white/5 px-4 py-4 space-y-4">
-        <div className="flex items-center justify-between max-w-xl mx-auto">
+        <div className="flex items-center justify-between max-w-xl mx-auto relative h-10">
           
-          <div className="flex gap-2">
-            <button 
-                onClick={() => setCurrentView('leaderboard')} 
-                className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
-                    currentView === 'leaderboard' 
-                    ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]' 
-                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'
-                }`}
-            >
-                🏆
-            </button>
-
-            <button 
-                onClick={() => setCurrentView('records')} 
-                className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${
-                    currentView === 'records' 
-                    ? 'bg-purple-500/20 border-purple-500/50 text-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.3)]' 
-                    : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'
-                }`}
-            >
-                👑
-            </button>
+          {/* LINKER KANT (Buttons) */}
+          <div className="flex gap-2 relative z-10">
+            <button onClick={() => setCurrentView('fuel')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'fuel' ? 'bg-orange-500/20 border-orange-500/50 text-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>🍱</button>
+            <button onClick={() => setCurrentView('leaderboard')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'leaderboard' ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>🏆</button>
+            <button onClick={() => setCurrentView('records')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'records' ? 'bg-purple-500/20 border-purple-500/50 text-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>👑</button>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* TITEL (NU ABSOLUUT GECENTREERD) */}
+          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
             <div className="w-1.5 h-5 bg-primary rounded-full shadow-[0_0_15px_rgba(var(--primary),0.6)]" />
             <h1 className={THEME.heading + " text-xl tracking-[0.2em]"}>TITAN</h1>
           </div>
           
-          <button onClick={handleLogout} className="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-[10px] font-black uppercase transition-all bg-zinc-900 hover:text-red-500">
-            <span className={`transition-colors ${currentUser === 'Aryan' ? 'text-blue-500' : currentUser === 'Noa' ? 'text-purple-500' : 'text-zinc-400'}`}>{currentUser[0]}</span>
-          </button>
+          {/* RECHTER KANT (Profiel) */}
+          <div className="relative z-10">
+            <button onClick={() => setIsProfileOpen(!isProfileOpen)} className={`w-10 h-10 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-zinc-900 border-white/10 hover:text-white text-zinc-400'}`}>
+                {currentUser[0]}
+            </button>
+
+            {isProfileOpen && (
+                <>
+                    <div className="fixed inset-0 z-30" onClick={() => setIsProfileOpen(false)} />
+                    <div className="absolute right-0 top-12 w-56 bg-zinc-900 border border-white/10 rounded-xl shadow-2xl z-40 p-1 animate-in fade-in slide-in-from-top-2">
+                        <div className="px-3 py-2 border-b border-white/5 mb-1">
+                            <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Athlete Profile</p>
+                            <p className="text-sm font-bold text-white">{currentUser}</p>
+                        </div>
+                        
+                        <button 
+                            onClick={() => { setCurrentView('biometrics'); setIsProfileOpen(false); }}
+                            className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center gap-3 mb-1"
+                        >
+                            <span className="text-base">📊</span> Gegevens & Goals
+                        </button>
+
+                        <button 
+                            onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }}
+                            className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center gap-3 mb-1"
+                        >
+                            <span className="text-base">⚙️</span> App Settings
+                        </button>
+
+                        <button onClick={handleLogout} className="w-full text-left px-3 py-3 text-xs font-bold text-red-500 hover:bg-red-500/10 rounded-lg transition-colors flex items-center gap-3">
+                            <span className="text-base">🚪</span> Log Out
+                        </button>
+                    </div>
+                </>
+            )}
+          </div>
         </div>
         
-        {/* TABS (Nu inclusief 'fuel') */}
         <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
-          {['dashboard', 'activity', 'fuel', 'chat', 'library', 'codex', 'settings'].map((id) => (
-            <button 
-              key={id} 
-              onClick={() => setCurrentView(id as any)} 
-              className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${
-                currentView === id ? 'bg-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'text-zinc-600 hover:text-zinc-300'
-              }`}
-            >
-              {id}
-            </button>
+          {['dashboard', 'activity', 'chat', 'library', 'codex'].map((id) => (
+            <button key={id} onClick={() => setCurrentView(id as any)} className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${currentView === id ? 'bg-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'text-zinc-600 hover:text-zinc-300'}`}>{id}</button>
           ))}
         </div>
       </nav>
 
-      {/* CONTENT AREA */}
       <div className="max-w-xl mx-auto p-4 space-y-6">
-        
-        {/* --- 1. DASHBOARD --- */}
         {currentView === 'dashboard' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
-            <UnifiedCalendar 
-              selectedDate={selectedDate} 
-              onDateSelect={setSelectedDate} 
-              refreshTrigger={refreshTrigger} 
-              weeklyGoal={weeklyGoal} 
-              currentUser={currentUser} 
-            />
-
-            <WorkoutForm 
-              selectedDate={selectedDate} 
-              onSaved={triggerRefresh} 
-              initialLog={editingLog} 
-              onCancelEdit={() => setEditingLog(null)} 
-              currentUser={currentUser} 
-            />
-
+            <UnifiedCalendar selectedDate={selectedDate} onDateSelect={setSelectedDate} refreshTrigger={refreshTrigger} weeklyGoal={weeklyGoal} currentUser={currentUser} />
+            <WorkoutForm selectedDate={selectedDate} onSaved={triggerRefresh} initialLog={editingLog} onCancelEdit={() => setEditingLog(null)} currentUser={currentUser} />
             <div className="pt-4">
-              <div className="flex items-center gap-4 mb-4">
-                <div className="h-px flex-1 bg-white/5" />
-                <h2 className={THEME.textMuted}>Session Logs</h2>
-                <div className="h-px flex-1 bg-white/5" />
-              </div>
-              <LogList 
-                selectedDate={selectedDate} 
-                refreshTrigger={refreshTrigger} 
-                onEdit={setEditingLog} 
-                autoEditLogs={pendingLogs || undefined} 
-                onAutoEditStarted={() => setPendingLogs(null)} 
-                currentUser={currentUser} 
-              />
+              <LogList selectedDate={selectedDate} refreshTrigger={refreshTrigger} onEdit={setEditingLog} autoEditLogs={pendingLogs || undefined} onAutoEditStarted={() => setPendingLogs(null)} currentUser={currentUser} />
             </div>
           </div>
         )}
 
-        {/* --- 2. ACTIVITY --- */}
         {currentView === 'activity' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
              <MassVisualizer currentUser={currentUser} />
-             
-             <div className="pt-4 border-t border-white/5">
-                <VisitHistory 
-                    currentUser={currentUser} 
-                    onDayClick={(d) => { setSelectedDate(d); setCurrentView('dashboard'); }} 
-                />
-             </div>
+             <div className="pt-4 border-t border-white/5"><VisitHistory currentUser={currentUser} onDayClick={(d) => { setSelectedDate(d); setCurrentView('dashboard'); }} /></div>
           </div>
         )}
 
-        {/* --- 3. FUEL (NIEUW) --- */}
         {currentView === 'fuel' && (
-          <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-            <FuelTracker currentUser={currentUser} selectedDate={selectedDate} />
+          <div className="animate-in fade-in zoom-in-95 duration-500">
+            <FuelTracker currentUser={currentUser} initialDate={selectedDate} externalRefresh={refreshTrigger} />
           </div>
         )}
 
-        {/* --- OVERIGE VIEWS --- */}
+        {currentView === 'biometrics' && (
+           <div className="animate-in fade-in slide-in-from-right-4 duration-500">
+              <FuelProfile 
+                  currentUser={currentUser} 
+                  onBack={() => setCurrentView('dashboard')} 
+                  onUpdateTargets={() => setRefreshTrigger(p => p + 1)} 
+              />
+           </div>
+        )}
+
         {currentView === 'leaderboard' && <GlobalLeaderboard />}
         {currentView === 'records' && <PRDashboard currentUser={currentUser} />}
-        
         {currentView === 'codex' && <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500"><ExerciseCodex currentUser={currentUser} /></div>}
         {currentView === 'chat' && <div className="animate-in fade-in slide-in-from-right-4 duration-500"><TitanChat currentUser={currentUser} /></div>}
         {currentView === 'library' && <TemplateManager selectedDate={selectedDate} currentUser={currentUser} onApply={(logs) => { setPendingLogs(logs); triggerRefresh(); setCurrentView('dashboard'); }} />}
-        
         {currentView === 'settings' && <Settings weeklyGoal={weeklyGoal} onGoalChange={setWeeklyGoal} currentUser={currentUser} />}
       </div>
-
-      {/* DYNAMISCHE ACHTERGROND GLOW */}
-      <div className="fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] bg-primary/5 blur-[120px] -z-10 pointer-events-none" />
+      <div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000 ${currentView === 'fuel' ? 'bg-orange-500/10' : 'bg-primary/5'}`} />
     </main>
   )
 }

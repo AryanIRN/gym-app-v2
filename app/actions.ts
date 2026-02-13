@@ -120,14 +120,14 @@ export async function verifyChatPassword(password: string) {
 
 export async function analyzeNutritionLabel(base64Image: string) {
   try {
-    const modelName = "gemini-2.0-flash-lite"; // Snel en goedkoop
+    const modelName = "gemini-2.0-flash-lite"; 
     const model = genAI.getGenerativeModel({ model: modelName });
     const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
 
     const prompt = `
       Jij bent TITAN AI Vision. Analyseer deze afbeelding.
-      SCENARIO A: Het is een voedingslabel. Extraheer de exacte macros.
-      SCENARIO B: Het is een foto van een maaltijd/product. Schat de ingrediënten, de portiegrootte (in gram) en de macros (kcal, proteïne, koolhydraten, vetten).
+      SCENARIO A: Het is een voedingslabel. Extraheer de exacte macros per 100g.
+      SCENARIO B: Het is een foto van een maaltijd. Schat de ingrediënten en de portiegrootte.
 
       Antwoord ALTIJD uitsluitend in dit JSON formaat:
       {
@@ -136,8 +136,12 @@ export async function analyzeNutritionLabel(base64Image: string) {
         "protein": number,
         "carbs": number,
         "fat": number,
+        "detected_ingredients": [
+          {"name": "ingrediënt naam", "amount": "geschat gewicht/hoeveelheid"},
+          {"name": "ingrediënt naam", "amount": "geschat gewicht/hoeveelheid"}
+        ],
         "estimatedWeight": number,
-        "isEstimate": boolean (true als het een schatting van een bord eten is, false als het een label is)
+        "isEstimate": boolean
       }
     `;
 
@@ -148,11 +152,11 @@ export async function analyzeNutritionLabel(base64Image: string) {
 
     const response = await result.response;
     const jsonMatch = response.text().match(/\{[\s\S]*\}/);
-    
     const usage = response.usageMetadata;
+
     return {
       data: jsonMatch ? JSON.parse(jsonMatch[0]) : null,
-      cost: calculateCost(modelName, usage) // Je hebt je cost calculator al
+      cost: calculateCost(modelName, usage)
     };
   } catch (error) {
     console.error("VISION ERROR:", error);
