@@ -25,35 +25,39 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
-// --- WARMUP WIZARD ---
+// --- WARM UP WIZARD ---
+// Volledig gesynchroniseerd met LogList terminologie en kleuren
 function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose: () => void }) {
     const steps = [
-        { label: 'Bar',     pct: 0,    weight: 20, reps: 20 },
-        { label: 'Flow',    pct: 0.40, weight: Math.round((targetWeight * 0.40) / 2.5) * 2.5, reps: 10 },
-        { label: 'Prep',    pct: 0.60, weight: Math.round((targetWeight * 0.60) / 2.5) * 2.5, reps: 5 },
-        { label: 'Ramp',    pct: 0.80, weight: Math.round((targetWeight * 0.80) / 2.5) * 2.5, reps: 3 },
-        { label: 'Potent',  pct: 0.90, weight: Math.round((targetWeight * 0.90) / 2.5) * 2.5, reps: 1 },
+        { label: 'Bar Warm Up',    pct: 0,    weight: 20, reps: 20 },
+        { label: 'Flow Warm Up',   pct: 0.40, weight: Math.round((targetWeight * 0.40) / 2.5) * 2.5, reps: 10 },
+        { label: 'Prep Warm Up',   pct: 0.60, weight: Math.round((targetWeight * 0.60) / 2.5) * 2.5, reps: 5 },
+        { label: 'Ramp Warm Up',   pct: 0.80, weight: Math.round((targetWeight * 0.80) / 2.5) * 2.5, reps: 3 },
+        { label: 'Prime Warm Up',  pct: 0.90, weight: Math.round((targetWeight * 0.90) / 2.5) * 2.5, reps: 1 },
     ].filter(s => s.weight < targetWeight && s.weight > 0)
 
+    // Filter dubbele gewichten eruit (bijv. als target laag is)
     const uniqueSteps = steps.filter((s, i, self) => 
         i === self.findIndex((t) => (t.weight === s.weight))
     )
 
     return (
-        <div className="bg-zinc-900 border border-primary/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
-            <button onClick={onClose} className="absolute top-2 right-2 text-zinc-500 hover:text-white">✕</button>
+        <div className="bg-zinc-900 border border-amber-500/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
+            <button onClick={onClose} className="absolute top-2 right-2 text-zinc-500 hover:text-white transition-colors">✕</button>
             <div className="flex items-center gap-2 mb-3 border-b border-white/5 pb-2">
                 <span className="text-lg">🔥</span>
                 <div>
-                    <h4 className="text-[10px] font-black text-primary uppercase tracking-widest">Warmup Protocol</h4>
-                    <p className="text-[9px] text-zinc-500">Target: <span className="text-white font-bold">{targetWeight}kg</span></p>
+                    <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Warm Up Protocol</h4>
+                    <p className="text-[9px] text-zinc-500 italic">Target: <span className="text-white font-bold">{targetWeight}kg</span></p>
                 </div>
             </div>
             <div className="space-y-2">
                 {uniqueSteps.map((s, i) => (
                     <div key={i} className="flex justify-between items-center group">
                         <div className="flex flex-col">
-                            <span className="text-[8px] font-black uppercase text-zinc-500 group-hover:text-primary transition-colors">{s.label}</span>
+                            <span className="text-[8px] font-black uppercase text-amber-500/60 group-hover:text-amber-500 transition-colors">
+                                {s.label}
+                            </span>
                         </div>
                         <div className="flex items-center gap-3">
                             <span className="text-sm font-black text-white">{s.weight}kg</span>
@@ -61,9 +65,14 @@ function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose
                         </div>
                     </div>
                 ))}
+                
+                {/* Visual Transition naar Work Set */}
                 <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex justify-between items-center opacity-50">
-                    <span className="text-[8px] uppercase text-zinc-500 font-bold">Work Set</span>
-                    <span className="text-sm font-black text-white">{targetWeight}kg</span>
+                    <span className="text-[8px] uppercase text-primary font-bold tracking-tighter">Work Set</span>
+                    <div className="flex items-center gap-3">
+                        <span className="text-sm font-black text-white/50">{targetWeight}kg</span>
+                        <span className="text-[10px] font-bold text-zinc-700">x ?</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -73,7 +82,7 @@ function WarmupWizard({ targetWeight, onClose }: { targetWeight: number, onClose
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
   const [naam, setNaam] = useState('')
   const [sets, setSets] = useState<{ id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }[]>([
-    { id: 'init-1', gewicht: '', reps: '', type: 'normal', locked: false }
+    { id: 'init-1', gewicht: '', reps: '', type: 'work', locked: false }
   ])
   const [notitie, setNotitie] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
@@ -105,7 +114,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       setGhostSets(null)
     } else {
       setNaam('')
-      setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }])
+      setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }])
       setNotitie('')
       setIntensity(null)
       setSelCat(null)
@@ -147,7 +156,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   }
 
   const addSet = () => {
-    setSets([...sets, { id: generateId(), gewicht: '', reps: '', type: 'normal', locked: false }])
+    const lastSet = sets[sets.length - 1];
+    setSets([...sets, { id: generateId(), gewicht: lastSet?.gewicht || '', reps: lastSet?.reps || '', type: lastSet?.type || 'work', locked: false }])
   }
 
   const toggleLock = (index: number) => {
@@ -190,10 +200,23 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     setIsSaving(true)
     const matching = alleOefeningen.find(o => o.naam === naam)
     const finalNote = intensity ? `[${intensity.toUpperCase()}] ${notitie}` : notitie
-    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({ ...rest, gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht, reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps }))
-    const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0 || (s.gewicht === 0 && s.reps > 0))
+    
+    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({ 
+        ...rest, 
+        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht, 
+        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps 
+    }))
+    
+    const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0)
 
-    const payload = { oefening_naam: naam, username: currentUser, datum: selectedDate, sets_data: validSets, notitie: finalNote, categorie: selCat || matching?.categorie || 'Overig' }
+    const payload = { 
+        oefening_naam: naam, 
+        username: currentUser, 
+        datum: selectedDate, 
+        sets_data: validSets, 
+        notitie: finalNote, 
+        categorie: selCat || matching?.categorie || 'Overig' 
+    }
 
     const { data: todayLogs } = await supabase.from('logs').select('sets_data').eq('oefening_naam', naam).eq('username', currentUser).eq('datum', selectedDate)
     let maxToday = 0
@@ -208,11 +231,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup').map(s => s.gewicht))
         const prevMax = Math.max(...ghostSets.filter((s:any) => s.type !== 'warmup').map((s: any) => s.gewicht))
         if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
-           confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
-           setShowPRCard({ exercise: naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+            setShowPRCard({ exercise: naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
         }
       }
-      if (!initialLog) { setNaam(''); setSets([{ id: generateId(), gewicht: '', reps: '', locked: false }]); setNotitie(''); setIntensity(null); setSelCat(null); setWarmupTarget(''); setShowWarmupWizard(false); } 
+      if (!initialLog) { setNaam(''); setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }]); setNotitie(''); setIntensity(null); setSelCat(null); setWarmupTarget(''); setShowWarmupWizard(false); } 
       else { if (onCancelEdit) onCancelEdit() }
       onSaved()
     }
@@ -246,8 +269,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                     onClick={() => setShowWarmupWizard(!showWarmupWizard)}
                     className={`px-3 rounded-xl border flex items-center justify-center transition-all ${
                         showWarmupWizard 
-                        ? 'bg-primary text-white border-primary shadow-lg shadow-primary/20' 
-                        : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-primary hover:border-primary/50'
+                        ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' 
+                        : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-amber-500 hover:border-amber-500/50'
                     }`}
                   >
                       🔥
@@ -265,7 +288,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                         value={warmupTarget} 
                         onChange={e => setWarmupTarget(e.target.value)} 
                         placeholder="100" 
-                        className="bg-transparent border-b-2 border-primary text-2xl font-black text-white focus:outline-none w-full pb-1"
+                        className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1 transition-all"
                       />
                   </div>
                   {parseFloat(warmupTarget) > 20 && (
@@ -291,7 +314,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                         set={s} 
                         ghost={ghostSets?.[i] || null} 
                         onChange={(updated) => handleSetChange(i, updated)}
-                        onToggleLock={() => toggleLock(i)}
                         onRemove={() => removeSet(i)}
                         showRemove={sets.length > 1}
                     />
@@ -305,7 +327,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         
         <div className="pt-2 flex flex-col gap-2">
           <IntensitySelector value={intensity} onChange={setIntensity} />
-          <input type="text" value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Notitie (bijv: volgende keer zwaarder)" className="w-full bg-transparent border-b border-white/10 p-2 text-xs text-zinc-300 outline-none focus:border-blue-500" />
+          <input type="text" value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Notitie (bijv: spotter nodig)" className="w-full bg-transparent border-b border-white/10 p-2 text-xs text-zinc-300 outline-none focus:border-blue-500" />
         </div>
 
         <div className="flex gap-3 pt-2">

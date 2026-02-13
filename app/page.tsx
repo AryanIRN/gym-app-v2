@@ -19,14 +19,16 @@ import GlobalLeaderboard from '@/app/components/GlobalLeaderboard'
 import FuelTracker from '@/app/components/FuelTracker'
 import { FuelProfile } from '@/app/components/fuel/FuelProfile'
 
+// De import wijst nu naar de map; Next.js pakt automatisch de index.tsx
+import RoadTo180 from '@/app/components/workout/RoadTo180' 
+
 export default function Home() {
+  // --- STATE ---
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
-  
-  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'fuel' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard' | 'biometrics'>('dashboard')
+  const [currentView, setCurrentView] = useState<'dashboard' | 'activity' | 'fuel' | 'chat' | 'library' | 'records' | 'codex' | 'settings' | 'leaderboard' | 'biometrics' | 'road-to-180'>('dashboard')
   
   const [isProfileOpen, setIsProfileOpen] = useState(false)
-
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
   const [editingLog, setEditingLog] = useState<any>(null)
   const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
@@ -38,11 +40,13 @@ export default function Home() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
   )
 
+  // --- 0. THEME LOADER ---
   useEffect(() => {
     const savedTheme = localStorage.getItem('titan_theme') || 'titan'
     document.documentElement.setAttribute('data-theme', savedTheme)
   }, [])
 
+  // --- 1. AUTH & USER MAPPING ---
   useEffect(() => {
     const getUser = async () => {
       const { data: { user } } = await supabase.auth.getUser()
@@ -54,21 +58,19 @@ export default function Home() {
           const generatedName = email?.split('@')[0] || 'Athlete'
           setCurrentUser(generatedName.charAt(0).toUpperCase() + generatedName.slice(1))
         }
-      } else { router.push('/login') }
+      } else { 
+        router.push('/login') 
+      }
     }
     getUser()
   }, [supabase, router])
 
-  useEffect(() => {
-    if (currentUser) {
-      const savedGoal = localStorage.getItem(`weeklyGoal_${currentUser}`)
-      setWeeklyGoal(savedGoal ? parseInt(savedGoal) : 4)
-    }
-  }, [currentUser])
-
+  // --- 2. ACTIONS ---
   const handleLogout = async () => {
     if(confirm("Uitloggen uit TITAN CORE?")) {
-      await supabase.auth.signOut(); router.refresh(); router.push('/login');
+      await supabase.auth.signOut()
+      router.refresh()
+      router.push('/login')
     }
   }
 
@@ -77,31 +79,42 @@ export default function Home() {
     setEditingLog(null)
   }
 
-  if (!currentUser) return <div className="min-h-screen bg-black flex items-center justify-center"><div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" /></div>
+  if (!currentUser) return (
+    <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" />
+    </div>
+  )
 
   return (
-    <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-10`}>
+    <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-10 transition-colors duration-1000`}>
       
       {/* HEADER NAVIGATION */}
       <nav className="sticky top-0 z-50 bg-black/90 backdrop-blur-xl border-b border-white/5 px-4 py-4 space-y-4">
         <div className="flex items-center justify-between max-w-xl mx-auto relative h-10">
           
-          {/* LINKER KANT (Buttons) */}
+          {/* LINKERKANT: SPECIALE MODES */}
           <div className="flex gap-2 relative z-10">
-            <button onClick={() => setCurrentView('fuel')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'fuel' ? 'bg-orange-500/20 border-orange-500/50 text-orange-500 shadow-[0_0_15px_rgba(249,115,22,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>🍱</button>
-            <button onClick={() => setCurrentView('leaderboard')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'leaderboard' ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>🏆</button>
-            <button onClick={() => setCurrentView('records')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'records' ? 'bg-purple-500/20 border-purple-500/50 text-purple-500 shadow-[0_0_15px_rgba(168,85,247,0.3)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-white'}`}>👑</button>
+            <button onClick={() => setCurrentView('fuel')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'fuel' ? 'bg-orange-500/20 border-orange-500/50 text-orange-500' : 'bg-zinc-900 border-white/10 text-zinc-500'}`}>🍱</button>
+            <button onClick={() => setCurrentView('leaderboard')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'leaderboard' ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-500' : 'bg-zinc-900 border-white/10 text-zinc-500'}`}>🏆</button>
+            
+            {/* ARYAN SHORTCUT: WAR ROOM DIRECT OP DE BAR */}
+            {currentUser === 'Aryan' && (
+               <button onClick={() => setCurrentView('road-to-180')} className={`w-10 h-10 rounded-xl border flex items-center justify-center text-lg active:scale-90 transition-all ${currentView === 'road-to-180' ? 'bg-orange-600 border-orange-400 text-white shadow-[0_0_15px_rgba(234,88,12,0.5)]' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-orange-500'}`}>⚔️</button>
+            )}
           </div>
 
-          {/* TITEL (NU ABSOLUUT GECENTREERD) */}
+          {/* TITEL */}
           <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
-            <div className="w-1.5 h-5 bg-primary rounded-full shadow-[0_0_15px_rgba(var(--primary),0.6)]" />
+            <div className={`w-1.5 h-5 rounded-full shadow-[0_0_15px_rgba(var(--primary),0.6)] transition-colors duration-1000 ${currentView === 'road-to-180' ? 'bg-orange-600' : 'bg-primary'}`} />
             <h1 className={THEME.heading + " text-xl tracking-[0.2em]"}>TITAN</h1>
           </div>
           
-          {/* RECHTER KANT (Profiel) */}
+          {/* RECHTERKANT: USER PROFILE */}
           <div className="relative z-10">
-            <button onClick={() => setIsProfileOpen(!isProfileOpen)} className={`w-10 h-10 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-zinc-900 border-white/10 hover:text-white text-zinc-400'}`}>
+            <button 
+              onClick={() => setIsProfileOpen(!isProfileOpen)} 
+              className={`w-10 h-10 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-zinc-900 border-white/10 text-zinc-400'}`}
+            >
                 {currentUser[0]}
             </button>
 
@@ -114,21 +127,15 @@ export default function Home() {
                             <p className="text-sm font-bold text-white">{currentUser}</p>
                         </div>
                         
-                        <button 
-                            onClick={() => { setCurrentView('biometrics'); setIsProfileOpen(false); }}
-                            className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center gap-3 mb-1"
-                        >
+                        <button onClick={() => { setCurrentView('biometrics'); setIsProfileOpen(false); }} className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-3 mb-1">
                             <span className="text-base">📊</span> Gegevens & Goals
                         </button>
 
-                        <button 
-                            onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }}
-                            className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg transition-colors flex items-center gap-3 mb-1"
-                        >
+                        <button onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }} className="w-full text-left px-3 py-3 text-xs font-bold text-zinc-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-3 mb-1">
                             <span className="text-base">⚙️</span> App Settings
                         </button>
 
-                        <button onClick={handleLogout} className="w-full text-left px-3 py-3 text-xs font-bold text-red-500 hover:bg-red-500/10 rounded-lg transition-colors flex items-center gap-3">
+                        <button onClick={handleLogout} className="w-full text-left px-3 py-3 text-xs font-bold text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-3">
                             <span className="text-base">🚪</span> Log Out
                         </button>
                     </div>
@@ -137,6 +144,7 @@ export default function Home() {
           </div>
         </div>
         
+        {/* HOOFD TABS */}
         <div className="flex bg-zinc-900/80 p-1 rounded-xl border border-white/5 justify-between max-w-lg mx-auto overflow-x-auto no-scrollbar gap-1">
           {['dashboard', 'activity', 'chat', 'library', 'codex'].map((id) => (
             <button key={id} onClick={() => setCurrentView(id as any)} className={`px-3 py-2 text-[8px] sm:text-[9px] font-black uppercase rounded-lg transition-all tracking-widest whitespace-nowrap ${currentView === id ? 'bg-primary text-white shadow-[0_0_20px_rgba(var(--primary),0.3)]' : 'text-zinc-600 hover:text-zinc-300'}`}>{id}</button>
@@ -144,6 +152,7 @@ export default function Home() {
         </div>
       </nav>
 
+      {/* CONTENT AREA */}
       <div className="max-w-xl mx-auto p-4 space-y-6">
         {currentView === 'dashboard' && (
           <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
@@ -170,12 +179,13 @@ export default function Home() {
 
         {currentView === 'biometrics' && (
            <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-              <FuelProfile 
-                  currentUser={currentUser} 
-                  onBack={() => setCurrentView('dashboard')} 
-                  onUpdateTargets={() => setRefreshTrigger(p => p + 1)} 
-              />
+              <FuelProfile currentUser={currentUser} onBack={() => setCurrentView('dashboard')} onUpdateTargets={() => setRefreshTrigger(p => p + 1)} />
            </div>
+        )}
+
+        {/* ARYAN EXCLUSIVE: ROAD TO 180 (WAR ROOM) */}
+        {currentView === 'road-to-180' && (
+           <RoadTo180 onBack={() => setCurrentView('dashboard')} />
         )}
 
         {currentView === 'leaderboard' && <GlobalLeaderboard />}
@@ -185,7 +195,13 @@ export default function Home() {
         {currentView === 'library' && <TemplateManager selectedDate={selectedDate} currentUser={currentUser} onApply={(logs) => { setPendingLogs(logs); triggerRefresh(); setCurrentView('dashboard'); }} />}
         {currentView === 'settings' && <Settings weeklyGoal={weeklyGoal} onGoalChange={setWeeklyGoal} currentUser={currentUser} />}
       </div>
-      <div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000 ${currentView === 'fuel' ? 'bg-orange-500/10' : 'bg-primary/5'}`} />
+
+      {/* DYNAMISCHE ACHTERGROND GLOW */}
+      <div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000 
+        ${currentView === 'fuel' ? 'bg-orange-500/10' : 
+          currentView === 'road-to-180' ? 'bg-orange-600/20' : 
+          'bg-primary/5'}`} 
+      />
     </main>
   )
 }

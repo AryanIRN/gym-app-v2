@@ -4,8 +4,6 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
-// We houden verschillende kleuren voor de lijnen zodat je de gebruikers uit elkaar houdt,
-// maar we kunnen de eerste kleur (vaak de kijker of de top) eventueel 'var(--primary)' maken.
 const COLORS = ['var(--primary)', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
 
 type Tab = 'bench' | 'visits'
@@ -18,7 +16,6 @@ export default function GlobalLeaderboard() {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 })
   const [loading, setLoading] = useState(true)
 
-  // 1. Countdown Logic
   useEffect(() => {
     const target = new Date('2027-01-01T00:00:00')
     const interval = setInterval(() => {
@@ -36,7 +33,6 @@ export default function GlobalLeaderboard() {
     return () => clearInterval(interval)
   }, [])
 
-  // 2. Data Fetch Logic
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
@@ -61,26 +57,31 @@ export default function GlobalLeaderboard() {
                 const date = log.datum
                 if (!timelineMap[date]) timelineMap[date] = { date }
                 
-                let sessionMax = 0
+                let sessionMaxPR = 0
                 if (Array.isArray(log.sets_data)) {
                     log.sets_data.forEach((s: any) => {
                         const w = parseFloat(s.gewicht) || 0
-                        if (s.type !== 'warmup' && (parseFloat(s.reps) || 0) > 0 && w > sessionMax) {
-                            sessionMax = w
+                        // GEWIJZIGDE LOGICA: Alleen kijken naar 'pr' type attempts
+                        // Dit matcht met de 'pr' type die RoadTo180 meestuurt voor de Top Single
+                        if (s.type === 'pr' && w > sessionMaxPR) {
+                            sessionMaxPR = w
                         }
                     })
                 }
 
-                if (sessionMax > 0) {
-                    timelineMap[date][log.username] = sessionMax
-                    if (sessionMax > absoluteMax) {
-                        absoluteMax = sessionMax
+                // Alleen toevoegen aan de grafiek als er die dag een echte PR-poging is gedaan
+                if (sessionMaxPR > 0) {
+                    timelineMap[date][log.username] = sessionMaxPR
+                    if (sessionMaxPR > absoluteMax) {
+                        absoluteMax = sessionMaxPR
                         currentKingName = log.username
                     }
                 }
             })
 
             if (currentKingName) setKing({ name: currentKingName, score: absoluteMax })
+            
+            // We zorgen dat de grafieklijn niet naar 0 zakt op dagen zonder PR
             const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
             setChartData(sortedData)
         }
@@ -139,10 +140,10 @@ export default function GlobalLeaderboard() {
       </div>
       <p className="text-center text-[8px] font-black text-zinc-600 uppercase tracking-[0.3em] mb-4">Road to 2027 Supremacy</p>
 
-      {/* TAB SELECTOR (THEME AWARE) */}
+      {/* TAB SELECTOR */}
       <div className="flex bg-zinc-900/50 p-1 rounded-xl border border-white/5 gap-1">
         {[
-            { id: 'bench', label: 'Bench Press Wars', icon: '🏋️‍♂️' },
+            { id: 'bench', label: 'PR Attempts Only', icon: '⚡️' },
             { id: 'visits', label: 'Consistency King', icon: '📅' }
         ].map((tab) => (
             <button 
@@ -160,15 +161,14 @@ export default function GlobalLeaderboard() {
         ))}
       </div>
 
-      {/* THE KING SECTION (THEME AWARE) */}
+      {/* THE KING SECTION */}
       {king ? (
         <div className="relative group">
-          {/* Gradient gebruikt nu var(--primary) */}
           <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
           <div className={`relative ${THEME.surface} ${THEME.card} border-primary/30 flex items-center justify-between p-6 rounded-3xl`}>
             <div>
               <p className="text-[10px] font-black text-primary uppercase tracking-[0.2em] mb-1">
-                 {activeTab === 'visits' ? 'Meest Consistent' : 'Koning van de Bench'}
+                 {activeTab === 'visits' ? 'Meest Consistent' : 'Verified Bench King'}
               </p>
               <h3 className="text-2xl font-black text-white italic tracking-tighter uppercase">{king.name}</h3>
             </div>
@@ -182,14 +182,13 @@ export default function GlobalLeaderboard() {
           </div>
         </div>
       ) : (
-        !loading && <div className="p-6 text-center border border-dashed border-white/5 rounded-3xl"><p className="text-[10px] text-zinc-500 uppercase">Geen data beschikbaar.</p></div>
+        !loading && <div className="p-6 text-center border border-dashed border-white/5 rounded-3xl"><p className="text-[10px] text-zinc-500 uppercase">Geen PR data gevonden.</p></div>
       )}
 
       {/* CHART SECTION */}
       <div className={`${THEME.surface} ${THEME.card} border-white/5 p-4 rounded-3xl`}>
         {loading ? (
             <div className="h-[280px] flex items-center justify-center">
-                {/* Spinner is nu Theme kleur */}
                 <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin" />
             </div>
         ) : (
@@ -227,6 +226,7 @@ export default function GlobalLeaderboard() {
                     strokeWidth={4}
                     dot={{ r: 4, fill: COLORS[index % COLORS.length], strokeWidth: 0 }}
                     activeDot={{ r: 7, stroke: '#fff', strokeWidth: 2 }}
+                    // connectNulls zorgt ervoor dat de lijn doorloopt, ook als een gebruiker niet elke dag een PR doet
                     connectNulls
                     animationDuration={1500}
                     />
