@@ -13,7 +13,7 @@ interface UnifiedCalendarProps {
 
 export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, weeklyGoal, currentUser }: UnifiedCalendarProps) {
   const [activeDays, setActiveDays] = useState<string[]>([])
-  const [prDays, setPrDays] = useState<string[]>([])
+  const [prDays, setPrDays] = useState<string[]>([]) // Nieuw: houdt bij op welke dagen PRs zijn gezet
   const [viewDate, setViewDate] = useState(new Date(selectedDate))
   const todayStr = new Date().toISOString().split('T')[0]
 
@@ -30,41 +30,48 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       sunday.setDate(monday.getDate() + 6)
       const last = sunday.toISOString().split('T')[0]
       
-      const { data: logs } = await supabase
+      // 2. Query met de JUISTE kolomnamen (datum & username)
+      const { data: logs, error } = await supabase
         .from('logs')
-        .select('datum, oefening_naam, sets_data')
+        .select('datum, sets_data') // We halen sets_data ook op voor PR check
         .eq('username', currentUser)
         .gte('datum', first)
         .lte('datum', last)
 
+      if (error) {
+        console.error("Fout bij ophalen kalender logs:", error)
+        return
+      }
+
       if (logs) {
-        // Welke dagen is er getraind?
+        // Welke dagen is er getraind? (Unieke datums)
         const uniqueActiveDays = Array.from(new Set(logs.map(d => d.datum)))
         setActiveDays(uniqueActiveDays)
 
         // Op welke dagen is er een PR gezet?
-        const daysWithPR: string[] = []
-        // (Hier zou je optimalisatie kunnen doen, maar voor nu is dit prima)
-        // We checken simpelweg of er in de logs van deze week een PR labeltje zit
-        // Of we doen een snelle check zoals in je oude code:
+        const prDates = logs
+            .filter(log => {
+                // Check of sets_data bestaat en een array is
+                if (Array.isArray(log.sets_data)) {
+                    // Check of er een set is met type: 'pr'
+                    return log.sets_data.some((set: any) => set.type === 'pr')
+                }
+                return false
+            })
+            .map(log => log.datum)
         
-        // Eenvoudige versie: als er logs zijn, gaan we ervan uit dat het een goede sessie was.
-        // PR berekening is zwaar voor de kalender, laten we dat aan de LogList overlaten.
-        // We tonen een gouden stip als er 'PR' in de notitie staat of als het een zware sessie was.
+        setPrDays(Array.from(new Set(prDates)))
       }
     }
     fetch()
   }, [viewDate, refreshTrigger, currentUser, selectedDate]) 
-  // viewDate toegevoegd aan dependencies zodat hij update als je bladert
 
-  // Helper om datum te veranderen
   const changeWeek = (days: number) => {
     const newDate = new Date(viewDate)
     newDate.setDate(newDate.getDate() + days)
     setViewDate(newDate)
   }
 
-  // Genereer de dagen voor de weergave
   const getDays = () => {
     const curr = new Date(viewDate)
     const day = curr.getDay()
@@ -90,10 +97,9 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
           <button onClick={() => changeWeek(-7)} className={THEME.btnGhost}>←</button>
           
           <div className="flex flex-col items-center min-w-[100px]">
-            <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">
+             <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">
                 {viewDate.toLocaleString('nl-NL', { month: 'long' })}
             </h3>
-            {/* "Vandaag" knop gebruikt nu theme color */}
             {selectedDate !== todayStr && (
                 <button 
                     onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }} 
@@ -121,27 +127,29 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       <div className="grid grid-cols-7 gap-2">
         {days.map((date, i) => {
           const isActive = activeDays.includes(date)
+          const hasPR = prDays.includes(date)
           const isSelected = date === selectedDate
           const isToday = date === todayStr
           
-          // Styling logica
-          let bgClass = 'bg-white/5 border-transparent' // Leeg
+          let dayClasses = `w-full h-12 rounded-xl border flex flex-col items-center justify-center relative transition-all duration-300 `
+          let bgClass = 'bg-white/5 border-transparent' 
           let textClass = 'text-zinc-500'
 
           if (isActive) {
               if (isGoalMet) {
-                  // Als weekdoel gehaald is -> Goud
                   bgClass = 'bg-amber-500 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)]'
               } else {
-                  // Anders -> Theme Kleur
                   bgClass = 'bg-primary border-accent shadow-[0_0_10px_rgba(var(--primary),0.4)]'
               }
               textClass = 'text-white'
           }
 
-          // Selectie ring
+          // Als er een PR is gezet op deze dag, geef een extra gouden randje (zelfs als goal nog niet gehaald is)
+          if (hasPR && isActive) {
+             bgClass += ' ring-2 ring-yellow-400 ring-offset-1 ring-offset-black'
+          }
+
           const ringClass = isSelected ? 'ring-2 ring-primary/50 scale-105 z-10' : ''
-          // Dag labels kleuren mee als geselecteerd
           const labelColor = isSelected ? 'text-primary' : 'text-zinc-600'
 
           return (
@@ -150,15 +158,16 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
                 {['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'][i]}
               </span>
               
-              <div className={`w-full h-12 rounded-xl border flex flex-col items-center justify-center relative transition-all duration-300 ${bgClass} ${ringClass}`}>
+              <div className={`${dayClasses} ${bgClass} ${ringClass}`}>
                 <span className={`text-xs font-black font-mono ${textClass}`}>
                     {new Date(date).getDate()}
                 </span>
                 
-                {/* PR STIP (Optioneel, als je die logica weer toevoegt) */}
-                {/* {pr && <div className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-amber-500 rounded-full border-2 border-black shadow-[0_0_8px_#f59e0b]" />} */}
+                {/* PR Indicator (Klein sterretje of puntje) */}
+                {hasPR && isActive && (
+                    <span className="absolute -top-1 -right-1 text-[8px]">👑</span>
+                )}
                 
-                {/* Vandaag stipje (als niet actief) */}
                 {isToday && !isActive && <div className="w-1 h-1 bg-zinc-500 rounded-full mt-1" />}
               </div>
             </button>

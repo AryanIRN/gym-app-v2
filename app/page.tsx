@@ -30,6 +30,8 @@ export default function Home() {
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
   const [editingLog, setEditingLog] = useState<any>(null)
   const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
+  
+  // DEFAULT GOAL OP 4, MAAR WORDT OVERSCHREVEN DOOR DB
   const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
   
   const router = useRouter()
@@ -62,6 +64,25 @@ export default function Home() {
     }
     getUser()
   }, [supabase, router])
+
+  // --- NIEUW: HAAL WEEKLY GOAL UIT DB ---
+  useEffect(() => {
+    const fetchUserStats = async () => {
+        if (!currentUser) return
+
+        const { data, error } = await supabase
+            .from('user_bio') // <--- CHECK OF TABELNAAM KLOPT
+            .select('weekly_goal')
+            .eq('username', currentUser)
+            .single()
+        
+        if (data && data.weekly_goal) {
+            setWeeklyGoal(data.weekly_goal)
+        }
+    }
+    fetchUserStats()
+  }, [currentUser, supabase])
+
 
   // --- 2. ACTIONS ---
   const handleLogout = async () => {
@@ -206,7 +227,7 @@ export default function Home() {
             🏠
           </button>
 
-          {/* RECHTER KANT - HIER IS DE WIJZIGING */}
+          {/* RECHTER KANT */}
           <NavButton active={currentView === 'library'} onClick={() => setCurrentView('library')} icon="📚" label="TEMPLATES" />
           <NavButton active={currentView === 'codex'} onClick={() => setCurrentView('codex')} icon="📖" label="DEX" />
         </div>

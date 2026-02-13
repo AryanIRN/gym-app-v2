@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { createBrowserClient } from '@supabase/ssr' // Vergeet deze import niet!
 import { THEME } from '@/lib/theme'
 
 interface SettingsProps {
@@ -8,27 +9,28 @@ interface SettingsProps {
   currentUser: string;
 }
 
-// Uitgebreide thema lijst met gradients en nieuwe kleuren
 const THEMES = [
-  // Solids
   { id: 'titan',  name: 'Titan',  color: 'bg-blue-600',  emoji: '🔵' },
   { id: 'ares',   name: 'Ares',   color: 'bg-red-600',   emoji: '🔴' },
   { id: 'hulk',   name: 'Hulk',   color: 'bg-green-600', emoji: '🟢' },
-  { id: 'solar',  name: 'Solar',  color: 'bg-orange-500', emoji: '🟠' }, // Nieuw
-  { id: 'neon',   name: 'Neon',   color: 'bg-cyan-400',   emoji: '💠' }, // Nieuw
-  
-  // Combos / Gradients
-  { id: 'venom',  name: 'Venom',  color: 'bg-gradient-to-br from-purple-600 to-indigo-900', emoji: '👾' }, // Nu met gradient
-  { id: 'inferno', name: 'Inferno', color: 'bg-gradient-to-br from-red-500 to-yellow-500', emoji: '🔥' }, // Nieuw Combo
-  { id: 'galaxy', name: 'Galaxy', color: 'bg-gradient-to-br from-indigo-500 to-pink-500', emoji: '🌌' }, // Nieuw Combo
-  { id: 'miami',  name: 'Miami',  color: 'bg-gradient-to-br from-pink-500 to-cyan-400', emoji: '🌴' }, // Nieuw Combo
+  { id: 'solar',  name: 'Solar',  color: 'bg-orange-500', emoji: '🟠' },
+  { id: 'neon',   name: 'Neon',   color: 'bg-cyan-400',   emoji: '💠' },
+  { id: 'venom',  name: 'Venom',  color: 'bg-gradient-to-br from-purple-600 to-indigo-900', emoji: '👾' },
+  { id: 'inferno', name: 'Inferno', color: 'bg-gradient-to-br from-red-500 to-yellow-500', emoji: '🔥' },
+  { id: 'galaxy', name: 'Galaxy', color: 'bg-gradient-to-br from-indigo-500 to-pink-500', emoji: '🌌' },
+  { id: 'miami',  name: 'Miami',  color: 'bg-gradient-to-br from-pink-500 to-cyan-400', emoji: '🌴' },
 ]
 
 export default function Settings({ weeklyGoal, onGoalChange, currentUser }: SettingsProps) {
   const [currentTheme, setCurrentTheme] = useState('titan')
 
+  // Maak supabase client aan
+  const supabase = createBrowserClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  )
+
   useEffect(() => {
-    // Laad opgeslagen thema bij start
     const saved = localStorage.getItem('titan_theme') || 'titan'
     setCurrentTheme(saved)
     document.documentElement.setAttribute('data-theme', saved)
@@ -40,9 +42,21 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser }: Sett
     document.documentElement.setAttribute('data-theme', themeId)
   }
 
-  const updateGoal = (val: number) => {
-    localStorage.setItem(`weeklyGoal_${currentUser}`, val.toString())
+  const updateGoal = async (val: number) => {
+    // 1. Update direct de UI (zodat het snel voelt)
     onGoalChange(val)
+
+    // 2. Update de Database
+    if (currentUser) {
+        const { error } = await supabase
+            .from('user_bio') // <--- ZORG DAT DIT DE JUISTE TABELNAAM IS
+            .update({ weekly_goal: val })
+            .eq('username', currentUser)
+        
+        if (error) {
+            console.error('Fout bij opslaan doel:', error)
+        }
+    }
   }
 
   return (
@@ -73,7 +87,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser }: Sett
                   : 'bg-zinc-900/50 border-white/5 text-zinc-500 hover:bg-zinc-800'
               }`}
             >
-              {/* De color class hier ondersteunt nu ook gradients */}
               <div className={`w-5 h-5 rounded-full ${theme.color} shadow-md border border-white/10`} />
               <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
             </button>
