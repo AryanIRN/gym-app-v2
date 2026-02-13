@@ -58,7 +58,7 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center px-2">
-        <h3 className={THEME.textMuted}>Library van <span className="text-white capitalize">{currentUser}</span></h3>
+        <h3 className={THEME.textMuted}>Templates van <span className="text-white capitalize">{currentUser}</span></h3>
         <button 
             onClick={() => { setIsCreating(!isCreating); setEditingTemplate(null); }} 
             className={THEME.btnPrimary}
