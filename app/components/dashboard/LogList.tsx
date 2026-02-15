@@ -125,6 +125,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 let setBadge = null;
                 let feedbackBadge = null;
                 let rowColor = 'text-zinc-400';
+                let isPR = s.type === 'pr';
                 
                 if (isWarRoom) {
                     const status = s.type === 'warmup' ? fbMap['0'] : s.type === 'pr' ? fbMap['1'] : fbMap['2'];
@@ -136,11 +137,18 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
 
                 if (s.type === 'warmup') {
                     setBadge = <span className="text-[8px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded mr-2 uppercase tracking-tighter">Warm Up</span>;
-                } else if (s.type === 'pr') {
-                    setBadge = <span className={`text-[8px] font-black px-2 py-0.5 rounded mr-2 border ${isWarRoom ? 'text-orange-500 border-orange-500/30 bg-orange-500/5' : 'text-amber-500 border-amber-500/30 bg-amber-500/5'}`}>
-                      {isWarRoom ? 'PRIME' : '★ PR'}
-                    </span>;
-                    rowColor = isWarRoom ? 'text-orange-500 font-bold' : 'text-amber-500 font-bold';
+                } else if (isPR) {
+                    // --- TITAN PR GLOW (Badge & Tekst alleen) ---
+                    setBadge = (
+                      <span className={`text-[8px] font-black px-2 py-0.5 rounded mr-2 border animate-pulse transition-all duration-700 ${
+                        isWarRoom 
+                          ? 'text-orange-500 border-orange-500/50 bg-orange-500/20 shadow-[0_0_10px_rgba(249,115,22,0.4)]' 
+                          : 'text-amber-400 border-amber-500/50 bg-amber-500/20 shadow-[0_0_10px_rgba(245,158,11,0.4)]'
+                      }`}>
+                        {isWarRoom ? 'PRIME ⚔️' : '★ PR'}
+                      </span>
+                    );
+                    rowColor = isWarRoom ? 'text-orange-400 font-black drop-shadow-sm' : 'text-amber-400 font-black drop-shadow-sm';
                 } else if (s.type === 'backoff') {
                     setBadge = <span className="text-[8px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded mr-2 uppercase tracking-tighter">Backoff</span>;
                     rowColor = 'text-blue-400/80';
@@ -148,13 +156,12 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                     setBadge = <span className="text-[8px] font-bold text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded mr-2 uppercase tracking-tighter">Drop</span>;
                     rowColor = 'text-purple-400/80';
                 } else {
-                    // DEFAULT NAAR WORK
                     setBadge = <span className="text-[8px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded mr-2 uppercase tracking-tighter">Work</span>;
                     rowColor = 'text-zinc-100';
                 }
 
                 return (
-                  <div key={i} className="flex justify-between items-center py-2 border-b border-white/5 last:border-0">
+                  <div key={i} className="flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0">
                     <div className="flex items-center gap-2">
                         <span className="text-zinc-600 font-mono text-[9px] w-6">S{i+1}</span>
                         {setBadge}

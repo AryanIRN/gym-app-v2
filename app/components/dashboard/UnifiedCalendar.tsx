@@ -13,16 +13,15 @@ interface UnifiedCalendarProps {
 
 export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, weeklyGoal, currentUser }: UnifiedCalendarProps) {
   const [activeDays, setActiveDays] = useState<string[]>([])
-  const [prDays, setPrDays] = useState<string[]>([]) // Nieuw: houdt bij op welke dagen PRs zijn gezet
+  const [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date(selectedDate))
   const todayStr = new Date().toISOString().split('T')[0]
 
   useEffect(() => {
     const fetch = async () => {
-      // 1. Bereken start en eind van de week die we bekijken
       const curr = new Date(viewDate)
       const day = curr.getDay()
-      const diff = curr.getDate() - day + (day === 0 ? -6 : 1) // Maandag correctie
+      const diff = curr.getDate() - day + (day === 0 ? -6 : 1)
       const monday = new Date(curr.setDate(diff))
       const first = monday.toISOString().split('T')[0]
       
@@ -30,10 +29,9 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       sunday.setDate(monday.getDate() + 6)
       const last = sunday.toISOString().split('T')[0]
       
-      // 2. Query met de JUISTE kolomnamen (datum & username)
       const { data: logs, error } = await supabase
         .from('logs')
-        .select('datum, sets_data') // We halen sets_data ook op voor PR check
+        .select('datum, sets_data')
         .eq('username', currentUser)
         .gte('datum', first)
         .lte('datum', last)
@@ -44,16 +42,12 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       }
 
       if (logs) {
-        // Welke dagen is er getraind? (Unieke datums)
         const uniqueActiveDays = Array.from(new Set(logs.map(d => d.datum)))
         setActiveDays(uniqueActiveDays)
 
-        // Op welke dagen is er een PR gezet?
         const prDates = logs
             .filter(log => {
-                // Check of sets_data bestaat en een array is
                 if (Array.isArray(log.sets_data)) {
-                    // Check of er een set is met type: 'pr'
                     return log.sets_data.some((set: any) => set.type === 'pr')
                 }
                 return false
@@ -96,18 +90,26 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
         <div className="flex items-center gap-4">
           <button onClick={() => changeWeek(-7)} className={THEME.btnGhost}>←</button>
           
-          <div className="flex flex-col items-center min-w-[100px]">
+          <div className="flex flex-col items-center min-w-[140px]">
              <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">
                 {viewDate.toLocaleString('nl-NL', { month: 'long' })}
             </h3>
-            {selectedDate !== todayStr && (
-                <button 
-                    onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }} 
-                    className="text-[7px] font-black text-primary uppercase mt-1 hover:text-accent transition-colors"
-                >
-                    Vandaag
-                </button>
-            )}
+            
+            {/* DYNAMISCHE VANDAAG LOGICA */}
+            <div className="h-4 mt-1 flex items-center justify-center">
+                {selectedDate === todayStr ? (
+                    <span className="text-[7px] font-black text-zinc-600 uppercase tracking-[0.2em]">
+                        Vandaag
+                    </span>
+                ) : (
+                    <button 
+                        onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }} 
+                        className="text-[7px] font-black text-primary border-b border-primary/30 pb-0.5 uppercase hover:text-accent hover:border-accent transition-all animate-in fade-in slide-in-from-bottom-1"
+                    >
+                        Terug naar vandaag
+                    </button>
+                )}
+            </div>
           </div>
 
           <button onClick={() => changeWeek(7)} className={THEME.btnGhost}>→</button>
@@ -144,7 +146,6 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
               textClass = 'text-white'
           }
 
-          // Als er een PR is gezet op deze dag, geef een extra gouden randje (zelfs als goal nog niet gehaald is)
           if (hasPR && isActive) {
              bgClass += ' ring-2 ring-yellow-400 ring-offset-1 ring-offset-black'
           }
@@ -163,12 +164,13 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
                     {new Date(date).getDate()}
                 </span>
                 
-                {/* PR Indicator (Klein sterretje of puntje) */}
                 {hasPR && isActive && (
                     <span className="absolute -top-1 -right-1 text-[8px]">👑</span>
                 )}
                 
-                {isToday && !isActive && <div className="w-1 h-1 bg-zinc-500 rounded-full mt-1" />}
+                {isToday && !isActive && (
+                    <div className={`w-1 h-1 rounded-full mt-1 ${isSelected ? 'bg-primary' : 'bg-zinc-500'}`} />
+                )}
               </div>
             </button>
           )

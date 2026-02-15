@@ -2,7 +2,10 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, 
+  ResponsiveContainer, Legend, BarChart, Bar, Cell 
+} from 'recharts'
 
 const COLORS = ['var(--primary)', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
 
@@ -11,6 +14,7 @@ type Tab = 'bench' | 'visits'
 export default function GlobalLeaderboard() {
   const [activeTab, setActiveTab] = useState<Tab>('bench')
   const [chartData, setChartData] = useState<any[]>([])
+  const [barData, setBarData] = useState<any[]>([]) // Nieuw voor staafdiagram
   const [users, setUsers] = useState<string[]>([])
   const [king, setKing] = useState<{name: string, score: number} | null>(null)
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 })
@@ -36,9 +40,7 @@ export default function GlobalLeaderboard() {
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
-      setChartData([])
-      setKing(null)
-
+      
       if (activeTab === 'bench') {
         const { data: logs } = await supabase
             .from('logs')
@@ -61,15 +63,10 @@ export default function GlobalLeaderboard() {
                 if (Array.isArray(log.sets_data)) {
                     log.sets_data.forEach((s: any) => {
                         const w = parseFloat(s.gewicht) || 0
-                        // GEWIJZIGDE LOGICA: Alleen kijken naar 'pr' type attempts
-                        // Dit matcht met de 'pr' type die RoadTo180 meestuurt voor de Top Single
-                        if (s.type === 'pr' && w > sessionMaxPR) {
-                            sessionMaxPR = w
-                        }
+                        if (s.type === 'pr' && w > sessionMaxPR) sessionMaxPR = w
                     })
                 }
 
-                // Alleen toevoegen aan de grafiek als er die dag een echte PR-poging is gedaan
                 if (sessionMaxPR > 0) {
                     timelineMap[date][log.username] = sessionMaxPR
                     if (sessionMaxPR > absoluteMax) {
@@ -80,8 +77,6 @@ export default function GlobalLeaderboard() {
             })
 
             if (currentKingName) setKing({ name: currentKingName, score: absoluteMax })
-            
-            // We zorgen dat de grafieklijn niet naar 0 zakt op dagen zonder PR
             const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
             setChartData(sortedData)
         }
@@ -90,7 +85,6 @@ export default function GlobalLeaderboard() {
         const { data: logs } = await supabase.from('logs').select('username, datum').order('datum', { ascending: true })
         if (logs) {
             const userVisits: {[key: string]: Set<string>} = {}
-            const timelineMap: { [key: string]: any } = {}
             const runningTotals: {[key: string]: number} = {}
 
             logs.forEach(log => {
@@ -98,27 +92,22 @@ export default function GlobalLeaderboard() {
                     userVisits[log.username] = new Set()
                     runningTotals[log.username] = 0
                 }
-
                 if (!userVisits[log.username].has(log.datum)) {
                     userVisits[log.username].add(log.datum)
                     runningTotals[log.username]++
-                    const date = log.datum
-                    if (!timelineMap[date]) timelineMap[date] = { date }
-                    Object.keys(runningTotals).forEach(u => {
-                         timelineMap[date][u] = runningTotals[u]
-                    })
                 }
             })
 
-            let maxVisits = 0
-            let visitKing = ""
-            Object.entries(runningTotals).forEach(([u, total]) => {
-                if (total > maxVisits) { maxVisits = total; visitKing = u }
-            })
-            setKing({ name: visitKing, score: maxVisits })
+            // Transformeer naar data voor BarChart
+            const formattedBarData = Object.entries(runningTotals)
+                .map(([name, total]) => ({ name, visits: total }))
+                .sort((a, b) => b.visits - a.visits)
+
+            setBarData(formattedBarData)
+            if (formattedBarData.length > 0) {
+                setKing({ name: formattedBarData[0].name, score: formattedBarData[0].visits })
+            }
             setUsers(Object.keys(runningTotals))
-            const sortedData = Object.values(timelineMap).sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime())
-            setChartData(sortedData)
         }
       }
       setLoading(false)
@@ -138,7 +127,6 @@ export default function GlobalLeaderboard() {
           </div>
         ))}
       </div>
-      <p className="text-center text-[8px] font-black text-zinc-600 uppercase tracking-[0.3em] mb-4">Road to 2027 Supremacy</p>
 
       {/* TAB SELECTOR */}
       <div className="flex bg-zinc-900/50 p-1 rounded-xl border border-white/5 gap-1">
@@ -162,7 +150,7 @@ export default function GlobalLeaderboard() {
       </div>
 
       {/* THE KING SECTION */}
-      {king ? (
+      {king && (
         <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-primary to-purple-600 rounded-3xl blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
           <div className={`relative ${THEME.surface} ${THEME.card} border-primary/30 flex items-center justify-between p-6 rounded-3xl`}>
@@ -176,13 +164,11 @@ export default function GlobalLeaderboard() {
               <span className="text-4xl block mb-1">👑</span>
               <p className="text-xl font-black text-white leading-none">
                   {king.score}
-                  <span className="text-xs text-zinc-500 ml-1 italic">{activeTab === 'visits' ? 'x' : 'KG'}</span>
+                  <span className="text-xs text-zinc-500 ml-1 italic">{activeTab === 'visits' ? 'BEZOEKEN' : 'KG'}</span>
               </p>
             </div>
           </div>
         </div>
-      ) : (
-        !loading && <div className="p-6 text-center border border-dashed border-white/5 rounded-3xl"><p className="text-[10px] text-zinc-500 uppercase">Geen PR data gevonden.</p></div>
       )}
 
       {/* CHART SECTION */}
@@ -194,48 +180,54 @@ export default function GlobalLeaderboard() {
         ) : (
             <div className="h-[280px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} opacity={0.2} />
-                <XAxis 
-                    dataKey="date" 
-                    stroke="#52525b" 
-                    tick={{ fontSize: 9, fontWeight: 'bold' }} 
-                    tickFormatter={(str) => new Date(str).toLocaleDateString('nl-NL', { month: 'short', day: 'numeric' })}
-                    tickLine={false}
-                    axisLine={false}
-                />
-                <YAxis 
-                    stroke="#52525b" 
-                    tick={{ fontSize: 9, fontWeight: 'bold' }} 
-                    tickLine={false}
-                    axisLine={false}
-                    domain={['auto', 'auto']}
-                />
-                <Tooltip 
-                    contentStyle={{ backgroundColor: '#09090b', border: '1px solid var(--primary)', borderRadius: '16px', fontSize: '10px' }}
-                    itemStyle={{ fontWeight: 'bold', textTransform: 'uppercase' }}
-                />
-                <Legend iconType="circle" wrapperStyle={{ fontSize: '9px', paddingTop: '20px', textTransform: 'uppercase', fontWeight: '900' }} />
-                
-                {users.map((user, index) => (
-                    <Line
-                    key={user}
-                    type="monotone"
-                    dataKey={user}
-                    stroke={COLORS[index % COLORS.length]}
-                    strokeWidth={4}
-                    dot={{ r: 4, fill: COLORS[index % COLORS.length], strokeWidth: 0 }}
-                    activeDot={{ r: 7, stroke: '#fff', strokeWidth: 2 }}
-                    // connectNulls zorgt ervoor dat de lijn doorloopt, ook als een gebruiker niet elke dag een PR doet
-                    connectNulls
-                    animationDuration={1500}
-                    />
-                ))}
-                </LineChart>
+                {activeTab === 'bench' ? (
+                  <LineChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} opacity={0.2} />
+                    <XAxis dataKey="date" stroke="#52525b" tick={{ fontSize: 9, fontWeight: 'bold' }} tickFormatter={(str) => new Date(str).toLocaleDateString('nl-NL', { month: 'short', day: 'numeric' })} tickLine={false} axisLine={false} />
+                    <YAxis stroke="#52525b" tick={{ fontSize: 9, fontWeight: 'bold' }} tickLine={false} axisLine={false} domain={['auto', 'auto']} />
+                    <Tooltip contentStyle={{ backgroundColor: '#09090b', border: '1px solid var(--primary)', borderRadius: '16px', fontSize: '10px' }} />
+                    <Legend iconType="circle" wrapperStyle={{ fontSize: '9px', paddingTop: '20px', textTransform: 'uppercase', fontWeight: '900' }} />
+                    {users.map((user, index) => (
+                        <Line key={user} type="monotone" dataKey={user} stroke={COLORS[index % COLORS.length]} strokeWidth={4} dot={{ r: 4, fill: COLORS[index % COLORS.length] }} connectNulls animationDuration={1500} />
+                    ))}
+                  </LineChart>
+                ) : (
+                  <BarChart data={barData} layout="vertical" margin={{ left: 20, right: 20 }}>
+                    <XAxis type="number" hide />
+                    <YAxis type="category" dataKey="name" stroke="#fff" tick={{ fontSize: 10, fontWeight: '900' }} width={80} axisLine={false} tickLine={false} />
+                    <Tooltip cursor={{fill: 'transparent'}} contentStyle={{ backgroundColor: '#09090b', border: '1px solid var(--primary)', borderRadius: '12px', fontSize: '10px' }} />
+                    <Bar dataKey="visits" radius={[0, 8, 8, 0]} barSize={20}>
+                      {barData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={index === 0 ? 'var(--primary)' : '#27272a'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                )}
             </ResponsiveContainer>
             </div>
         )}
       </div>
+
+      {/* RANKING LIST (Alleen bij bezoeken) */}
+      {activeTab === 'visits' && !loading && (
+        <div className="space-y-2">
+            <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest px-2">Huidige Ranking</p>
+            {barData.map((user, index) => (
+                <div key={user.name} className="bg-zinc-900/30 border border-white/5 p-4 rounded-2xl flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                        <span className={`w-6 h-6 flex items-center justify-center rounded-full text-[10px] font-black ${index === 0 ? 'bg-primary text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                            {index + 1}
+                        </span>
+                        <span className="text-sm font-bold text-zinc-200 uppercase tracking-tight">{user.name}</span>
+                    </div>
+                    <div className="text-right">
+                        <span className="text-sm font-mono font-black text-white">{user.visits}</span>
+                        <span className="text-[8px] text-zinc-500 ml-1 uppercase font-bold">Gym Days</span>
+                    </div>
+                </div>
+            ))}
+        </div>
+      )}
     </div>
   )
 }

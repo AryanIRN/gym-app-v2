@@ -17,7 +17,6 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
   const [showTypeMenu, setShowTypeMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
-  // Sluit menu bij klik buiten
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -43,9 +42,16 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
     setShowTypeMenu(false)
   }
 
-  // --- STYLING: HARDCODED & CONSISTENT ---
+  // --- 1RM BEREKENING (Brzycki) ---
+  const weight = parseFloat(set.gewicht as string)
+  const reps = parseFloat(set.reps as string)
+  
+  const estimated1RM = (weight > 0 && reps > 0 && set.type !== 'warmup') 
+    ? Math.round(weight * (36 / (37 - Math.min(reps, 36)))) // Cap op 36 om deling door 0 te voorkomen
+    : null
+
+  // Styling logica
   let typeLabel = `${index + 1}`
-  // Default: Work = Blauw/Primary
   let typeColor = "text-primary font-black"
   let borderType = "border-primary/20 bg-primary/10"
   
@@ -67,24 +73,16 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
       borderType = "border-amber-500/20 bg-amber-500/10";
   }
 
-  const inputStyle = "border-white/10 text-white focus:border-primary/50 placeholder:text-zinc-700"
-
-  const estimated1RM = (parseFloat(set.gewicht as string) > 0 && parseFloat(set.reps as string) > 1 && set.type !== 'warmup') 
-    ? Math.round(parseFloat(set.gewicht as string) * (1 + parseFloat(set.reps as string) / 30)) 
-    : null
-
   return (
     <Reorder.Item value={set} id={set.id} dragListener={false} dragControls={controls} className="relative z-0">
         <div className={`w-full flex gap-1.5 items-center animate-in slide-in-from-left-2 duration-300 ${showTypeMenu ? 'z-50' : 'z-0'}`}>
         
-        {/* GRIP */}
         <div className="text-zinc-700 cursor-grab active:cursor-grabbing p-1.5 touch-none" onPointerDown={(e) => controls.start(e)}>
             <svg width="6" height="10" viewBox="0 0 6 10" fill="currentColor" xmlns="http://www.w3.org/2000/svg" className="opacity-30">
                 <circle cx="1" cy="1" r="1" /><circle cx="1" cy="5" r="1" /><circle cx="1" cy="9" r="1" /><circle cx="5" cy="1" r="1" /><circle cx="5" cy="5" r="1" /><circle cx="5" cy="9" r="1" />
             </svg>
         </div>
 
-        {/* TYPE MENU (Badge) */}
         <div className="relative shrink-0" ref={menuRef}>
             <button type="button" onClick={() => setShowTypeMenu(!showTypeMenu)}
                 className={`w-8 h-11 flex items-center justify-center text-[10px] rounded-lg border transition-colors ${borderType} ${typeColor} hover:bg-white/5`}
@@ -122,22 +120,19 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
             )}
         </div>
         
-        {/* GEWICHT INPUT */}
         <div className="relative flex-1 min-w-[70px]">
-            <input type="number" placeholder={ghost?.gewicht ? `${ghost.gewicht}` : "KG"} value={set.gewicht} onChange={e => handleWeightChange(e.target.value)} className={`${THEME.input} h-11 text-center font-black pr-8 w-full transition-all ${inputStyle}`} />
+            <input type="number" placeholder={ghost?.gewicht ? `${ghost.gewicht}` : "KG"} value={set.gewicht} onChange={e => handleWeightChange(e.target.value)} className={`${THEME.input} h-11 text-center font-black pr-8 w-full transition-all border-white/10 text-white focus:border-primary/50 placeholder:text-zinc-700`} />
             {estimated1RM && (
-                <div className="absolute -top-2 right-1 bg-primary text-white text-[7px] font-black px-1.5 py-0.5 rounded shadow-lg">
-                    1RM: {estimated1RM}
+                <div className="absolute -top-2 right-1 bg-primary text-white text-[7px] font-black px-1.5 py-0.5 rounded shadow-[0_0_10px_rgba(var(--primary),0.3)] animate-in fade-in zoom-in duration-300">
+                    1RM: {estimated1RM}kg
                 </div>
             )}
         </div>
 
-        {/* REPS INPUT */}
         <div className="relative flex-1 min-w-[70px]">
-            <input type="number" placeholder={ghost?.reps ? `${ghost.reps}` : "Reps"} value={set.reps} onChange={e => handleRepsChange(e.target.value)} className={`${THEME.input} h-11 text-center font-black w-full transition-all ${inputStyle}`} />
+            <input type="number" placeholder={ghost?.reps ? `${ghost.reps}` : "Reps"} value={set.reps} onChange={e => handleRepsChange(e.target.value)} className={`${THEME.input} h-11 text-center font-black w-full transition-all border-white/10 text-white focus:border-primary/50 placeholder:text-zinc-700`} />
         </div>
         
-        {/* REMOVE BUTTON (Alleen tonen als > 1 set) */}
         {showRemove && (
             <div className="flex gap-1 shrink-0">
                 <button type="button" onClick={onRemove} className="h-11 w-8 flex items-center justify-center text-zinc-700 hover:text-red-500 transition-colors">

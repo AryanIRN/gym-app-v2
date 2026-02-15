@@ -1,0 +1,75 @@
+'use client'
+import { useState, useEffect } from 'react'
+
+export function useTitanData(currentUser: string | null, supabase: any) {
+  // --- UI STATE ---
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
+  const [currentView, setCurrentView] = useState('dashboard')
+
+  // --- APP DATA ---
+  const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
+  const [editingLog, setEditingLog] = useState<any>(null)
+  const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
+  const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
+
+  // --- 1. THEME LOADER ---
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const savedTheme = localStorage.getItem('titan_theme') || 'titan'
+      document.documentElement.setAttribute('data-theme', savedTheme)
+    }
+  }, [])
+
+  // --- 2. FETCH WEEKLY GOAL ---
+  useEffect(() => {
+    const fetchUserStats = async () => {
+        if (!currentUser) return
+        const { data } = await supabase.from('user_bio').select('weekly_goal').eq('username', currentUser).single()
+        if (data?.weekly_goal) setWeeklyGoal(data.weekly_goal)
+    }
+    fetchUserStats()
+  }, [currentUser, supabase])
+
+  // --- ACTIONS ---
+
+  // Regelt de overgang naar de Edit mode
+  const startEditing = (log: any) => {
+    setEditingLog(log)
+    setCurrentView('dashboard')
+    // Zorg dat de gebruiker direct het formulier ziet
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const triggerRefresh = () => {
+    setRefreshTrigger(p => p + 1)
+    setEditingLog(null)
+  }
+
+  const applyTemplate = (logs: any[]) => {
+      setPendingLogs(logs)
+      triggerRefresh()
+      setCurrentView('dashboard')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const goToDay = (date: string) => {
+      setSelectedDate(date)
+      setCurrentView('dashboard')
+  }
+
+  return {
+    // State
+    selectedDate, setSelectedDate,
+    currentView, setCurrentView,
+    refreshTrigger,
+    editingLog, setEditingLog,
+    pendingLogs, setPendingLogs,
+    weeklyGoal, setWeeklyGoal,
+    
+    // Actions
+    triggerRefresh,
+    applyTemplate,
+    goToDay,
+    startEditing
+  }
+}
