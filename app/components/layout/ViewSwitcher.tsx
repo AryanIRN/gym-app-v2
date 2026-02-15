@@ -9,7 +9,6 @@ import Settings from '@/app/components/settings/Settings'
 import UnifiedCalendar from '@/app/components/dashboard/UnifiedCalendar'
 import VisitHistory from '@/app/components/dashboard/VisitHistory'
 import TitanChat from '@/app/components/chat/TitanChat'
-import WarRoomChat from '@/app/components/chat/WarRoomChat' // Zorg dat dit pad klopt
 import ExerciseCodex from '@/app/components/codex/ExerciseCodex'
 import MassVisualizer from '@/app/components/workout/MassVisualizer'
 import GlobalLeaderboard from '@/app/components/dashboard/GlobalLeaderboard'
@@ -56,13 +55,6 @@ export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
         </div>
       )
     
-    case 'warroom':
-        return (
-          <div className="animate-in fade-in slide-in-from-right-4 duration-500">
-            <WarRoomChat currentUser={currentUser} />
-          </div>
-        )
-
     case 'activity':
       return (
           <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">

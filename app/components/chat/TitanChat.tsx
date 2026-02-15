@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { chatWithTitan, verifyChatPassword } from '@/app/actions'
+import { chatWithTitan } from '@/app/actions' // verifyChatPassword verwijderd
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 
@@ -24,12 +24,10 @@ const formatMessage = (text: string) => {
 }
 
 export default function TitanChat({ currentUser }: { currentUser: string }) {
-  const [isAuthorized, setIsAuthorized] = useState(false)
-  const [password, setPassword] = useState('')
-  const [isVerifying, setIsVerifying] = useState(false)
-  // Toegevoegd: cost in de state van berichten
+  // GEEN AUTH STATE MEER NODIG
+
   const [messages, setMessages] = useState<{role: 'user' | 'titan', content: string, usage?: any, cost?: number}[]>([
-    { role: 'titan', content: `SYSTEM ONLINE. Welkom bij de interface, ${currentUser}. Wachtend op autorisatie-code...` }
+    { role: 'titan', content: `SYSTEM ONLINE. Welkom bij de interface, ${currentUser}. Security protocols are temporarily disabled.` }
   ])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
@@ -39,29 +37,6 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   useEffect(() => {
     scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
-
-  useEffect(() => {
-    const authStatus = sessionStorage.getItem(`titan_auth_${currentUser}`)
-    if (authStatus === 'true') {
-        setIsAuthorized(true)
-        setMessages([{ role: 'titan', content: `INTERFACE UNLOCKED. Ready for analysis, ${currentUser}.` }])
-    }
-  }, [currentUser])
-
-  const handleAuth = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsVerifying(true)
-    const success = await verifyChatPassword(password)
-    if (success) {
-      setIsAuthorized(true)
-      sessionStorage.setItem(`titan_auth_${currentUser}`, 'true')
-      setMessages([{ role: 'titan', content: `ACCESS GRANTED. Welkom terug, Titan. Hoe kan ik je training optimaliseren?` }])
-    } else {
-      alert("TOEGANG GEWEIGERD")
-      setPassword('')
-    }
-    setIsVerifying(false)
-  }
 
   const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -80,7 +55,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
             .limit(30)
 
         const res = await chatWithTitan(userMsg, JSON.stringify(allLogs))
-        // HIER WORDT DE COST OPGESLAGEN
+        
         setMessages(prev => [...prev, { 
           role: 'titan', 
           content: res.text, 
@@ -94,42 +69,17 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     }
   }
 
-  if (!isAuthorized) {
-    return (
-      <div className="flex flex-col items-center justify-center h-[50vh] space-y-6">
-        <div className="relative">
-            <div className="text-4xl animate-pulse">🔒</div>
-            {/* Glow is nu Theme Color */}
-            <div className="absolute -inset-4 bg-primary/10 blur-xl rounded-full" />
-        </div>
-        <div className="text-center space-y-1">
-            {/* Text is nu Theme Color */}
-            <h2 className="text-[10px] font-black text-primary uppercase tracking-[0.3em]">Secure Interface</h2>
-            <p className="text-[9px] text-zinc-600 uppercase italic">Encrypted Connection Required</p>
-        </div>
-        <form onSubmit={handleAuth} className="w-full max-w-[220px] space-y-3">
-          <input 
-            type="password" 
-            value={password} 
-            onChange={e => setPassword(e.target.value)} 
-            placeholder="ACCESS CODE..." 
-            className={THEME.input + " text-center font-black tracking-[0.5em] border-white/5 bg-black/40"} 
-            autoFocus 
-          />
-          <button 
-            type="submit" 
-            disabled={isVerifying}
-            className={THEME.btnPrimary + " w-full"}
-          >
-            {isVerifying ? 'Verifying...' : 'Initialize Titan'}
-          </button>
-        </form>
-      </div>
-    )
-  }
-
   return (
     <div className="flex flex-col h-[75vh]">
+      
+      {/* --- SYSTEM OVERRIDE NOTICE --- */}
+      <div className="bg-green-500/10 border-b border-green-500/20 p-2 flex items-center justify-center gap-2 rounded-t-xl mb-2">
+         <span className="text-xs">🔓</span>
+         <p className="text-[8px] font-black text-green-500 uppercase tracking-widest animate-pulse">
+            Security Protocols Disabled until April 1st
+         </p>
+      </div>
+
       {/* Berichtenlijst */}
       <div className="flex-1 overflow-y-auto no-scrollbar space-y-6 mb-4 px-1">
         {messages.map((m, i) => (

@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { THEME } from '@/lib/theme'
-import { analyzeNutritionLabel } from '@/app/actions'
+import { analyzeNutritionLabel, verifyChatPassword } from '@/app/actions' // verifyChatPassword toegevoegd
 import { CategorySelector } from './CategorySelector'
 
 export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, templates }: any) {
@@ -9,7 +9,7 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
   const [mQty, setMQty] = useState('')
   const [mUnit, setMUnit] = useState<'g' | 'x'>('g')
   
-  // Macros (worden berekend op basis van selectie of handmatig)
+  // Macros
   const [mCals, setMCals] = useState('')
   const [mProt, setMProt] = useState('')
   const [mCarbs, setMCarbs] = useState('')
@@ -19,13 +19,18 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
   const [isScanning, setIsScanning] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // Als we een template (product) selecteren vanuit de library (via editingMeal)
+  // AUTH STATE VOOR SCANNER
+  const [isAuthorized, setIsAuthorized] = useState(false)
+  const [showAuthInput, setShowAuthInput] = useState(false)
+  const [password, setPassword] = useState('')
+  const [verifying, setVerifying] = useState(false)
+
+  // Als we een template (product) selecteren
   useEffect(() => {
     if (editingMeal) {
       setMName(editingMeal.name || '');
       setMCat(editingMeal.category || 'ontbijt');
       setMUnit(editingMeal.unit || 'g');
-      // Sla de basiswaarden op zodat we kunnen rekenen met de Qty
       setMCals(editingMeal.baseCals || editingMeal.kcal || '');
       setMProt(editingMeal.baseProt || editingMeal.prot || editingMeal.protein || '');
       setMCarbs(editingMeal.baseCarbs || editingMeal.carbs || editingMeal.carb || '');
@@ -53,7 +58,7 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
       prot: parseFloat(((parseFloat(mProt) || 0) * factor).toFixed(1)),
       carbs: parseFloat(((parseFloat(mCarbs) || 0) * factor).toFixed(1)),
       fat: parseFloat(((parseFloat(mFat) || 0) * factor).toFixed(1)),
-      baseCals: mCals, baseProt: mProt, baseCarbs: mCarbs, baseFat: mFat // Bewaar basis voor latere edits
+      baseCals: mCals, baseProt: mProt, baseCarbs: mCarbs, baseFat: mFat
     }
 
     let newMeals = editingMeal && !editingMeal.isTemplate 
@@ -75,6 +80,25 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
     setMName(''); setMCals(''); setMProt(''); setMCarbs(''); setMFat(''); setMQty(''); onCancelEdit()
   }
 
+  // AUTH FUNCTIE VOOR SCANNER
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setVerifying(true)
+    const success = await verifyChatPassword(password)
+    setVerifying(false)
+    
+    if (success) {
+        setIsAuthorized(true)
+        setShowAuthInput(false)
+        setPassword('')
+        // Direct openen na succes
+        setTimeout(() => fileInputRef.current?.click(), 100)
+    } else {
+        alert("TOEGANG GEWEIGERD")
+        setPassword('')
+    }
+  }
+
   return (
     <div className="space-y-4">
       <CategorySelector activeCat={mCat} onSelect={setMCat} />
@@ -84,9 +108,38 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
 
         <div className="flex justify-between items-center mb-4">
           <h3 className="text-[10px] font-black text-primary uppercase italic">{editingMeal ? 'Hoeveelheid Aanpassen' : 'Quick Log'}</h3>
+          
+          {/* SCANNER KNOP MET SLOTJE LOGICA */}
           {!editingMeal && (
-            <button onClick={() => fileInputRef.current?.click()} className="p-2 px-3 rounded-lg text-[9px] font-black uppercase bg-zinc-800 border border-white/5">📷 Snel Scannen</button>
+             isAuthorized ? (
+                // OPEN: Gewone knop
+                <button onClick={() => fileInputRef.current?.click()} className="p-2 px-3 rounded-lg text-[9px] font-black uppercase bg-zinc-800 border border-white/5 transition-all hover:bg-zinc-700">
+                    📷 Snel Scannen
+                </button>
+             ) : (
+                // GESLOTEN: Toon slot of input veld
+                showAuthInput ? (
+                    <form onSubmit={handleUnlock} className="flex gap-1 animate-in slide-in-from-right-2">
+                        <input 
+                            type="password" 
+                            autoFocus
+                            value={password}
+                            onChange={e => setPassword(e.target.value)}
+                            placeholder="CODE.."
+                            className="w-20 bg-black border border-amber-500/50 rounded-lg px-2 text-[10px] text-white outline-none focus:border-amber-500 transition-colors placeholder:text-zinc-700"
+                        />
+                        <button type="submit" disabled={verifying} className="px-3 bg-amber-500 text-black text-[10px] font-black rounded-lg hover:bg-amber-400">
+                            {verifying ? '...' : '🔓'}
+                        </button>
+                    </form>
+                ) : (
+                    <button onClick={() => setShowAuthInput(true)} className="p-2 px-3 rounded-lg text-[9px] font-black uppercase bg-zinc-900 border border-amber-500/30 text-amber-600 hover:text-amber-500 hover:border-amber-500/60 transition-all flex items-center gap-2">
+                        🔒 Scan
+                    </button>
+                )
+             )
           )}
+          
           <input type="file" ref={fileInputRef} onChange={async (e) => {
             const file = e.target.files?.[0]; if (!file) return
             setIsScanning(true)
@@ -113,7 +166,6 @@ export function MealInputForm({ onSave, currentData, editingMeal, onCancelEdit, 
             <input type="number" step="any" value={mQty} onChange={e => setMQty(e.target.value)} placeholder={mUnit === 'g' ? "bv. 150" : "bv. 2"} className="w-full bg-transparent text-4xl font-black text-white text-center outline-none" autoFocus />
           </div>
 
-          {/* Collapsible Macros voor Quick Log */}
           <div className="grid grid-cols-4 gap-2 opacity-60 hover:opacity-100 transition-opacity">
             {[['kcal', mCals, setMCals], ['eiwit', mProt, setMProt], ['koolh', mCarbs, setMCarbs], ['vet', mFat, setMFat]].map(([label, val, set]: any) => (
               <div key={label}>

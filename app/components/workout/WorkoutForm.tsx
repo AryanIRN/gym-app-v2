@@ -146,13 +146,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
             confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
             setShowPRCard({ exercise: naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
-            
-            // --- AUTOMATISCH WAR ROOM BERICHT ---
-            await supabase.from('messages').insert([{
-              username: 'SYSTEM',
-              content: `🔥 PR ALERT: ${currentUser.toUpperCase()} HEEFT EEN NIEUW RECORD! ${currentMax}KG OP ${naam.toUpperCase()}!`,
-              type: 'pr'
-            }])
         }
       }
       if (!initialLog) { 
