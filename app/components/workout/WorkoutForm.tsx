@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Reorder } from 'framer-motion'
@@ -38,14 +38,30 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [isSaving, setIsSaving] = useState(false)
   const [ghostSets, setGhostSets] = useState<any[] | null>(null)
   const [ghostNote, setGhostNote] = useState<string>('')
+  const [ghostDate, setGhostDate] = useState<string>('') 
   const [alleOefeningen, setAlleOefeningen] = useState<any[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
   const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string>('')
+  
+  // NEW: State voor de custom dropdown
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
 
   const generateId = () => Math.random().toString(36).substr(2, 9)
+
+  // Sluit dropdown als je buiten klikt
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
 
   useEffect(() => {
     if (initialLog) {
@@ -79,16 +95,32 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
   useEffect(() => {
     if (initialLog) return
-    const fetchGhost = async () => {
-      if (naam.length < 3) { setGhostSets(null); setGhostNote(''); return }
-      const { data } = await supabase.from('logs').select('sets_data, notitie').eq('oefening_naam', naam).eq('username', currentUser).lt('datum', selectedDate).order('datum', { ascending: false }).limit(1)
-      if (data?.[0]) {
-          setGhostSets(data[0].sets_data)
-          setGhostNote(data[0].notitie || '')
-          const maxGhost = Math.max(...data[0].sets_data.filter((s:any) => s.type !== 'warmup').map((s:any) => s.gewicht || 0))
-          if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
-      } else { setGhostSets(null); setGhostNote('') }
-    }
+const fetchGhost = async () => {
+  if (naam.length < 3) { setGhostSets(null); setGhostNote(''); setGhostDate(''); return }
+  
+  // Voeg 'datum' toe aan de select hieronder:
+  const { data } = await supabase
+    .from('logs')
+    .select('sets_data, notitie, datum') // <--- 'datum' toegevoegd
+    .eq('oefening_naam', naam)
+    .eq('username', currentUser)
+    .lt('datum', selectedDate)
+    .order('datum', { ascending: false })
+    .limit(1)
+
+  if (data?.[0]) {
+      setGhostSets(data[0].sets_data)
+      setGhostNote(data[0].notitie || '')
+      setGhostDate(data[0].datum) // <--- Sla de datum op in de state
+      
+      const maxGhost = Math.max(...data[0].sets_data.filter((s:any) => s.type !== 'warmup').map((s:any) => s.gewicht || 0))
+      if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
+  } else { 
+    setGhostSets(null); 
+    setGhostNote('');
+    setGhostDate(''); // <--- Reset als er niks gevonden is
+  }
+}
     fetchGhost()
   }, [naam, selectedDate, initialLog, currentUser])
 
@@ -156,7 +188,12 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     setIsSaving(false)
   }
 
-  const filteredOefeningen = selCat ? alleOefeningen.filter(o => o.categorie === selCat) : alleOefeningen
+  // Filter logica voor de custom dropdown
+  const filteredOefeningen = alleOefeningen.filter(o => {
+    const matchesSearch = o.naam.toLowerCase().includes(naam.toLowerCase());
+    const matchesCat = selCat ? o.categorie === selCat : true;
+    return matchesSearch && matchesCat;
+  });
 
   return (
     <section className="space-y-4">
@@ -168,16 +205,48 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
             <button type="button" onClick={onCancelEdit} className="text-[10px] text-zinc-500 hover:text-white uppercase tracking-wider">Cancel</button>
           </div>
         )}
-        <div className="space-y-2">
+        
+        <div className="space-y-2 relative" ref={dropdownRef}>
           <div className="flex gap-2">
               <div className="relative flex-1">
-                <input list="stealth-oef" value={naam} onChange={e => setNaam(e.target.value)} placeholder="OEFENING NAAM" className={THEME.input + " font-black pr-10 uppercase tracking-widest"} required />
+                <input 
+                  type="text"
+                  value={naam} 
+                  onFocus={() => setIsDropdownOpen(true)}
+                  onChange={e => {
+                    setNaam(e.target.value);
+                    setIsDropdownOpen(true);
+                  }} 
+                  placeholder="OEFENING NAAM" 
+                  className={THEME.input + " font-black pr-10 uppercase tracking-widest"} 
+                  required 
+                />
+                
+                {/* Custom Dropdown in plaats van Datalist */}
+                {isDropdownOpen && naam.length > 0 && filteredOefeningen.length > 0 && (
+                  <div className="absolute top-full left-0 w-full bg-zinc-900 border border-white/10 rounded-xl mt-1 shadow-2xl z-[100] max-h-48 overflow-y-auto overflow-x-hidden no-scrollbar">
+                    {filteredOefeningen.map((o, i) => (
+                      <div 
+                        key={i} 
+                        onClick={() => {
+                          setNaam(o.naam);
+                          setIsDropdownOpen(false);
+                        }}
+                        className="p-3 border-b border-white/5 hover:bg-primary/20 text-xs font-bold text-white uppercase tracking-wider active:bg-primary transition-colors"
+                      >
+                        {o.naam}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
               </div>
               {!initialLog && naam.length > 2 && (
                   <button type="button" onClick={() => setShowWarmupWizard(!showWarmupWizard)} className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-zinc-900 border-white/10 text-zinc-500 hover:text-amber-500 hover:border-amber-500/50'}`}>🔥</button>
               )}
           </div>
+
           {showWarmupWizard && (
               <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
                   <div className="flex flex-col gap-2 mb-4">
@@ -187,12 +256,22 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                   {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
               </div>
           )}
-          {!initialLog && naam.length >= 3 && !showWarmupWizard && <GhostOverlay currentUser={currentUser} ghostSets={ghostSets} ghostNote={ghostNote} />}
+          {!initialLog && naam.length >= 3 && !showWarmupWizard && <GhostOverlay currentUser={currentUser} ghostSets={ghostSets} ghostNote={ghostNote} ghostDate={ghostDate} />}
         </div>
-        <datalist id="stealth-oef">{filteredOefeningen.map((o, i) => <option key={i} value={o.naam} />)}</datalist>
+
         <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-          {availableCategories.map(c => <button key={c} type="button" onClick={() => setSelCat(selCat === c ? null : c)} className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 text-zinc-500 hover:text-zinc-300'}`}>{c}</button>)}
+          {availableCategories.map(c => (
+            <button 
+              key={c} 
+              type="button" 
+              onClick={() => setSelCat(selCat === c ? null : c)} 
+              className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 text-zinc-500 hover:text-zinc-300'}`}
+            >
+              {c}
+            </button>
+          ))}
         </div>
+
         <div className="space-y-2 border-t border-white/5 pt-4">
               <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
                   {sets.map((s, i) => (

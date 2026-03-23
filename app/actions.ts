@@ -13,15 +13,15 @@ function calculateCost(model: string, usage: any) {
   const output = usage.candidatesTokenCount || 0;
 
   // Gemini 3 Flash Preview: $0.50 per 1M input / $3.00 per 1M output
-  if (model === "gemini-3-flash-preview") {
+  if (model === "gemini-3-flash-lite") {
     return (input * 0.50 / 1_000_000) + (output * 3.00 / 1_000_000);
   }
   // Gemini 2.0 Flash: $0.10 per 1M input / $0.40 per 1M output
-  if (model === "gemini-2.0-flash") {
+  if (model === "gemini-2.5-flash") {
     return (input * 0.10 / 1_000_000) + (output * 0.40 / 1_000_000);
   }
   // Gemini 2.0 Flash-Lite: $0.075 per 1M input / $0.30 per 1M output
-  if (model === "gemini-2.0-flash-lite") {
+  if (model === "gemini-2.5-flash-lite") {
     return (input * 0.075 / 1_000_000) + (output * 0.30 / 1_000_000);
   }
   return 0;
@@ -30,7 +30,7 @@ function calculateCost(model: string, usage: any) {
 export async function getGymAdvice(prompt: string) {
   try {
     if (!apiKey) throw new Error("GEMINI_API_KEY ontbreekt");
-    const modelName = "gemini-2.0-flash";
+    const modelName = "gemini-2.5-flash";
     const model = genAI.getGenerativeModel({ 
       model: modelName, 
       generationConfig: { maxOutputTokens: 500, temperature: 0.7 } 
@@ -54,7 +54,7 @@ export async function getGymAdvice(prompt: string) {
 // --- TITAN PREDICTOR (NU OP DE SNELLE FLASH-LITE) ---
 export async function getTitanDeepAnalysis(prompt: string) {
   try {
-    const modelName = "gemini-2.0-flash-lite"; // Switched to Lite for speed
+    const modelName = "gemini-2.5-flash-lite"; // Switched to Lite for speed
     const model = genAI.getGenerativeModel({ 
       model: modelName, 
       generationConfig: { maxOutputTokens: 1000, temperature: 0.8 } 
@@ -76,7 +76,7 @@ export async function getTitanDeepAnalysis(prompt: string) {
 
 export async function chatWithTitan(userMessage: string, historySummary: string) {
   try {
-    const modelName = "gemini-3-flash-preview";
+    const modelName = "gemini-3-flash-lite";
     const model = genAI.getGenerativeModel({ model: modelName });
     const prompt = `Jij bent TITAN AI. Context: ${historySummary}. Vraag: ${userMessage}.`;
     
@@ -120,7 +120,7 @@ export async function verifyChatPassword(password: string) {
 
 export async function analyzeNutritionLabel(base64Image: string) {
   try {
-    const modelName = "gemini-2.0-flash-lite"; 
+    const modelName = "gemini-2.5-flash-lite"; 
     const model = genAI.getGenerativeModel({ model: modelName });
     const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
 
@@ -190,5 +190,59 @@ export async function processVoiceCommand(transcript: string) {
     return jsonMatch ? JSON.parse(jsonMatch[0]) : null;
   } catch (e) {
     return null;
+  }
+}
+
+
+
+
+export async function getProductByBarcode(barcode: string) {
+  try {
+    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`);
+    const data = await res.json();
+
+    if (data.status === 1) {
+      const p = data.product;
+      return {
+        success: true,
+        data: {
+          name: p.product_name || "Onbekend Product",
+          kcal: p.nutriments['energy-kcal_100g'] || 0,
+          protein: p.nutriments.proteins_100g || 0,
+          carbs: p.nutriments.carbohydrates_100g || 0,
+          fat: p.nutriments.fat_100g || 0,
+          brand: p.brands || ""
+        }
+      };
+    }
+    return { success: false, message: "Product niet gevonden" };
+  } catch (error) {
+    return { success: false, message: "Netwerkfout" };
+  }
+}
+
+export async function searchGlobalFood(query: string) {
+  if (!query || query.length < 3) return [];
+  try {
+    const res = await fetch(
+      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${query}&search_simple=1&action=process&json=1&page_size=8`
+    );
+    const data = await res.json();
+    return data.products
+      .filter((p: any) => p.product_name && p.nutriments)
+      .map((p: any) => ({
+        name: p.product_name,
+        brand: p.brands || '',
+        kcal: Math.round(p.nutriments['energy-kcal_100g'] || 0),
+        protein: p.nutriments.proteins_100g || 0,
+        carbs: p.nutriments.carbohydrates_100g || 0,
+        fat: p.nutriments.fat_100g || 0,
+        sugar: p.nutriments.sugars_100g || 0,
+        fiber: p.nutriments.fiber_100g || 0,
+        satFat: p.nutriments['saturated-fat_100g'] || 0,
+        salt: p.nutriments.salt_100g || 0
+      }));
+  } catch (err) {
+    return [];
   }
 }
