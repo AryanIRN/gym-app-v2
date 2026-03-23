@@ -6,31 +6,32 @@ import { supabase } from "@/lib/supabase";
 const apiKey = process.env.GEMINI_API_KEY;
 const genAI = new GoogleGenerativeAI(apiKey || "");
 
-// --- TITAN COST CALCULATOR ---
+/**
+ * --- TITAN COST CALCULATOR ---
+ * Berekent de kosten op basis van de 2026 tarieven:
+ * $Cost = (InputTokens \cdot InputRate) + (OutputTokens \cdot OutputRate)$
+ */
 function calculateCost(model: string, usage: any) {
   if (!usage) return 0;
   const input = usage.promptTokenCount || 0;
   const output = usage.candidatesTokenCount || 0;
 
-  // Gemini 3 Flash Preview: $0.50 per 1M input / $3.00 per 1M output
-  if (model === "gemini-3-flash-lite") {
-    return (input * 0.50 / 1_000_000) + (output * 3.00 / 1_000_000);
-  }
-  // Gemini 2.0 Flash: $0.10 per 1M input / $0.40 per 1M output
-  if (model === "gemini-2.5-flash") {
-    return (input * 0.10 / 1_000_000) + (output * 0.40 / 1_000_000);
-  }
-  // Gemini 2.0 Flash-Lite: $0.075 per 1M input / $0.30 per 1M output
-  if (model === "gemini-2.5-flash-lite") {
+  // Gemini 3.1 Flash-Lite: $0.075 per 1M input / $0.30 per 1M output
+  if (model.includes("flash-lite")) {
     return (input * 0.075 / 1_000_000) + (output * 0.30 / 1_000_000);
+  }
+  // Gemini 3.1 Flash: $0.10 per 1M input / $0.40 per 1M output
+  if (model.includes("flash")) {
+    return (input * 0.10 / 1_000_000) + (output * 0.40 / 1_000_000);
   }
   return 0;
 }
 
+// 1. GYM ADVICE (Gemini 3.1 Flash)
 export async function getGymAdvice(prompt: string) {
   try {
     if (!apiKey) throw new Error("GEMINI_API_KEY ontbreekt");
-    const modelName = "gemini-2.5-flash";
+    const modelName = "gemini-3.1-flash-preview"; 
     const model = genAI.getGenerativeModel({ 
       model: modelName, 
       generationConfig: { maxOutputTokens: 500, temperature: 0.7 } 
@@ -51,10 +52,10 @@ export async function getGymAdvice(prompt: string) {
   }
 }
 
-// --- TITAN PREDICTOR (NU OP DE SNELLE FLASH-LITE) ---
+// 2. DEEP ANALYSIS (Flash is slim genoeg, geen Pro nodig)
 export async function getTitanDeepAnalysis(prompt: string) {
   try {
-    const modelName = "gemini-2.5-flash-lite"; // Switched to Lite for speed
+    const modelName = "gemini-3.1-flash-preview"; 
     const model = genAI.getGenerativeModel({ 
       model: modelName, 
       generationConfig: { maxOutputTokens: 1000, temperature: 0.8 } 
@@ -70,15 +71,17 @@ export async function getTitanDeepAnalysis(prompt: string) {
     };
   } catch (error: any) {
     console.error("TITAN DEEP ERROR:", error.message);
-    return { text: "Analyse systeem offline. Check terminal.", usage: null, cost: 0 };
+    return { text: "Analyse systeem offline. Probeer het later opnieuw.", usage: null, cost: 0 };
   }
 }
 
+// 3. CHAT WITH TITAN (Flash-Lite voor maximale snelheid)
 export async function chatWithTitan(userMessage: string, historySummary: string) {
   try {
-    const modelName = "gemini-3-flash-lite";
+    // FIX: De exacte model-string voor de 404 error
+    const modelName = "gemini-3.1-flash-lite-preview"; 
     const model = genAI.getGenerativeModel({ model: modelName });
-    const prompt = `Jij bent TITAN AI. Context: ${historySummary}. Vraag: ${userMessage}.`;
+    const prompt = `Jij bent TITAN AI. Context: ${historySummary}. Vraag: ${userMessage}. Antwoord als een personal trainer: kort en motiverend.`;
     
     const result = await model.generateContent(prompt);
     const response = await result.response;
@@ -91,36 +94,16 @@ export async function chatWithTitan(userMessage: string, historySummary: string)
     };
   } catch (error: any) {
     console.error("TITAN CHAT ERROR:", error.message);
-    return { text: "Chat offline. Check terminal.", usage: null, cost: 0 };
+    // Fallback tekst voor de gebruiker
+    return { text: "Neural link instabiel. Probeer het over een moment opnieuw.", usage: null, cost: 0 };
   }
 }
 
-export async function deleteLog(id: string) {
-  await supabase.from('logs').delete().eq('id', id);
-  return { success: true };
-}
-
-export async function updateLog(id: string, updates: any) {
-  await supabase.from('logs').update(updates).eq('id', id);
-  return { success: true };
-}
-
-export async function verifyChatPassword(password: string) {
-  const { data, error } = await supabase.rpc('check_chat_access', { 
-    input_password: password 
-  });
-
-  if (error) {
-    console.error("Auth error:", error);
-    return false;
-  }
-  
-  return data as boolean;
-}
-
+// 4. VISION ANALYSIS (Nutrition Labels & Meals)
 export async function analyzeNutritionLabel(base64Image: string) {
   try {
-    const modelName = "gemini-2.5-flash-lite"; 
+    // We gebruiken de gewone Flash voor Vision (beter in OCR dan Lite)
+    const modelName = "gemini-3.1-flash-preview"; 
     const model = genAI.getGenerativeModel({ model: modelName });
     const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
 
@@ -137,8 +120,7 @@ export async function analyzeNutritionLabel(base64Image: string) {
         "carbs": number,
         "fat": number,
         "detected_ingredients": [
-          {"name": "ingrediënt naam", "amount": "geschat gewicht/hoeveelheid"},
-          {"name": "ingrediënt naam", "amount": "geschat gewicht/hoeveelheid"}
+          {"name": "ingrediënt naam", "amount": "hoeveelheid"}
         ],
         "estimatedWeight": number,
         "isEstimate": boolean
@@ -164,24 +146,16 @@ export async function analyzeNutritionLabel(base64Image: string) {
   }
 }
 
-
-
+// 5. VOICE COMMAND PARSER
 export async function processVoiceCommand(transcript: string) {
   try {
-    const genAI = new (require("@google/generative-ai").GoogleGenerativeAI)(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash-lite" });
+    const modelName = "gemini-3.1-flash-lite-preview";
+    const model = genAI.getGenerativeModel({ model: modelName });
 
     const prompt = `
-      Jij bent TITAN AI, een fitness data parser.
+      Jij bent TITAN AI Data Parser.
       Input: "${transcript}"
-      Extraheer de volgende informatie:
-      1. exercise: de naam van de oefening
-      2. weight: het gewicht in kg (als getal)
-      3. reps: het aantal herhalingen (als getal)
-      4. sets_count: hoe vaak deze set herhaald moet worden (bijv "3 sets" -> 3). Standaard is 1.
-
-      Antwoord uitsluitend in dit JSON formaat: 
-      { "exercise": "string", "weight": number, "reps": number, "sets_count": number }
+      Extraheer naar JSON: { "exercise": "string", "weight": number, "reps": number, "sets_count": number }
     `;
 
     const result = await model.generateContent(prompt);
@@ -193,14 +167,30 @@ export async function processVoiceCommand(transcript: string) {
   }
 }
 
+// --- DB UTILITIES ---
 
+export async function deleteLog(id: string) {
+  await supabase.from('logs').delete().eq('id', id);
+  return { success: true };
+}
 
+export async function updateLog(id: string, updates: any) {
+  await supabase.from('logs').update(updates).eq('id', id);
+  return { success: true };
+}
+
+export async function verifyChatPassword(password: string) {
+  const { data, error } = await supabase.rpc('check_chat_access', { 
+    input_password: password 
+  });
+  if (error) return false;
+  return data as boolean;
+}
 
 export async function getProductByBarcode(barcode: string) {
   try {
     const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`);
     const data = await res.json();
-
     if (data.status === 1) {
       const p = data.product;
       return {
