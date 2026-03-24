@@ -41,7 +41,7 @@ export default function TitanBottomNav({ currentView, setCurrentView, editingLog
                 ? (editingLog 
                     ? 'bg-amber-500 text-white scale-110 shadow-[0_0_25px_rgba(245,158,11,0.6)] animate-pulse' 
                     : 'bg-primary text-white scale-110 shadow-[0_0_25px_var(--primary)]') 
-                : 'bg-zinc-800 text-zinc-400 hover:text-zinc-200'
+                : 'bg-neutral-800 text-neutral-400 hover:text-neutral-200'
           }`}
         >
           {editingLog ? <PenLine size={24} strokeWidth={2.5} /> : <Home size={24} strokeWidth={2.5} />}
@@ -69,7 +69,7 @@ function NavButton({ active, onClick, icon, label }: { active: boolean, onClick:
     return (
         <button 
             onClick={onClick} 
-            className={`flex flex-col items-center gap-1 transition-all w-10 ${active ? 'text-primary' : 'text-zinc-600 hover:text-zinc-400'}`}
+            className={`flex flex-col items-center gap-1 transition-all w-10 ${active ? 'text-primary' : 'text-neutral-600 hover:text-neutral-400'}`}
         >
             <div className={`transition-transform duration-300 ${active ? 'scale-110 drop-shadow-[0_0_8px_rgba(var(--primary),0.5)]' : ''}`}>
                 {icon}

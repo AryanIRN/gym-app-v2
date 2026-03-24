@@ -1,6 +1,6 @@
 'use server'
 
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { UsageMetadata, GoogleGenerativeAI } from "@google/generative-ai";
 import { supabase } from "@/lib/supabase";
 
 const apiKey = process.env.GEMINI_API_KEY;
@@ -11,7 +11,7 @@ const genAI = new GoogleGenerativeAI(apiKey || "");
  * Berekent de kosten op basis van de 2026 tarieven:
  * $Cost = (InputTokens \cdot InputRate) + (OutputTokens \cdot OutputRate)$
  */
-function calculateCost(model: string, usage: any) {
+function calculateCost(model: string, usage: UsageMetadata | null | undefined) {
   if (!usage) return 0;
   const input = usage.promptTokenCount || 0;
   const output = usage.candidatesTokenCount || 0;
@@ -46,9 +46,12 @@ export async function getGymAdvice(prompt: string) {
       usage: usage,
       cost: calculateCost(modelName, usage)
     };
-  } catch (error: any) {
-    console.error("TITAN ADVICE ERROR:", error.message);
-    return { text: `Systeemfout: ${error.message}`, usage: null, cost: 0 };
+  } catch (error: unknown) {
+    if (error instanceof Error) {
+        console.error("TITAN ADVICE ERROR:", error.message);
+        return { text: `Systeemfout: ${error.message}`, usage: null, cost: 0 };
+    }
+    return { text: "Verkeerde fout. Probeer het opnieuw.", usage: null, cost: 0 };
   }
 }
 
@@ -69,8 +72,8 @@ export async function getTitanDeepAnalysis(prompt: string) {
       usage: usage,
       cost: calculateCost(modelName, usage)
     };
-  } catch (error: any) {
-    console.error("TITAN DEEP ERROR:", error.message);
+  } catch (error: unknown) {
+    if (error instanceof Error) console.error("TITAN DEEP ERROR:", error.message);
     return { text: "Analyse systeem offline. Probeer het later opnieuw.", usage: null, cost: 0 };
   }
 }
@@ -92,8 +95,8 @@ export async function chatWithTitan(userMessage: string, historySummary: string)
       usage: usage,
       cost: calculateCost(modelName, usage)
     };
-  } catch (error: any) {
-    console.error("TITAN CHAT ERROR:", error.message);
+  } catch (error: unknown) {
+    if (error instanceof Error) console.error("TITAN CHAT ERROR:", error.message);
     // Fallback tekst voor de gebruiker
     return { text: "Neural link instabiel. Probeer het over een moment opnieuw.", usage: null, cost: 0 };
   }
@@ -232,7 +235,7 @@ export async function searchGlobalFood(query: string) {
         satFat: p.nutriments['saturated-fat_100g'] || 0,
         salt: p.nutriments.salt_100g || 0
       }));
-  } catch (err) {
+  } catch (err: unknown) {
     return [];
   }
 }

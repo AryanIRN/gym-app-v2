@@ -1,20 +1,25 @@
 'use client'
 
-// Components
-import WorkoutForm from '@/app/components/workout/WorkoutForm'
-import LogList from '@/app/components/dashboard/LogList'
-import PRDashboard from '@/app/components/codex/PRDashboard'
-import TemplateManager from '@/app/components/workout/TemplateManager'
-import Settings from '@/app/components/settings/Settings'
-import UnifiedCalendar from '@/app/components/dashboard/UnifiedCalendar'
-import VisitHistory from '@/app/components/dashboard/VisitHistory'
-import TitanChat from '@/app/components/chat/TitanChat'
-import ExerciseCodex from '@/app/components/codex/ExerciseCodex'
-import MassVisualizer from '@/app/components/workout/MassVisualizer'
-import GlobalLeaderboard from '@/app/components/dashboard/GlobalLeaderboard'
-import FuelTracker from '@/app/components/fuel/FuelTracker'
-import { FuelProfile } from '@/app/components/fuel/profile/FuelProfile'
-import RoadTo180 from '@/app/components/workout/RoadTo180'
+import React, { useState } from 'react'
+import dynamic from 'next/dynamic'
+
+// Core Dashboard Components (Keep static for fast initial load)
+import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
+import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
+import LogList from '@/app/components/features/workout/LogList'
+
+// Dynamic Imports (Loaded only when the view is active to improve Time To Interactive)
+const PRDashboard = dynamic(() => import('@/app/components/features/codex/PRDashboard'))
+const TemplateManager = dynamic(() => import('@/app/components/features/workout/TemplateManager'))
+const Settings = dynamic(() => import('@/app/components/features/settings/Settings'))
+const VisitHistory = dynamic(() => import('@/app/components/features/profile/VisitHistory'))
+const TitanChat = dynamic(() => import('@/app/components/features/chat/TitanChat'))
+const ExerciseCodex = dynamic(() => import('@/app/components/features/codex/ExerciseCodex'))
+const MassVisualizer = dynamic(() => import('@/app/components/features/workout/MassVisualizer'))
+const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
+const FuelTracker = dynamic(() => import('@/app/components/features/fuel/FuelTracker'))
+const FuelProfile = dynamic(() => import('@/app/components/features/fuel/profile/FuelProfile').then(mod => mod.FuelProfile))
+const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
 import { Lock } from 'lucide-react' // <--- NIEUWE IMPORT
 
 interface ViewSwitcherProps {
@@ -24,6 +29,16 @@ interface ViewSwitcherProps {
 
 export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
   const { currentView } = data
+  const [fuelUnlocked, setFuelUnlocked] = useState(false)
+
+  const handleFuelUnlock = () => {
+    const pwd = window.prompt("Enter Developer Bypass Code:")
+    if (pwd === "titan") {
+      setFuelUnlocked(true)
+    } else if (pwd !== null) {
+      alert("Access Denied")
+    }
+  }
 
   switch (currentView) {
     case 'dashboard':
@@ -66,7 +81,11 @@ export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
           </div>
       )
 
-case 'fuel':
+    case 'fuel':
+        if (fuelUnlocked) {
+          return <div className="animate-in fade-in slide-in-from-right-4 duration-500"><FuelTracker currentUser={currentUser} initialDate={data.selectedDate || new Date().toISOString().split('T')[0]} /></div>
+        }
+
         return (
           <div className="animate-in fade-in zoom-in-95 duration-500 px-2">
             {/* DE TACTICAL LOCK SCREEN */}
@@ -79,9 +98,9 @@ case 'fuel':
 
               <div className="relative z-10 flex flex-col items-center text-center p-10 space-y-6">
                 {/* Het Slot Icoon met Glow */}
-                <div className="relative">
+                <div className="relative cursor-pointer" onClick={handleFuelUnlock} title="Developer Login">
                   <div className="absolute inset-0 bg-amber-500 blur-2xl opacity-20 animate-pulse" />
-                  <div className="relative w-16 h-16 bg-zinc-900 border border-amber-500/30 rounded-2xl flex items-center justify-center shadow-inner">
+                  <div className="relative w-16 h-16 bg-neutral-900 border border-amber-500/30 rounded-2xl flex items-center justify-center shadow-inner hover:bg-neutral-800 transition-colors">
                     <Lock className="text-amber-500" size={28} />
                   </div>
                 </div>
@@ -95,26 +114,26 @@ case 'fuel':
                   </div>
                 </div>
 
-                <p className="text-[10px] text-zinc-500 font-medium leading-relaxed max-w-[220px] uppercase tracking-tighter italic">
+                <p className="text-[10px] text-neutral-500 font-medium leading-relaxed max-w-[220px] uppercase tracking-tighter italic">
                   "System is currently undergoing a core architectural upgrade to enhance tactical nutrient tracking."
                 </p>
 
                 {/* Nep Progress Bar voor de sfeer */}
                 <div className="w-full max-w-[180px] space-y-2 pt-4">
                   <div className="flex justify-between items-end">
-                    <span className="text-[7px] font-black text-zinc-600 uppercase tracking-widest">Construction</span>
+                    <span className="text-[7px] font-black text-neutral-600 uppercase tracking-widest">Construction</span>
                     <span className="text-[7px] font-mono text-amber-500/50">74%</span>
                   </div>
-                  <div className="h-1 w-full bg-zinc-900 rounded-full overflow-hidden border border-white/5 p-[1px]">
+                  <div className="h-1 w-full bg-neutral-900 rounded-full overflow-hidden border border-white/5 p-[1px]">
                     <div className="h-full bg-amber-600/40 rounded-full w-[74%] animate-pulse" />
                   </div>
                 </div>
               </div>
 
               {/* Bottom Badge */}
-              <div className="absolute bottom-8 flex items-center gap-2 px-4 py-1.5 bg-zinc-900/50 border border-white/5 rounded-full">
+              <div className="absolute bottom-8 flex items-center gap-2 px-4 py-1.5 bg-neutral-900/50 border border-white/5 rounded-full">
                  <div className="w-1 h-1 bg-amber-500 rounded-full animate-ping" />
-                 <span className="text-[7px] font-black text-zinc-500 uppercase tracking-[0.2em]">ETA: Quarter 2, 2026</span>
+                 <span className="text-[7px] font-black text-neutral-500 uppercase tracking-[0.2em]">ETA: Quarter 2, 2026</span>
               </div>
             </div>
           </div>

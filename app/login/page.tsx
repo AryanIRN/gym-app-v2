@@ -41,7 +41,7 @@ export default function AuthPage() {
       <div className={`${THEME.card} ${THEME.surface} w-full max-w-sm space-y-6 border border-white/5 p-8`}>
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-black tracking-[0.3em] text-white">TITAN <span className="text-blue-500">CORE</span></h1>
-          <p className="text-[10px] text-zinc-500 uppercase font-bold tracking-widest">
+          <p className="text-[10px] text-neutral-500 uppercase font-bold tracking-widest">
             {mode === 'login' ? 'Welcome back, Athlete' : 'Create your Titan account'}
           </p>
         </div>
@@ -74,7 +74,7 @@ export default function AuthPage() {
 
         <button 
           onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-          className="w-full text-[10px] text-zinc-500 hover:text-white uppercase font-black tracking-widest transition-colors"
+          className="w-full text-[10px] text-neutral-500 hover:text-white uppercase font-black tracking-widest transition-colors"
         >
           {mode === 'login' ? 'Need an account? Sign Up' : 'Already a Titan? Log In'}
         </button>

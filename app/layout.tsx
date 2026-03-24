@@ -51,7 +51,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning={true}
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-zinc-950 text-white selection:bg-blue-500/30`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-neutral-950 text-white selection:bg-blue-500/30`}
       >
         <div className="min-h-screen relative overflow-x-hidden">
           {children}
