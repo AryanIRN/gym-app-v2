@@ -9,12 +9,26 @@ export function useHealthData() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    // Attempt to silently fetch data if already authorized
-    if (Capacitor.isNativePlatform()) {
-      fetchData(false);
-    } else {
-      setIsLoading(false);
-    }
+    const initHealth = async () => {
+      if (!Capacitor.isNativePlatform()) {
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const status = await Health.checkAuthorization({ read: ['steps', 'sleep'] });
+        if (status.readAuthorized.includes('steps') || status.readAuthorized.includes('sleep')) {
+          await fetchData(false);
+        } else {
+          setIsLoading(false);
+        }
+      } catch (error) {
+        console.error("Failed to check authorization:", error);
+        setIsLoading(false);
+      }
+    };
+
+    initHealth();
   }, []);
 
   const requestPermissions = async () => {
@@ -25,8 +39,7 @@ export function useHealthData() {
 
     try {
       await Health.requestAuthorization({
-        read: ['steps', 'sleep'],
-        write: [] // We schrijven nu niks, lezen alleen
+        read: ['steps', 'sleep']
       });
       setIsAuthorized(true);
       await fetchData(true);
