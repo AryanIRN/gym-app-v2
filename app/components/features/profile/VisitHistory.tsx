@@ -65,7 +65,7 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
       {/* HEADER (THEME AWARE) */}
       <div className="text-center space-y-1">
         <h2 className={THEME.heading + " text-2xl tracking-widest uppercase"}>
-            Visit <span className="text-primary italic">Archive</span>
+            Bezoeken <span className="text-primary italic">Archief</span>
         </h2>
         <p className="text-[9px] font-black text-neutral-500 uppercase tracking-[0.3em]">
           Consistentie is koning • <span className="text-white">{currentUser}</span>
@@ -124,12 +124,12 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
 
       <div className="grid grid-cols-2 gap-3">
         <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Total Discipline</p>
+          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Totale Discipline</p>
           <p className="text-2xl font-black italic text-neutral-100">{visits.length}</p>
         </div>
         
         <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Current Month</p>
+          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Huidige Maand</p>
           {/* STATS ZIJN NU THEME KLEUR */}
           <p className="text-2xl font-black italic text-primary">
             {visits.filter(v => v.startsWith(viewDate.toISOString().slice(0, 7))).length}

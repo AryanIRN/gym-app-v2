@@ -9,15 +9,15 @@ import {
   Dumbbell
 } from 'lucide-react'
 
-export type BadgeVariant = 
-  | 'failed' 
-  | 'easy' 
-  | 'solid' 
-  | 'warmup' 
-  | 'pr' 
-  | 'pr-failed' 
-  | 'backoff' 
-  | 'dropset' 
+export type BadgeVariant =
+  | 'failed'
+  | 'easy'
+  | 'solid'
+  | 'warmup'
+  | 'pr'
+  | 'pr-failed'
+  | 'backoff'
+  | 'dropset'
   | 'working'
 
 interface BadgeProps {
@@ -34,7 +34,7 @@ export function Badge({ variant, className = '', children, size = 'md', isStatus
     md: 'text-[8px] px-2 py-0.5',
     lg: 'text-[9px] px-2 py-0.5',
   }
-  
+
   let baseClasses = `flex items-center gap-1 ${sizeClasses[size]} rounded uppercase tracking-wider w-fit`
   let variantClasses = ""
   let defaultIcon = null
@@ -50,29 +50,29 @@ export function Badge({ variant, className = '', children, size = 'md', isStatus
     case 'easy':
       variantClasses = "bg-green-500/10 text-green-400 font-black" + (!isStatusOnly ? " border border-green-500/20" : "")
       defaultIcon = !isStatusOnly ? <CheckCircle2 size={10} /> : null
-      defaultText = "Easy"
+      defaultText = "Makkelijk"
       break
     case 'solid':
       variantClasses = "bg-blue-500/10 text-blue-400 font-black" + (!isStatusOnly ? " border border-blue-500/20" : "")
       defaultIcon = !isStatusOnly ? <Zap size={10} /> : null
-      defaultText = "Solid"
+      defaultText = "Goed"
       break
 
     // --- SET TYPES ---
     case 'warmup':
       variantClasses = "bg-amber-500/5 text-amber-500/60 border border-amber-500/10 font-bold"
       defaultIcon = <Flame size={8} />
-      defaultText = "Warm-up"
+      defaultText = "Opwarmset"
       break
     case 'pr':
       variantClasses = "bg-orange-500/20 text-orange-500 border border-orange-500/50 shadow-[0_0_10px_rgba(249,115,22,0.3)] animate-pulse font-black"
       defaultIcon = <Trophy size={8} />
-      defaultText = "PR Attempt"
+      defaultText = "PR Poging"
       break
     case 'pr-failed':
       variantClasses = "bg-neutral-800/50 text-neutral-500 border border-neutral-700 font-black"
       defaultIcon = <Trophy size={8} />
-      defaultText = "FAIL"
+      defaultText = "MISLUKT"
       break
     case 'backoff':
       variantClasses = "bg-blue-500/5 text-blue-400/60 border border-blue-500/10 font-bold"
@@ -87,7 +87,7 @@ export function Badge({ variant, className = '', children, size = 'md', isStatus
     case 'working':
       variantClasses = "bg-primary/5 text-primary/60 border border-primary/10 font-bold"
       defaultIcon = <Dumbbell size={10} />
-      defaultText = "Working Set"
+      defaultText = "Werkset"
       break
   }
 

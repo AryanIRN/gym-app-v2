@@ -24,7 +24,7 @@ export const viewport: Viewport = {
 // --- METADATA (Voor PWA & Homescreen) ---
 export const metadata: Metadata = {
   title: "TITAN CORE",
-  description: "Elite Strength Tracking & Recovery Protocol",
+  description: "Workout & Herstel Tracker",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

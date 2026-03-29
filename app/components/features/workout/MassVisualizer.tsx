@@ -32,11 +32,11 @@ const TITAN_OBJECTS = [
 
 // HIER ZIT DE MAGIE: ALLES IS NU 'PRIMARY', MAAR MET VERSCHILLENDE STERKTES
 const TITAN_RANKS = [
-  { threshold: 0,      title: "FEATHERWEIGHT 🪶",      style: "text-neutral-600" }, // Rank 0 is grijs (nog niet begonnen)
-  { threshold: 5000,   title: "MOVING COMPANY 📦",     style: "text-primary/40 font-bold" }, // 40% zichtbaar
-  { threshold: 20000,  title: "HEAVY MACHINERY 🏗️",    style: "text-primary/70 font-bold" }, // 70% zichtbaar
-  { threshold: 50000,  title: "FORCE OF NATURE 🌪️",    style: "text-primary font-black" },   // 100% zichtbaar
-  { threshold: 100000, title: "PLANET MOVER 🌍",       style: "text-primary font-black animate-pulse drop-shadow-[0_0_10px_rgba(var(--primary),0.8)]" } // Glowing
+  { threshold: 0, title: "LICHTGEWICHT 🪶", style: "text-neutral-600" }, // Rank 0 is grijs (nog niet begonnen)
+  { threshold: 5000, title: "VERHUISBEDRIJF 📦", style: "text-primary/40 font-bold" }, // 40% zichtbaar
+  { threshold: 20000, title: "ZWARE MACHINES 🏗️", style: "text-primary/70 font-bold" }, // 70% zichtbaar
+  { threshold: 50000, title: "NATUURKRACHT 🌪️", style: "text-primary font-black" },   // 100% zichtbaar
+  { threshold: 100000, title: "PLANETEN MOVER 🌍", style: "text-primary font-black animate-pulse drop-shadow-[0_0_10px_rgba(var(--primary),0.8)]" } // Glowing
 ]
 
 export default function MassVisualizer({ currentUser }: { currentUser: string }) {
@@ -66,22 +66,22 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
           }
         })
         setTotalVolume(vol)
-        
+
         // Animate numbers up
         let start = 0;
         const duration = 1000;
         const startTime = performance.now();
 
         const animate = (currentTime: number) => {
-            const elapsed = currentTime - startTime;
-            const progress = Math.min(elapsed / duration, 1);
-            const ease = 1 - Math.pow(1 - progress, 4);
-            
-            setDisplayVolume(Math.round(start + (vol - start) * ease));
+          const elapsed = currentTime - startTime;
+          const progress = Math.min(elapsed / duration, 1);
+          const ease = 1 - Math.pow(1 - progress, 4);
 
-            if (progress < 1) {
-                requestAnimationFrame(animate);
-            }
+          setDisplayVolume(Math.round(start + (vol - start) * ease));
+
+          if (progress < 1) {
+            requestAnimationFrame(animate);
+          }
         };
         requestAnimationFrame(animate);
       }
@@ -92,7 +92,7 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
   const getComparison = () => {
     if (totalVolume === 0) return { count: 0, name: 'Lucht ☁️', weight: 1 }
-    const match = TITAN_OBJECTS.find(obj => (totalVolume / obj.weight) >= 1) 
+    const match = TITAN_OBJECTS.find(obj => (totalVolume / obj.weight) >= 1)
     const bestObj = match || TITAN_OBJECTS[TITAN_OBJECTS.length - 1]
     const rawCount = totalVolume / bestObj.weight
     const count = rawCount > 10 ? Math.round(rawCount) : parseFloat(rawCount.toFixed(1))
@@ -111,14 +111,14 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
   return (
     <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden group border-white/5 transition-colors duration-500`}>
-      
+
       {/* BACKGROUND GLOW (Theme based - Subtiel) */}
       <div className="absolute inset-0 opacity-10 pointer-events-none bg-gradient-to-br from-primary/30 via-transparent to-transparent" />
 
       <div className="flex items-center gap-4 relative z-10">
         {/* ICON BOX */}
         <div className="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-3xl shadow-inner group-hover:scale-110 transition-transform duration-300">
-           {name.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '🏗️'}
+          {name.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '🏗️'}
         </div>
 
         <div className="flex-1 min-w-0">
@@ -127,27 +127,27 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
             <span className={`text-[9px] uppercase tracking-[0.2em] ${rank.style}`}>
               {rank.title}
             </span>
-            <span className="text-[9px] font-mono text-neutral-600">WEEKLY LOAD</span>
+            <span className="text-[9px] font-mono text-neutral-600">WEEKELIJKS VOLUME</span>
           </div>
 
           {/* MAIN TEXT */}
           <p className="text-xs text-neutral-300 leading-relaxed truncate-lines-2">
-            <span className="text-primary font-bold capitalize">{currentUser}</span>, je hebt deze week 
+            <span className="text-primary font-bold capitalize">{currentUser}</span>, je hebt deze week
             <span className={`font-black ml-1 text-white`}>{displayVolume.toLocaleString()} KG</span> verplaatst.
           </p>
-          
+
           <p className="text-[11px] text-neutral-500 mt-1 italic">
             Dat is gelijk aan <span className="text-white font-bold">{count}x {name.replace(/[\p{Emoji}\u200d]+/gu, '').trim()}</span>.
           </p>
         </div>
       </div>
-      
+
       {/* PROGRESS BAR (Altijd de sterke Primary kleur) */}
       <div className="mt-4 h-1.5 w-full bg-neutral-800/50 rounded-full overflow-hidden border border-white/5">
-         <div 
-            className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)] transition-all duration-1000 ease-out" 
-            style={{ width: `${Math.min((totalVolume / 100000) * 100, 100)}%` }} 
-         />
+        <div
+          className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)] transition-all duration-1000 ease-out"
+          style={{ width: `${Math.min((totalVolume / 100000) * 100, 100)}%` }}
+        />
       </div>
     </div>
   )

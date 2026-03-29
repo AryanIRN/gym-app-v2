@@ -31,16 +31,16 @@ function calculateCost(model: string, usage: UsageMetadata | null | undefined) {
 export async function getGymAdvice(prompt: string) {
   try {
     if (!apiKey) throw new Error("GEMINI_API_KEY ontbreekt");
-    const modelName = "gemini-3.1-flash-preview"; 
-    const model = genAI.getGenerativeModel({ 
-      model: modelName, 
-      generationConfig: { maxOutputTokens: 500, temperature: 0.7 } 
+    const modelName = "gemini-3.1-flash-preview";
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      generationConfig: { maxOutputTokens: 500, temperature: 0.7 }
     });
 
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const usage = response.usageMetadata;
-    
+
     return {
       text: response.text(),
       usage: usage,
@@ -48,8 +48,8 @@ export async function getGymAdvice(prompt: string) {
     };
   } catch (error: unknown) {
     if (error instanceof Error) {
-        console.error("TITAN ADVICE ERROR:", error.message);
-        return { text: `Systeemfout: ${error.message}`, usage: null, cost: 0 };
+      console.error("ADVIES ERROR:", error.message);
+      return { text: `Systeemfout: ${error.message}`, usage: null, cost: 0 };
     }
     return { text: "Verkeerde fout. Probeer het opnieuw.", usage: null, cost: 0 };
   }
@@ -58,10 +58,10 @@ export async function getGymAdvice(prompt: string) {
 // 2. DEEP ANALYSIS (Flash is slim genoeg, geen Pro nodig)
 export async function getTitanDeepAnalysis(prompt: string) {
   try {
-    const modelName = "gemini-3.1-flash-preview"; 
-    const model = genAI.getGenerativeModel({ 
-      model: modelName, 
-      generationConfig: { maxOutputTokens: 1000, temperature: 0.8 } 
+    const modelName = "gemini-3.1-flash-preview";
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      generationConfig: { maxOutputTokens: 1000, temperature: 0.8 }
     });
     const result = await model.generateContent(prompt);
     const response = await result.response;
@@ -73,20 +73,32 @@ export async function getTitanDeepAnalysis(prompt: string) {
       cost: calculateCost(modelName, usage)
     };
   } catch (error: unknown) {
-    if (error instanceof Error) console.error("TITAN DEEP ERROR:", error.message);
+    if (error instanceof Error) console.error("ANALYSE ERROR:", error.message);
     return { text: "Analyse systeem offline. Probeer het later opnieuw.", usage: null, cost: 0 };
   }
 }
 
 // 3. CHAT WITH TITAN (Flash-Lite voor maximale snelheid)
-export async function chatWithTitan(userMessage: string, historySummary: string) {
+export async function chatWithTitan(userMessage: string, userContext: string) {
   try {
-    // FIX: De exacte model-string voor de 404 error
-    const modelName = "gemini-3.1-flash-lite-preview"; 
-    const model = genAI.getGenerativeModel({ model: modelName });
-    const prompt = `Jij bent TITAN AI. Context: ${historySummary}. Vraag: ${userMessage}. Antwoord als een personal trainer: kort en motiverend.`;
-    
-    const result = await model.generateContent(prompt);
+    const modelName = "gemini-3.1-flash-lite-preview";
+    const model = genAI.getGenerativeModel({
+      model: modelName,
+      systemInstruction: `Je bent Titan, een ervaren personal trainer AI in een fitness-app. Je praat in het Nederlands, kort en krachtig. Je kent de gebruiker goed.
+
+Hier is alles wat je weet over deze atleet:
+${userContext}
+
+Regels:
+- Antwoord altijd in het Nederlands.
+- Wees kort, motiverend en to-the-point (max 3-4 zinnen tenzij ze om detail vragen).
+- Verwijs naar hun echte data: gewicht, PR's, schema, recente workouts.
+- Als ze vragen over voeding, training of herstel stellen, geef praktisch advies.
+- Gebruik hun naam als je ze aanspreekt.
+- Gebruik markdown formatting: **bold** voor belangrijke dingen, ### voor koppen, * voor lijstjes.`
+    });
+
+    const result = await model.generateContent(userMessage);
     const response = await result.response;
     const usage = response.usageMetadata;
 
@@ -96,8 +108,7 @@ export async function chatWithTitan(userMessage: string, historySummary: string)
       cost: calculateCost(modelName, usage)
     };
   } catch (error: unknown) {
-    if (error instanceof Error) console.error("TITAN CHAT ERROR:", error.message);
-    // Fallback tekst voor de gebruiker
+    if (error instanceof Error) console.error("CHAT ERROR:", error.message);
     return { text: "Neural link instabiel. Probeer het over een moment opnieuw.", usage: null, cost: 0 };
   }
 }
@@ -106,12 +117,12 @@ export async function chatWithTitan(userMessage: string, historySummary: string)
 export async function analyzeNutritionLabel(base64Image: string) {
   try {
     // We gebruiken de gewone Flash voor Vision (beter in OCR dan Lite)
-    const modelName = "gemini-3.1-flash-preview"; 
+    const modelName = "gemini-3.1-flash-preview";
     const model = genAI.getGenerativeModel({ model: modelName });
     const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
 
     const prompt = `
-      Jij bent TITAN AI Vision. Analyseer deze afbeelding.
+      Jij bent een AI Vision model. Analyseer deze afbeelding.
       SCENARIO A: Het is een voedingslabel. Extraheer de exacte macros per 100g.
       SCENARIO B: Het is een foto van een maaltijd. Schat de ingrediënten en de portiegrootte.
 
@@ -156,7 +167,7 @@ export async function processVoiceCommand(transcript: string) {
     const model = genAI.getGenerativeModel({ model: modelName });
 
     const prompt = `
-      Jij bent TITAN AI Data Parser.
+      Jij bent een AI Data Parser.
       Input: "${transcript}"
       Extraheer naar JSON: { "exercise": "string", "weight": number, "reps": number, "sets_count": number }
     `;
@@ -183,8 +194,8 @@ export async function updateLog(id: string, updates: any) {
 }
 
 export async function verifyChatPassword(password: string) {
-  const { data, error } = await supabase.rpc('check_chat_access', { 
-    input_password: password 
+  const { data, error } = await supabase.rpc('check_chat_access', {
+    input_password: password
   });
   if (error) return false;
   return data as boolean;

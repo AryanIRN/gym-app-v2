@@ -153,13 +153,13 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                 <div className="mb-8">
                     <div className="flex items-center justify-between mb-2 px-1">
                         <div>
-                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Strength Potential</h3>
-                            <p className="text-[7px] text-neutral-600 font-bold uppercase tracking-tighter">Estimated 1RM Trend</p>
+                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Kracht Potentieel</h3>
+                            <p className="text-[7px] text-neutral-600 font-bold uppercase tracking-tighter">Geschatte 1RM Trend</p>
                         </div>
                         {selectedExercise.history.length > 1 && (
                             <div className="text-right">
                                 <span className="text-[9px] font-black text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full border border-green-500/20">
-                                    +{(selectedExercise.history[selectedExercise.history.length - 1].value - selectedExercise.history[0].value).toFixed(0)}KG GAIN
+                                    +{(selectedExercise.history[selectedExercise.history.length - 1].value - selectedExercise.history[0].value).toFixed(0)}KG WINST
                                 </span>
                             </div>
                         )}
@@ -170,15 +170,15 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
 
                 <div className="grid grid-cols-3 gap-2 mb-6 border-t border-white/5 pt-6">
                     <div className="bg-black/40 rounded-xl p-3 border border-white/5 text-center">
-                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Heavy Record</p>
+                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Zwaarste Record</p>
                         <p className="text-lg font-black text-white">{selectedExercise.allTimeMax}<span className="text-[8px] ml-0.5 text-neutral-600">KG</span></p>
                     </div>
                     <div className="bg-black/40 rounded-xl p-3 border border-white/5 text-center">
-                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Total Tonnage</p>
+                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Totale Tonnage</p>
                         <p className="text-lg font-black text-primary">{(selectedExercise.totalVolume / 1000).toFixed(1)}<span className="text-[8px] ml-0.5">K</span></p>
                     </div>
                     <div className="bg-black/40 rounded-xl p-3 border border-white/5 text-center">
-                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Experience</p>
+                        <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mb-1">Ervaring</p>
                         <p className="text-lg font-black text-white">{selectedExercise.timesPerformed}<span className="text-[8px] ml-0.5 text-neutral-600">SESS</span></p>
                     </div>
                 </div>
@@ -187,7 +187,7 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                     {selectedExercise.uitleg && (
                         <div className="bg-neutral-950/50 rounded-xl p-4 border border-white/5">
                             <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest mb-2 flex items-center gap-2">
-                                <span className="w-1 h-3 bg-neutral-700 rounded-full"/> Execution
+                                <span className="w-1 h-3 bg-neutral-700 rounded-full"/> Uitvoering
                             </h3>
                             <p className="text-xs text-neutral-300 leading-relaxed whitespace-pre-line">{selectedExercise.uitleg}</p>
                         </div>
@@ -195,7 +195,7 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                     {selectedExercise.tips && (
                         <div className="bg-amber-500/5 rounded-xl p-4 border border-amber-500/10">
                             <h3 className="text-[10px] font-black text-amber-500 uppercase tracking-widest mb-2 flex items-center gap-2">
-                                <span className="w-1 h-3 bg-amber-500 rounded-full"/> Optimization
+                                <span className="w-1 h-3 bg-amber-500 rounded-full"/> Optimalisatie
                             </h3>
                             <p className="text-xs text-neutral-300 leading-relaxed italic">"{selectedExercise.tips}"</p>
                         </div>
@@ -209,13 +209,13 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
 
   // ... rest van de lijstweergave blijft gelijk aan je huidige code ...
   // (Loading state en Exercise Grid weergave)
-  if (loading) return <div className="py-20 text-center text-neutral-500 uppercase text-[10px] font-black tracking-[0.3em] animate-pulse">Accessing Titan Database...</div>
+  if (loading) return <div className="py-20 text-center text-neutral-500 uppercase text-[10px] font-black tracking-[0.3em] animate-pulse">Verbinden met Titan Database...</div>
 
   return (
     <div className="space-y-6">
       <div className="text-center space-y-2">
         <h2 className={THEME.heading + " text-2xl italic"}>Titan <span className="text-primary">Codex</span></h2>
-        <p className={THEME.textMuted}>Knowledge Base & Statistics ({exercises.length})</p>
+        <p className={THEME.textMuted}>Kennisbank & Statistieken ({exercises.length})</p>
       </div>
 
       <input 
@@ -247,7 +247,7 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
               <div className="text-right shrink-0">
                  {ex.allTimeMax > 0 ? (
                      <div className="flex flex-col items-end">
-                         <span className="text-[8px] text-neutral-500 uppercase font-bold">Max Weight</span>
+                         <span className="text-[8px] text-neutral-500 uppercase font-bold">Max Gewicht</span>
                          <span className="text-xs font-mono font-bold text-white">{ex.allTimeMax}kg</span>
                      </div>
                  ) : (

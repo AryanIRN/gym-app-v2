@@ -5,10 +5,10 @@ import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Badge } from '@/app/components/ui/Badge'
-import { 
-  Swords, 
-  Pencil, 
-  Trash2, 
+import {
+  Swords,
+  Pencil,
+  Trash2,
   ChevronDown
 } from 'lucide-react'
 
@@ -36,11 +36,11 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
 
   const parseNote = (note: string | undefined | null) => {
     if (!note) return { badge: null, cleanText: '', isWarRoom: false, isFailed: false }
-    
+
     // Herkenning van de speciale Titan sessies
     const isWarRoom = note.includes('[WAR_ROOM]') || note.includes('[TITAN_PROTOCOL]') || note.includes('[SUCCESS]') || note.includes('[FAILED]');
     const isFailed = note.includes('[FAILED]') || note.includes('[FAIL]') || note.toLowerCase().includes('mislukt');
-    
+
     let text = note
       .replace('[WAR_ROOM]', '')
       .replace('[TITAN_PROTOCOL]', '')
@@ -57,10 +57,10 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
       intensity = 'failed';
     } else if (note.includes('[FAIL]')) {
       intensity = 'fail';
-    } else if (note.includes('[EASY]')) { 
-      intensity = 'easy'; 
-    } else if (note.includes('[SOLID]') || note.includes('[SUCCESS]')) { 
-      intensity = 'solid'; 
+    } else if (note.includes('[EASY]')) {
+      intensity = 'easy';
+    } else if (note.includes('[SOLID]') || note.includes('[SUCCESS]')) {
+      intensity = 'solid';
     }
 
     return { isWarRoom, cleanText: text, intensity, isFailed }
@@ -76,17 +76,17 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     return { vol, max };
   }
 
-  useEffect(() => { 
-    fetchSessionLogs(selectedDate); 
-    if (autoEditLogs && onAutoEditStarted) onAutoEditStarted(); 
+  useEffect(() => {
+    fetchSessionLogs(selectedDate);
+    if (autoEditLogs && onAutoEditStarted) onAutoEditStarted();
   }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
 
-  const handleDelete = async (id: string | number | undefined, e: React.MouseEvent) => { 
+  const handleDelete = async (id: string | number | undefined, e: React.MouseEvent) => {
     e.stopPropagation();
     if (!id) return;
-    if (confirm("Deze oefening verwijderen?")) { 
-      await removeLog(String(id), selectedDate); 
-    } 
+    if (confirm("Deze oefening verwijderen?")) {
+      await removeLog(String(id), selectedDate);
+    }
   }
 
   const processedLogs = useMemo(() => {
@@ -113,7 +113,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
         const isOpen = expandedId === log.id;
 
         return (
-          <div 
+          <div
             key={virtualItem.key}
             data-index={virtualItem.index}
             ref={virtualizer.measureElement}
@@ -123,31 +123,30 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
               paddingBottom: '0.75rem' // Replaces standard tailwind gap margin for absolute items
             }}
           >
-            <div className={`relative overflow-hidden transition-all duration-300 ${THEME.card} ${isOpen ? 'ring-1 ring-primary/30 z-20 shadow-xl' : 'z-10'} ${
-              isWarRoom 
-                ? (isFailed ? 'bg-neutral-900 border-red-500/30' : 'bg-gradient-to-br from-neutral-900 to-orange-950/20 border-orange-500/40 shadow-[0_0_25px_rgba(249,115,22,0.1)]') 
+            <div className={`relative overflow-hidden transition-all duration-300 ${THEME.card} ${isOpen ? 'ring-1 ring-primary/30 z-20 shadow-xl' : 'z-10'} ${isWarRoom
+                ? (isFailed ? 'bg-neutral-900 border-red-500/30' : 'bg-gradient-to-br from-neutral-900 to-orange-950/20 border-orange-500/40 shadow-[0_0_25px_rgba(249,115,22,0.1)]')
                 : THEME.surface
-            }`}>
-              
+              }`}>
+
               <div onClick={() => toggleExpand(log.id)} className="p-4 cursor-pointer relative z-10 select-none">
                 {isWarRoom && (
                   <div className={`absolute top-0 right-0 ${isFailed ? 'bg-neutral-800 text-neutral-500' : 'bg-orange-600 text-white'} text-[7px] font-black px-3 py-1 uppercase tracking-[0.2em] rounded-bl-xl shadow-lg flex items-center gap-1`}>
-                    {isFailed ? 'MISSION FAILED' : 'TITAN PROTOCOL'} <Swords size={8} />
+                    {isFailed ? 'MISLUKT' : 'ZWARE SESSIE'} <Swords size={8} />
                   </div>
                 )}
 
                 <div className="mb-1">
                   <span className={isWarRoom ? 'text-orange-500/70 text-[9px] font-bold uppercase tracking-[0.15em]' : THEME.textMuted + " text-[9px] uppercase tracking-wider"}>
-                    {isWarRoom ? 'Overseer Analysis' : log.categorie}
+                    {isWarRoom ? 'Uitgelichte Sessie' : log.categorie}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex-1 min-w-0 pr-4">
                     <h3 className={`${THEME.heading} text-sm uppercase tracking-tight flex items-center gap-2`}>
                       <span className="truncate">{log.oefening_naam}</span>
-                      {intensity === 'easy' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-green-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" /> Easy</span>}
-                      {intensity === 'solid' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.8)]" /> Solid</span>}
-                      {intensity === 'fail' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-red-500 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" /> Failure</span>}
+                      {intensity === 'easy' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-green-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" /> Makkelijk</span>}
+                      {intensity === 'solid' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-amber-500 shadow-[0_0_8px_rgba(251,191,36,0.8)]" /> Goed</span>}
+                      {intensity === 'fail' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-red-500 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)]" /> Tot Falen</span>}
                       {intensity === 'failed' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-neutral-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-neutral-500 shadow-[0_0_8px_rgba(113,113,122,0.8)]" /> Mislukt</span>}
                       <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="shrink-0 text-neutral-600 border border-white/5 rounded-full p-0.5 bg-black/20 ml-auto">
                         <ChevronDown size={12} strokeWidth={3} />
@@ -176,7 +175,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                           <p className="font-mono text-neutral-100 font-bold text-xs">{vol.toLocaleString()}kg</p>
                         </div>
                         <div className="bg-neutral-950/60 rounded-xl p-3 border border-white/5 flex flex-col justify-center">
-                          <p className={THEME.textMuted + " text-[8px] uppercase font-black tracking-widest"}>Peak Lift</p>
+                          <p className={THEME.textMuted + " text-[8px] uppercase font-black tracking-widest"}>Zwaarste Lift</p>
                           <p className={`font-mono font-bold text-xs ${isFailed ? 'text-neutral-500 line-through' : isWarRoom ? 'text-orange-500' : 'text-primary'}`}>{max}kg</p>
                         </div>
                       </div>
@@ -195,33 +194,33 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
 
                           if (s.type === 'warmup') {
                             setBadge = <Badge variant="warmup" size="md" className="mr-2" />;
-                        } else if (s.type === 'pr') {
+                          } else if (s.type === 'pr') {
                             setBadge = <Badge variant={isSetFailed ? "pr-failed" : "pr"} size="md" className="mr-2" />;
                             rowColor = isSetFailed ? 'text-neutral-600 line-through' : 'text-orange-400 font-black';
-                        } else if (s.type === 'backoff') {
+                          } else if (s.type === 'backoff') {
                             setBadge = <Badge variant="backoff" size="md" className="mr-2" />;
                             rowColor = isSetFailed ? 'text-neutral-600 line-through' : 'text-blue-200';
-                        } else if (s.type === 'dropset') {
+                          } else if (s.type === 'dropset') {
                             setBadge = <Badge variant="dropset" size="md" className="mr-2" />;
                             rowColor = isSetFailed ? 'text-neutral-600 line-through' : 'text-purple-200';
-                        } else {
+                          } else {
                             setBadge = <Badge variant="working" size="md" className="mr-2" />;
                             rowColor = isSetFailed ? 'text-neutral-600 line-through' : 'text-neutral-100';
-                        }
+                          }
 
-                        let smallStatusBadge = null;
-                        if (s.status && s.status !== 'solid' && s.status !== 'failed') {
-                           smallStatusBadge = <Badge variant={s.status as any} size="sm" isStatusOnly />;
-                        }
+                          let smallStatusBadge = null;
+                          if (s.status && s.status !== 'solid' && s.status !== 'failed') {
+                            smallStatusBadge = <Badge variant={s.status as any} size="sm" isStatusOnly />;
+                          }
 
-                        return (
-                          <div key={i} className="flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded">
-                            <div className="flex items-center gap-2">
-                                <span className="text-neutral-600 font-mono text-[9px] w-5">0{i+1}</span>
+                          return (
+                            <div key={i} className="flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded">
+                              <div className="flex items-center gap-2">
+                                <span className="text-neutral-600 font-mono text-[9px] w-5">0{i + 1}</span>
                                 {setBadge}
                                 {smallStatusBadge}
-                            </div>
-                            <span className={`font-mono text-[11px] ${rowColor}`}>
+                              </div>
+                              <span className={`font-mono text-[11px] ${rowColor}`}>
                                 {s.gewicht}<span className="text-[8px] opacity-50 ml-0.5">kg</span> × {s.reps}
                               </span>
                             </div>

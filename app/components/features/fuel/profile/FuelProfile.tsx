@@ -20,18 +20,20 @@ export function FuelProfile({ currentUser, onBack, onUpdateTargets }: any) {
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
       {/* HEADER + BACK BUTTON */}
-      <div className="flex items-center gap-4 border-b border-white/5 pb-4">
-        <button 
-          onClick={onBack} 
-          className="w-9 h-9 flex items-center justify-center bg-neutral-900/50 border border-white/5 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-all active:scale-95"
-        >
-          <ChevronLeft size={18} />
-        </button>
-        <div>
-          <p className="text-[8px] font-black text-neutral-500 uppercase tracking-[0.3em]">System Configuration</p>
-          <h2 className="text-sm font-black text-white uppercase tracking-widest">Athlete Profile</h2>
+      {onBack && (
+        <div className="flex items-center gap-4 border-b border-white/5 pb-4">
+          <button 
+            onClick={onBack} 
+            className="w-9 h-9 flex items-center justify-center bg-neutral-900/50 border border-white/5 rounded-xl text-neutral-400 hover:text-white hover:bg-neutral-800 transition-all active:scale-95"
+          >
+            <ChevronLeft size={18} />
+          </button>
+          <div>
+            <p className="text-[8px] font-black text-neutral-500 uppercase tracking-[0.3em]">System Configuration</p>
+            <h2 className="text-sm font-black text-white uppercase tracking-widest">Athlete Profile</h2>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* TABS SWITCHER (Zonder Icons) */}
       <div className="flex p-1 bg-neutral-900/50 rounded-2xl border border-white/5 backdrop-blur-sm">

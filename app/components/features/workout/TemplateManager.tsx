@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import TemplateCreator from './TemplateCreator'
-import { Plus, ChevronRight, Trash2, Pencil, Clock, History } from 'lucide-react'
+import { Plus, ChevronRight, Trash2, Pencil, Clock, CalendarClock } from 'lucide-react'
 
 export default function TemplateManager({ selectedDate, onApply, currentUser }: any) {
   const [templates, setTemplates] = useState<any[]>([])
@@ -39,19 +39,14 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   const applyTemplate = async (template: any) => {
     if (isApplying) return
     setIsApplying(template.id)
-    const logsToInsert = []
-    for (const oef of template.template_oefeningen) {
-      const { data: lastLog } = await supabase
-        .from('logs').select('sets_data')
-        .eq('oefening_naam', oef.oefening_naam).eq('username', currentUser)
-        .lt('datum', selectedDate).order('datum', { ascending: false }).limit(1)
-
-      logsToInsert.push({ 
-        oefening_naam: oef.oefening_naam, categorie: oef.categorie, 
-        datum: selectedDate, username: currentUser, 
-        sets_data: lastLog?.[0]?.sets_data || [{ gewicht: 0, reps: 0 }] 
-      })
-    }
+    const logsToInsert = template.template_oefeningen.map((oef: any) => ({
+      oefening_naam: oef.oefening_naam, 
+      categorie: oef.categorie, 
+      datum: selectedDate, 
+      username: currentUser, 
+      sets_data: [{ gewicht: 0, reps: 0 }]
+    }))
+    
     const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
     if (!error && inserted) onApply(inserted)
     setIsApplying(null)
@@ -72,23 +67,25 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
 
       {/* --- UITLEG SECTIE --- */}
       {!isCreating && (
-        <div className="mx-2 p-5 bg-white/[0.02] border border-white/5 rounded-[1.8rem] space-y-4">
-            <div className="flex items-start gap-3">
-                <div className="mt-1 text-primary">
-                    <Clock size={16} />
-                </div>
-                <div>
-                    <p className="text-[10px] font-bold text-neutral-200 uppercase tracking-wide">Bespaar tijd</p>
-                    <p className="text-[10px] text-neutral-500 leading-relaxed">Start direct met je volledige routine zonder elke oefening los te hoeven zoeken.</p>
+        <div className="mx-2 space-y-3">
+            <div className="p-5 bg-white/[0.02] border border-white/5 rounded-[1.8rem]">
+                <div className="flex items-start gap-3">
+                    <div className="mt-1 text-primary">
+                        <Clock size={16} />
+                    </div>
+                    <div>
+                        <p className="text-[10px] font-bold text-neutral-200 uppercase tracking-wide">Bespaar tijd</p>
+                        <p className="text-[10px] text-neutral-500 leading-relaxed">Start direct met je volledige routine zonder elke oefening los te hoeven zoeken.</p>
+                    </div>
                 </div>
             </div>
-            <div className="flex items-start gap-3">
-                <div className="mt-1 text-blue-400">
-                    <History size={16} />
+            <div className="p-4 bg-primary/5 border border-primary/15 rounded-[1.5rem] flex items-center gap-3">
+                <div className="mt-0.5 text-primary shrink-0">
+                    <CalendarClock size={16} />
                 </div>
                 <div>
-                    <p className="text-[10px] font-bold text-neutral-200 uppercase tracking-wide">Data overname</p>
-                    <p className="text-[10px] text-neutral-500 leading-relaxed">We vullen automatisch je <b>laatste gewichten en reps</b> in als je een schema toevoegt.</p>
+                    <p className="text-[10px] font-black text-primary uppercase tracking-widest">Automatisch Inplannen?</p>
+                    <p className="text-[10px] text-neutral-500 leading-relaxed">Stel je wekelijkse schema in via <span className="text-neutral-300 font-bold">Profiel → Instellingen → Training</span></p>
                 </div>
             </div>
         </div>

@@ -104,7 +104,7 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
         <h2 className="text-4xl font-black italic tracking-tighter uppercase text-white leading-none">
           Hall of <span className="text-amber-500">Fame</span>
         </h2>
-        <p className="text-[10px] text-neutral-500 font-black uppercase tracking-[0.3em]">{currentUser} ARCHIVES</p>
+        <p className="text-[10px] text-neutral-500 font-black uppercase tracking-[0.3em]">{currentUser} ARCHIEF</p>
       </div>
 
       {/* --- STICKY SEARCH & FILTER MET SUBTIELE SCHEIDINGSLIJN --- */}
@@ -117,7 +117,7 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="ZOEK IN ARCHIEVEN..."
+            placeholder="ZOEK IN ARCHIEF..."
             className="w-full bg-neutral-900/50 border border-white/10 rounded-2xl py-3.5 pl-12 pr-10 text-[10px] font-black uppercase tracking-widest text-white placeholder:text-neutral-800 focus:outline-none focus:border-amber-500/50 focus:bg-neutral-900 transition-all shadow-[0_0_15px_rgba(245,158,11,0.05)]"
           />
           {searchTerm && (
@@ -185,7 +185,7 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
                   </div>
                   <div className="mt-2 flex items-center gap-1 text-neutral-700 group-hover:text-amber-500/40 transition-colors">
                     <TrendingUp size={10} />
-                    <span className="text-[8px] font-black uppercase tracking-tighter">Peak Output</span>
+                    <span className="text-[8px] font-black uppercase tracking-tighter">Beste Prestatie</span>
                   </div>
                 </div>
               </div>
@@ -196,7 +196,7 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
         )) : (
           <div className="py-24 text-center border-2 border-dashed border-white/5 rounded-[3rem] opacity-20 bg-neutral-900/20 animate-in fade-in">
             <Search size={40} className="mx-auto mb-4 text-neutral-500" />
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] italic">No archived intelligence found</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] italic">Geen archief data gevonden</p>
           </div>
         )}
       </div>

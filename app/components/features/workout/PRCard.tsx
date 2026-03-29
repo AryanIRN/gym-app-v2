@@ -16,7 +16,7 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
 
   const downloadImage = async () => {
     if (cardRef.current === null) return
-    
+
     const dataUrl = await toPng(cardRef.current, { cacheBust: true })
     const link = document.createElement('a')
     link.download = `TITAN-PR-${exercise}.png`
@@ -27,9 +27,9 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
   return (
     <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 p-4 animate-in fade-in duration-300">
       <div className="max-w-sm w-full space-y-6">
-        
+
         {/* DE KAART DIE GE-EXPORT WORDT */}
-        <div 
+        <div
           ref={cardRef}
           className="aspect-[4/5] bg-neutral-950 border-4 border-amber-500/50 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden shadow-[0_0_50px_rgba(245,158,11,0.2)]"
         >
@@ -41,7 +41,7 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
             <div>
               <div className="flex items-center gap-2 mb-1">
                 <div className="w-1 h-4 bg-amber-500 rounded-full" />
-                <span className="text-[10px] font-black tracking-[0.3em] text-amber-500 uppercase">New Record</span>
+                <span className="text-[10px] font-black tracking-[0.3em] text-amber-500 uppercase">Nieuw Record</span>
               </div>
               <h2 className="text-3xl font-black text-white leading-tight uppercase italic">{exercise}</h2>
             </div>
@@ -56,7 +56,7 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
             </span>
             <span className="text-4xl font-black text-amber-500 italic ml-2 tracking-tighter">KG</span>
             <div className="mt-2 inline-block bg-white text-black px-4 py-1 rounded-full font-black text-sm skew-x-[-10deg]">
-               {reps} REPS
+              {reps} REPS
             </div>
           </div>
 
@@ -65,19 +65,19 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
               <div className="w-2 h-6 bg-blue-600 rounded-full" />
               <span className="text-xl font-black tracking-tighter text-white">TITAN</span>
             </div>
-            <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest">Personal Record Breaking Data</span>
+            <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest">Nieuw Persoonlijk Record</span>
           </div>
         </div>
 
         {/* CONTROLS (Niet op de foto) */}
         <div className="flex gap-3">
-          <button 
+          <button
             onClick={onClose}
             className="flex-1 py-4 bg-neutral-900 text-neutral-400 rounded-2xl font-black text-xs uppercase tracking-widest border border-white/5"
           >
             Sluiten
           </button>
-          <button 
+          <button
             onClick={downloadImage}
             className="flex-[2] py-4 bg-amber-500 text-black rounded-2xl font-black text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(245,158,11,0.4)] active:scale-95 transition-all"
           >

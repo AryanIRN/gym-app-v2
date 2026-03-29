@@ -11,7 +11,7 @@ export default function ProgressChart({ data, color = "var(--primary)", weightPR
   if (!data || data.length < 2) {
     return (
       <div className="h-[200px] flex items-center justify-center border border-dashed border-primary/20 rounded-xl bg-black/20">
-        <p className="text-[10px] text-neutral-600 font-black uppercase tracking-widest">Insufficient data points</p>
+        <p className="text-[10px] text-neutral-600 font-black uppercase tracking-widest">Onvoldoende data</p>
       </div>
     )
   }
@@ -60,7 +60,7 @@ export default function ProgressChart({ data, color = "var(--primary)", weightPR
             contentStyle={{ backgroundColor: '#09090b', borderColor: 'var(--primary)', borderWidth: '1px', borderRadius: '12px', fontSize: '10px', boxShadow: '0 10px 30px rgba(0,0,0,0.8)' }}
             itemStyle={{ color: '#fff', fontWeight: 'bold' }}
             labelStyle={{ color: '#71717a', marginBottom: '4px', fontSize: '8px', textTransform: 'uppercase', fontWeight: '900' }}
-            formatter={(value: any) => [`${value} kg`, 'Strength (1RM)']}
+            formatter={(value: any) => [`${value} kg`, 'Kracht (1RM)']}
             labelFormatter={(label) => new Date(label).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}
             cursor={{ stroke: 'var(--primary)', strokeWidth: 1, strokeDasharray: '4 4' }}
           />

@@ -34,7 +34,7 @@ export default function OneRepMaxCalculator({ initialWeight = 0, onClose }: Prop
       
       <div className="flex justify-between items-center mb-6 border-b border-white/5 pb-4">
         <h3 className="text-sm font-black text-white uppercase tracking-widest flex items-center gap-2">
-          <span>🔮</span> Titan Oracle
+          <span>🔮</span> Titan Orakel
         </h3>
         <button onClick={onClose} className="text-neutral-500 hover:text-white text-xs font-bold">✕ SLUITEN</button>
       </div>
@@ -73,7 +73,7 @@ export default function OneRepMaxCalculator({ initialWeight = 0, onClose }: Prop
 
       {/* PERCENTAGES GRID */}
       <div className="space-y-2">
-        <p className="text-[9px] text-neutral-600 font-bold uppercase tracking-widest pl-1">Training Zones</p>
+        <p className="text-[9px] text-neutral-600 font-bold uppercase tracking-widest pl-1">Trainingszones</p>
         <div className="grid grid-cols-4 gap-2">
           {percentages.map(pct => (
             <div key={pct} className="bg-neutral-900/50 border border-white/5 p-2 rounded-lg text-center">

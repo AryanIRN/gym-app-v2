@@ -30,7 +30,7 @@ export default function RestTimer() {
       osc.stop(context.currentTime + 0.5)
 
       if (Notification.permission === 'granted') {
-        new Notification('TITAN RECOVERY', {
+        new Notification('TITAN TIMER', {
           body: 'Rust voorbij! Tijd voor de volgende set. 🔥',
           icon: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png'
         })
@@ -54,7 +54,7 @@ export default function RestTimer() {
   }, [])
 
   const startTimer = (secs: number) => {
-    requestNotificationPermission() 
+    requestNotificationPermission()
     const endTime = Date.now() + (secs * 1000)
     endTimeRef.current = endTime
     localStorage.setItem('titan_timer_end', endTime.toString())
@@ -77,13 +77,13 @@ export default function RestTimer() {
       interval = setInterval(() => {
         const now = Date.now()
         const remaining = Math.round((endTimeRef.current! - now) / 1000)
-        
+
         if (remaining <= 0) {
-           playBeep() // De beep moet je functie aanroepen
-           stopTimer()
-           clearInterval(interval)
+          playBeep() // De beep moet je functie aanroepen
+          stopTimer()
+          clearInterval(interval)
         } else {
-           setSeconds(remaining)
+          setSeconds(remaining)
         }
       }, 500)
     }
@@ -95,14 +95,14 @@ export default function RestTimer() {
     return (
       <div className="flex gap-2 mb-4">
         {[60, 90, 120, 180].map((t) => (
-          <button 
+          <button
             key={t}
             type="button"
             onClick={() => startTimer(t)}
             // HIER AANGEPAST: hover:text-primary en hover:border-primary
             className="flex-1 py-4 bg-neutral-900 border border-white/5 rounded-2xl text-[10px] font-black text-neutral-500 hover:text-primary hover:border-primary/50 transition-all active:scale-95"
           >
-            {t < 60 ? `${t}s` : `${t/60}m`}
+            {t < 60 ? `${t}s` : `${t / 60}m`}
           </button>
         ))}
       </div>
@@ -110,14 +110,14 @@ export default function RestTimer() {
   }
 
   return (
-    <div 
+    <div
       onClick={stopTimer}
       // HIER AANGEPAST: bg-primary en shadow-primary
       className="mb-6 p-5 bg-primary rounded-3xl flex items-center justify-between animate-pulse cursor-pointer shadow-lg shadow-primary/20 transition-colors duration-300"
     >
       <div className="flex items-center gap-3">
         <div className="w-2 h-2 bg-white rounded-full animate-ping" />
-        <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Resting...</span>
+        <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Rusten...</span>
       </div>
       <span className="text-3xl font-black text-white font-mono tracking-tighter">{seconds}<span className="text-sm ml-1">s</span></span>
     </div>

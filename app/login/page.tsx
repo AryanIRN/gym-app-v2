@@ -42,41 +42,41 @@ export default function AuthPage() {
         <div className="text-center space-y-2">
           <h1 className="text-2xl font-black tracking-[0.3em] text-white">TITAN <span className="text-blue-500">CORE</span></h1>
           <p className="text-[10px] text-neutral-500 uppercase font-bold tracking-widest">
-            {mode === 'login' ? 'Welcome back, Athlete' : 'Create your Titan account'}
+            {mode === 'login' ? 'Welkom terug, Atleet' : 'Maak je account aan'}
           </p>
         </div>
 
         <form onSubmit={handleAuth} className="space-y-4">
-          <input 
-            type="email" 
-            placeholder="EMAIL ADDRESS" 
-            value={email} 
-            onChange={(e) => setEmail(e.target.value)} 
-            className={THEME.input} 
-            required 
+          <input
+            type="email"
+            placeholder="E-MAILADRES"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className={THEME.input}
+            required
           />
-          <input 
-            type="password" 
-            placeholder="PASSWORD" 
-            value={password} 
-            onChange={(e) => setPassword(e.target.value)} 
-            className={THEME.input} 
-            required 
+          <input
+            type="password"
+            placeholder="WACHTWOORD"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={THEME.input}
+            required
           />
-          <button 
-            type="submit" 
-            disabled={loading} 
+          <button
+            type="submit"
+            disabled={loading}
             className={`${THEME.btnPrimary} w-full py-4 text-xs`}
           >
-            {loading ? 'PROCESSING...' : (mode === 'login' ? 'INITIALIZE LOGIN' : 'START REGISTRATION')}
+            {loading ? 'BEZIG...' : (mode === 'login' ? 'INLOGGEN' : 'REGISTREREN')}
           </button>
         </form>
 
-        <button 
+        <button
           onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
           className="w-full text-[10px] text-neutral-500 hover:text-white uppercase font-black tracking-widest transition-colors"
         >
-          {mode === 'login' ? 'Need an account? Sign Up' : 'Already a Titan? Log In'}
+          {mode === 'login' ? 'Nog geen account? Registreer' : 'Al een account? Log in'}
         </button>
       </div>
     </div>

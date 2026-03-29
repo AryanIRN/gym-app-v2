@@ -31,9 +31,8 @@ function HeaderButton({ icon, isActive, onClick, activeClasses, inactiveClasses 
   return (
     <button
       onClick={onClick}
-      className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 transition-all ${
-        isActive ? activeClasses : inactiveClasses
-      }`}
+      className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 transition-all ${isActive ? activeClasses : inactiveClasses
+        }`}
     >
       {icon}
     </button>
@@ -58,7 +57,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
             activeClasses="bg-orange-500/20 border-orange-500/50 text-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.2)]"
             inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-orange-500"
           />
-          
+
           <HeaderButton
             icon={<Trophy size={18} />}
             isActive={currentView === 'leaderboard'}
@@ -75,7 +74,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
             activeClasses="bg-amber-500/20 border-amber-500/50 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
             inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500"
           />
-          
+
           {/* ARYAN EXCLUSIVE ACCESS */}
           {currentUser === 'Aryan' && (
             <div className="flex gap-2 border-l border-white/10 pl-2 animate-in slide-in-from-left-4 duration-500">
@@ -115,23 +114,16 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
                     {currentUser[0]}
                   </div>
                   <div>
-                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest font-black">Athlete Profile</p>
+                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest font-black">Atleet Profiel</p>
                     <p className="text-sm font-bold text-white leading-tight">{currentUser}</p>
                   </div>
                 </div>
 
                 <button
-                  onClick={() => { setCurrentView('biometrics'); setIsProfileOpen(false); }}
-                  className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-3 transition-colors mb-0.5"
-                >
-                  <BarChart3 size={16} className="text-primary" /> Gegevens & Goals
-                </button>
-
-                <button
                   onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }}
                   className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-3 transition-colors mb-0.5"
                 >
-                  <Settings size={16} className="text-neutral-500" /> App Settings
+                  <User size={16} className="text-primary" /> Profiel & Instellingen
                 </button>
 
                 <div className="h-px bg-white/5 my-1" />
@@ -140,7 +132,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
                   onClick={onLogout}
                   className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-3 transition-colors"
                 >
-                  <LogOut size={16} /> Log Out
+                  <LogOut size={16} /> Uitloggen
                 </button>
               </div>
             </>
