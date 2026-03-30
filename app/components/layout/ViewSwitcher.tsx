@@ -159,10 +159,18 @@ export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
         return <GlobalLeaderboard />
 
     case 'hall-of-fame':
-        return <PRDashboard currentUser={currentUser} />
+        return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
 
     case 'codex':
-        return <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500"><ExerciseCodex currentUser={currentUser} /></div>
+        return (
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
+            <ExerciseCodex 
+              currentUser={currentUser} 
+              initialExerciseName={data.focusedExercise}
+              onBack={() => data.setFocusedExercise(null)}
+            />
+          </div>
+        )
 
     case 'chat':
         return <div className="animate-in fade-in slide-in-from-left-4 duration-500"><TitanChat currentUser={currentUser} /></div>

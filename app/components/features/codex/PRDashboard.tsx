@@ -23,10 +23,11 @@ interface PRRecord {
 }
 
 interface PRDashboardProps {
-  currentUser: string
+  currentUser: string;
+  onSelectExercise?: (name: string) => void;
 }
 
-export default function PRDashboard({ currentUser }: PRDashboardProps) {
+export default function PRDashboard({ currentUser, onSelectExercise }: PRDashboardProps) {
   const [prs, setPrs] = useState<PRRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
@@ -150,7 +151,11 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
       {/* PR CARDS LIST */}
       <div className="grid gap-4 px-1 -mt-2">
         {filteredPrs.length > 0 ? filteredPrs.map((pr, i) => (
-          <div key={i} className="group relative overflow-hidden bg-neutral-900/40 border border-white/5 rounded-[2rem] p-6 transition-all hover:border-amber-500/30 hover:bg-neutral-900/60 animate-in fade-in zoom-in-95 duration-300">
+          <button 
+            key={i} 
+            onClick={() => onSelectExercise?.(pr.oefening)}
+            className="group relative overflow-hidden bg-neutral-900/40 border border-white/5 rounded-[2rem] p-6 text-left transition-all hover:border-amber-500/30 hover:bg-neutral-900/60 animate-in fade-in zoom-in-95 duration-300 active:scale-[0.98]"
+          >
 
             <div className="absolute -right-4 -top-4 w-24 h-24 bg-amber-500/5 blur-3xl rounded-full group-hover:bg-amber-500/10 transition-colors" />
 
@@ -175,10 +180,10 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
+              <div className="text-right shrink-0 ml-4">
                 <div className="flex flex-col items-end">
                   <div className="flex items-baseline gap-1">
-                    <span className="text-5xl font-black italic text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-400 to-amber-600 leading-none drop-shadow-[0_4px_10px_rgba(245,158,11,0.2)]">
+                    <span className="text-5xl sm:text-6xl font-black italic text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-400 to-amber-600 leading-[0.8] py-1 drop-shadow-[0_4px_10px_rgba(245,158,11,0.2)]">
                       {pr.gewicht}
                     </span>
                     <span className="text-[10px] font-black text-amber-500/40 italic uppercase tracking-widest">KG</span>
@@ -192,7 +197,7 @@ export default function PRDashboard({ currentUser }: PRDashboardProps) {
             </div>
 
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1/3 h-[1px] bg-gradient-to-r from-transparent via-amber-500/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
+          </button>
         )) : (
           <div className="py-24 text-center border-2 border-dashed border-white/5 rounded-[3rem] opacity-20 bg-neutral-900/20 animate-in fade-in">
             <Search size={40} className="mx-auto mb-4 text-neutral-500" />

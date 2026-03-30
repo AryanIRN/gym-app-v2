@@ -22,6 +22,7 @@ const THEMES = [
   { id: 'inferno', name: 'Inferno', color: 'bg-gradient-to-br from-red-500 to-yellow-500' },
   { id: 'galaxy', name: 'Galaxy', color: 'bg-gradient-to-br from-indigo-500 to-pink-500' },
   { id: 'miami', name: 'Miami', color: 'bg-gradient-to-br from-pink-500 to-cyan-400' },
+  { id: 'custom', name: 'Custom', color: 'bg-gradient-to-br from-neutral-300 to-neutral-600' },
 ]
 
 const DAYS = [
@@ -37,6 +38,7 @@ const DAYS = [
 export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh }: SettingsProps) {
   const [activeTab, setActiveTab] = useState<'training' | 'body' | 'app'>('training')
   const [currentTheme, setCurrentTheme] = useState('titan')
+  const [customColor, setCustomColor] = useState('#2563eb')
 
   // Blueprint State
   const [templates, setTemplates] = useState<any[]>([])
@@ -46,9 +48,21 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
   useEffect(() => {
     const saved = localStorage.getItem('titan_theme') || 'titan'
+    const savedCustom = localStorage.getItem('titan_custom_color') || '#2563eb'
+    
     setCurrentTheme(saved)
+    setCustomColor(savedCustom)
     document.documentElement.setAttribute('data-theme', saved)
+    
+    if (saved === 'custom') {
+      applyCustomColor(savedCustom)
+    }
   }, [])
+
+  const applyCustomColor = (color: string) => {
+    document.documentElement.style.setProperty('--primary', color)
+    document.documentElement.style.setProperty('--accent', color) // Voor nu hetzelfde
+  }
 
   useEffect(() => {
     const fetchBlueprintData = async () => {
@@ -73,6 +87,23 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
     setCurrentTheme(themeId)
     localStorage.setItem('titan_theme', themeId)
     document.documentElement.setAttribute('data-theme', themeId)
+    
+    if (themeId === 'custom') {
+      applyCustomColor(customColor)
+    } else {
+      // Reset inline styles if switching back to a preset
+      document.documentElement.style.removeProperty('--primary')
+      document.documentElement.style.removeProperty('--accent')
+    }
+  }
+
+  const handleCustomColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newColor = e.target.value
+    setCustomColor(newColor)
+    localStorage.setItem('titan_custom_color', newColor)
+    if (currentTheme === 'custom') {
+      applyCustomColor(newColor)
+    }
   }
 
   const updateGoal = async (val: number) => {
@@ -275,17 +306,35 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
           <div className="grid grid-cols-3 gap-2">
             {THEMES.map((theme) => (
-              <button
-                key={theme.id}
-                onClick={() => changeTheme(theme.id)}
-                className={`p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
-                  ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10'
-                  : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                  }`}
-              >
-                <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
-                <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
-              </button>
+              <div key={theme.id} className="relative">
+                <button
+                  onClick={() => changeTheme(theme.id)}
+                  className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
+                    ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10'
+                    : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
+                    }`}
+                >
+                  {theme.id === 'custom' ? (
+                    <div 
+                      className="w-6 h-6 rounded-full shadow-md border border-white/10 flex items-center justify-center overflow-hidden" 
+                      style={{ background: customColor }}
+                    >
+                      <input 
+                        type="color" 
+                        value={customColor} 
+                        onChange={handleCustomColorChange}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
+                  )}
+                  <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+                </button>
+                {theme.id === 'custom' && currentTheme === 'custom' && (
+                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)] pointer-events-none" />
+                )}
+              </div>
             ))}
           </div>
         </div>

@@ -2,9 +2,9 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PHASE_INFO, TARGET_GOAL, TARGET_DATE } from './constants'
-import { TimerPill, StepCard, ProgressCard } from './Components'
+import { TimerPill, StepCard, ProgressCard, TacticalHeader } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronLeft, Calendar, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [currentPR, setCurrentPR] = useState(0)
@@ -14,6 +14,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
   const [loading, setLoading] = useState(false)
   const [stepNotes, setStepNotes] = useState<Record<number, string>>({})
+  const [prAttempts, setPrAttempts] = useState<Record<number, boolean>>({})
 
   const ph = PHASE_INFO[currentPhase]
   const isBossPhase = currentPhase === 5
@@ -63,41 +64,60 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const handleStepComplete = (idx: number) => {
     if (completedSteps.includes(idx)) return
     setCompletedSteps(prev => [...prev, idx])
-    const timers = isBossPhase ? [180, 240, 300, 0] : (isDeload ? [60, 120, 60, 0] : [180, 240, 180, 0])
-    if (timers[idx] > 0) setTimer(timers[idx])
-    setActiveStep(idx + 1)
+    
+    // Dynamische timers op basis van stap type
+    const step = activeSteps[idx]
+    let restTime = 180 // Default 3 min
+    
+    if (step.type === 'warmup') {
+        const weight = parseInt(step.work)
+        if (weight <= 60) restTime = 60
+        else if (weight <= 100) restTime = 120
+        else restTime = 180
+    } else {
+        restTime = isBossPhase ? 300 : 180
+    }
+
+    if (idx < activeSteps.length - 1) {
+        setTimer(restTime)
+        setActiveStep(idx + 1)
+    }
   }
 
   const handleFinish = async () => {
     setLoading(true)
     const today = new Date().toISOString().split('T')[0]
-    const prStepIdx = isBossPhase ? 3 : 1
-    const prStatus = stepNotes[prStepIdx] || 'solid'
-    const warmupWeights = isBossPhase ? [20, 60, 100, 115, 130, 140, 150, 160] : [20, 60, 100, 115, 130]
     
-    const warmupSets = warmupWeights.map((w, i) => ({
-      reps: i < 3 ? [20,10,5][i] : 1,
-      gewicht: w,
-      type: 'warmup',
-      status: 'solid'
-    }))
+    // Verzamel data van alle stappen
+    const finalSets = activeSteps.map((step, idx) => {
+        const isDone = completedSteps.includes(idx)
+        const status = stepNotes[idx] || (isDone ? 'solid' : 'skipped')
+        
+        // Parse "140kg x 1" of "20kg"
+        const weightStr = step.work.split('kg')[0].trim()
+        const repsMatch = step.work.match(/x\s*(\d+)/)
+        const reps = repsMatch ? parseInt(repsMatch[1]) : 1
+        
+        return {
+            reps,
+            gewicht: parseFloat(weightStr),
+            type: step.type === 'warmup' ? 'warmup' : (prAttempts[idx] ? 'pr' : 'work'),
+            status: status
+        }
+    }).filter(s => s.status !== 'skipped')
 
-    const finalSets = [
-      ...warmupSets,
-      { reps: 1, gewicht: ph.topSingle, type: 'pr', status: prStatus },
-      ...(ph.workSets > 0 ? Array(ph.workSets).fill(null).map((_, i) => ({ 
-        reps: parseInt(ph.workReps), 
-        gewicht: ph.workWeight, 
-        type: 'work',
-        status: stepNotes[isBossPhase ? 4 : 2] || 'solid'
-      })) : [])
-    ]
+    const hasAnyPR = Object.values(prAttempts).some(v => v)
+    const prStatus = hasAnyPR ? 'solid' : 'none' // Simplificatie voor de hoofdbadge
+    
+    // We pakken de de status van de eerste PR attempt die we vinden voor de notitie
+    const firstPRIdx = activeSteps.findIndex((s, i) => prAttempts[i])
+    const finalPRStatus = firstPRIdx !== -1 ? (stepNotes[firstPRIdx] || 'solid') : 'solid'
 
-    const noteTag = prStatus === 'failed' ? '[FAILED]' : '[SUCCESS]';
+    const noteTag = finalPRStatus === 'failed' ? '[FAILED]' : (hasAnyPR ? '[SUCCESS]' : '[WORK]');
     const { error } = await supabase.from('logs').insert({
       username: 'Aryan', datum: today, oefening_naam: 'Bench Press', categorie: 'Borst',
       sets_data: finalSets,
-      notitie: `${noteTag} ${ph.name}. PR Status: ${prStatus.toUpperCase()}`,
+      notitie: `${noteTag} ${ph.name}${hasAnyPR ? `. PR Status: ${finalPRStatus.toUpperCase()}` : ''}`,
       created_at: new Date().toISOString()
     })
 
@@ -105,38 +125,59 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     setLoading(false)
   }
 
-  const activeSteps = useMemo(() => isBossPhase ? [
-    { title: "Basis Activatie", work: "100kg x 5 | 115kg x 3", desc: "Explosief vlammen." },
-    { title: "CNS Primer", work: "130kg x 2 | 140kg x 1", desc: "Zet je schrap.", warning: "🛡️ WRAPS STRAK" },
-    { title: "Final Feelers", work: "150kg x 1 | 160kg x 1", desc: "Laatste techniek check.", warning: "⚡ 5 MIN RUST" },
-    { title: "THE 180 ATTEMPT", work: "180 KG x 1 REP", desc: "TIME TO ASCEND.", isPR: true }
-  ] : [
-    { title: isDeload ? "Deload Ladder" : "CNS Ladder", work: isDeload ? "80kg max" : `Tot ${ph.feelerWeight || 130}kg`, desc: ph.focus },
-    { title: "The Prime Single", work: `${ph.topSingle}kg x 1`, desc: "100% Focus.", warning: !isDeload ? "🛡️ WRAPS STRAK" : undefined },
-    { title: "Volume Work", work: `${ph.workWeight}kg x ${ph.workReps}r`, desc: `${ph.workSets} sets gepland.` },
-    { title: "Accessory: " + ph.accessory, work: ph.accSets, desc: ph.accDesc }
-  ], [isBossPhase, isDeload, ph])
+  const activeSteps = useMemo(() => {
+    const steps = []
+    
+    if (isDeload) {
+        steps.push(
+            { type: 'warmup', title: "Activatie", work: "20kg x 20", desc: "Bloedtoevoer naar de polsen.", objective: "MOBILITY" },
+            { type: 'warmup', title: "Lichte Pomp", work: "60kg x 10", desc: "Focus op techniek.", objective: "FLOW" },
+            { type: 'main', title: "Deload Single", work: "100kg x 1", desc: "Snelheid boven gewicht.", objective: "SPEED" }
+        )
+    } else {
+        // Stap 1: Barbell Only
+        steps.push({ type: 'warmup', title: "Tactical Activation", work: "20kg x 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "READY" })
+        
+        // Stap 2: 50-60%
+        const w2 = Math.round((ph.topSingle * 0.45) / 5) * 5
+        steps.push({ type: 'warmup', title: "CNS Primer", work: `${w2}kg x 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "PRIME" })
+        
+        // Stap 3: 75%
+        const w3 = Math.round((ph.topSingle * 0.70) / 5) * 5
+        steps.push({ type: 'warmup', title: "Power Drive", work: `${w3}kg x 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "DRIVE" })
+        
+        // Stap 4: 90% (The Feeler)
+        const w4 = Math.round((ph.topSingle * 0.88) / 5) * 5
+        steps.push({ type: 'warmup', title: "The Feeler", work: `${w4}kg x 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "FEEL", warning: "🛡️ WRAPS STRAK" })
+
+        if (isBossPhase) {
+            steps.push({ type: 'warmup', title: "Final Gatekeeper", work: "160kg x 1", desc: "Laatste techniek check.", objective: "ASCEND", warning: "⚡ 5 MIN RUST" })
+            steps.push({ type: 'main', title: "THE 180 ATTEMPT", work: "180kg x 1", desc: "TIME TO ASCEND.", objective: "GOLIATH", badge: "D-DAY" })
+        } else {
+            steps.push({ type: 'main', title: "The Prime Single", work: `${ph.topSingle}kg x 1`, desc: "100% Focus. Geen twijfel.", objective: "EXECUTED" })
+            
+            if (ph.workWeight > 0) {
+               steps.push({ type: 'main', title: "Volume Protocol", work: `${ph.workWeight}kg x ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie is key.`, objective: "VOLUME", badge: `${ph.workSets} SETS` })
+            }
+        }
+    }
+
+    // Accessory altijd erbij
+    steps.push({ type: 'acc', title: "Accessory: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "HYPERTROPHY" })
+
+    return steps
+  }, [isBossPhase, isDeload, ph])
 
   return (
-    // pb-52 toegevoegd om genoeg ruimte te maken voor de zwevende knop
     <div className="space-y-6 pb-52 relative min-h-screen">
-      <div className="flex justify-between items-center px-2">
-        <button onClick={onBack} className="w-10 h-10 flex items-center justify-center bg-neutral-900 border border-white/5 rounded-xl text-neutral-400 active:scale-90 transition-all shadow-lg">
-          <ChevronLeft size={20} />
-        </button>
-        <div className="text-center">
-          <p className={`text-[8px] font-black uppercase tracking-[0.3em] ${isBossPhase ? 'text-orange-500 animate-pulse' : 'text-neutral-500'}`}>
-            {ph.weeks} // {ph.dates}
-          </p>
-          <h2 className="text-lg font-black text-white italic uppercase tracking-tighter mt-0.5">
-            {isBossPhase ? 'The Final Boss' : 'Road to 180kg'}
-          </h2>
-        </div>
-        <div className="bg-neutral-900 px-3 py-1.5 rounded-xl border border-white/5 flex items-center gap-2 shadow-lg">
-          <Calendar size={12} className="text-neutral-500" />
-          <span className="text-[10px] font-black text-white">{daysLeft}D</span>
-        </div>
-      </div>
+      <TacticalHeader 
+        name={ph.name}
+        weeks={ph.weeks}
+        dates={ph.dates}
+        daysLeft={daysLeft}
+        isBoss={isBossPhase}
+        onBack={onBack}
+      />
 
       <div className="flex p-1 bg-neutral-900/50 rounded-2xl border border-white/5 mx-1">
         {[1, 2, 3, 4, 5].map((f) => (
@@ -165,6 +206,8 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
               isDone={completedSteps.includes(idx)}
               step={step} isBoss={isBossPhase}
               note={stepNotes[idx]}
+              isPR={prAttempts[idx] || false}
+              onIsPRChange={(val: boolean) => setPrAttempts({...prAttempts, [idx]: val})}
               onNoteChange={(status: string) => setStepNotes({...stepNotes, [idx]: status})}
               onComplete={() => handleStepComplete(idx)}
             />
@@ -183,8 +226,8 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
         )}
       </AnimatePresence>
 
-{/* --- GEFIXTE BUTTON: GEEN OVERLAP MEER --- */}
-      {completedSteps.length >= 3 && (
+{/* --- ACTION BUTTON --- */}
+      {completedSteps.length >= activeSteps.length - 1 && (
         <motion.div 
           initial={{ opacity: 0, y: 20 }} 
           animate={{ opacity: 1, y: 0 }} 

@@ -70,6 +70,11 @@
   --accent: #22d3ee;  /* Cyan-400 */
 }
 
+/* CUSTOM THEME (Handled by JS via inline root styles) */
+[data-theme='custom'] {
+  /* Variables will be injected by Settings.tsx */
+}
+
 /* 3. BASIS STYLES */
 body {
   background-color: var(--background);

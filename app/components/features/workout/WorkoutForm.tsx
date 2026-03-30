@@ -100,7 +100,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           setGhostNote(ghostRecord.notitie || '')
           setGhostDate(ghostRecord.datum)
           
-          const maxGhost = Math.max(...ghostRecord.sets_data.filter((s: {type?: string, gewicht: number}) => s.type !== 'warmup').map((s: {gewicht: number}) => s.gewicht || 0))
+          const maxGhost = Math.max(...ghostRecord.sets_data.filter((s: {type?: string, gewicht: number}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht || 0))
           if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
       } else { 
         setGhostSets(null); 
@@ -168,14 +168,14 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     ;(async () => {
       const todayLogs = await fetchTodayExerciseSets(payload.oefening_naam, selectedDate)
       let maxToday = 0
-      todayLogs.forEach((log: any) => log.sets_data.forEach((s: {gewicht: number, type?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup') maxToday = s.gewicht }))
+      todayLogs.forEach((log: any) => log.sets_data.forEach((s: {gewicht: number, type?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset') maxToday = s.gewicht }))
 
       const { error } = await saveLog(payload, initialLog?.id ? String(initialLog.id) : undefined)
 
       if (!error) {
         if (!initialLog && ghostSets && ghostSets.length > 0) {
-          const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup').map(s => Number(s.gewicht)))
-          const prevMax = Math.max(...ghostSets.filter((s: {type?: string}) => s.type !== 'warmup').map((s: {gewicht: number}) => s.gewicht))
+          const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset').map(s => Number(s.gewicht)))
+          const prevMax = Math.max(...ghostSets.filter((s: {type?: string}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht))
           
           if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
               confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })

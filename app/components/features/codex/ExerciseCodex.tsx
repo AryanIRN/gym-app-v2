@@ -18,7 +18,7 @@ interface CodexEntry {
   history: { date: string; value: number }[] // Dit wordt de historie van e1RM
 }
 
-export default function ExerciseCodex({ currentUser }: { currentUser: string }) {
+export default function ExerciseCodex({ currentUser, initialExerciseName, onBack }: { currentUser: string, initialExerciseName?: string | null, onBack?: () => void }) {
   const [exercises, setExercises] = useState<CodexEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -67,7 +67,7 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
             entry.timesPerformed += 1
             entry.lastDone = log.datum 
 
-            let sessionMaxE1RM = 0 
+            let sessionMaxWeight = 0 
 
             if (Array.isArray(log.sets_data)) {
                 log.sets_data.forEach((s: any) => {
@@ -77,22 +77,20 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                     if (s.type !== 'warmup' && w > 0 && r > 0) {
                         entry.totalVolume += (w * r)
                         
-                        // 1. Zwaarste gewicht ooit bijhouden (voor PB blokje)
+                        // 1. All-time peak weight
                         if (w > entry.allTimeMax) entry.allTimeMax = w
 
-                        // 2. e1RM Berekenen voor de grafiek (Brzycki)
-                        // Formule: Weight * (36 / (37 - reps))
-                        const e1RM = r === 1 ? w : w * (36 / (37 - Math.min(r, 36)))
-                        if (e1RM > sessionMaxE1RM) sessionMaxE1RM = e1RM
+                        // 2. Session peak weight tracking
+                        if (w > sessionMaxWeight) sessionMaxWeight = w
                     }
                 })
             }
             
-            // Push het hoogste kracht-potentieel (e1RM) van de sessie naar de grafiek
-            if (sessionMaxE1RM > 0) {
+            // Push actual peak weight to history
+            if (sessionMaxWeight > 0) {
                 entry.history.push({ 
                     date: log.datum, 
-                    value: Math.round(sessionMaxE1RM) 
+                    value: sessionMaxWeight 
                 })
             }
           })
@@ -104,6 +102,17 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
     fetchData()
   }, [currentUser])
 
+  // EFFECT VOOR DEEP LINKING VANUIT HALL OF FAME
+  useEffect(() => {
+    if (initialExerciseName && exercises.length > 0) {
+      const target = exercises.find(ex => ex.naam === initialExerciseName)
+      if (target) {
+        setSelectedExercise(target)
+        setShowCalculator(false)
+      }
+    }
+  }, [initialExerciseName, exercises])
+
   const filtered = exercises.filter(ex => 
     ex.naam.toLowerCase().includes(search.toLowerCase()) ||
     ex.categorie.toLowerCase().includes(search.toLowerCase()) ||
@@ -114,7 +123,11 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
     return (
       <div className="space-y-4 animate-in fade-in slide-in-from-right-8 duration-300 pb-10">
           <button 
-              onClick={() => { setSelectedExercise(null); setShowCalculator(false); }}
+              onClick={() => { 
+                setSelectedExercise(null); 
+                setShowCalculator(false);
+                if (onBack) onBack();
+              }}
               className="flex items-center gap-2 text-[10px] font-black text-neutral-500 hover:text-white uppercase tracking-[0.2em] mb-2"
           >
               ← Titan Codex
@@ -153,13 +166,13 @@ export default function ExerciseCodex({ currentUser }: { currentUser: string }) 
                 <div className="mb-8">
                     <div className="flex items-center justify-between mb-2 px-1">
                         <div>
-                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Kracht Potentieel</h3>
-                            <p className="text-[7px] text-neutral-600 font-bold uppercase tracking-tighter">Geschatte 1RM Trend</p>
+                            <h3 className="text-[10px] font-black text-neutral-400 uppercase tracking-widest">Peak Load History</h3>
+                            <p className="text-[7px] text-neutral-600 font-bold uppercase tracking-tighter">Zwaarste Gewicht Per Sessie</p>
                         </div>
                         {selectedExercise.history.length > 1 && (
                             <div className="text-right">
                                 <span className="text-[9px] font-black text-green-500 bg-green-500/10 px-2 py-0.5 rounded-full border border-green-500/20">
-                                    +{(selectedExercise.history[selectedExercise.history.length - 1].value - selectedExercise.history[0].value).toFixed(0)}KG WINST
+                                    +{(selectedExercise.history[selectedExercise.history.length - 1].value - selectedExercise.history[0].value).toFixed(0)}KG GROEI
                                 </span>
                             </div>
                         )}

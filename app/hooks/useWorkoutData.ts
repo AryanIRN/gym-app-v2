@@ -38,7 +38,7 @@ export function useWorkoutData(currentUser: string) {
       .select('sets_data, notitie, datum')
       .eq('oefening_naam', exerciseName)
       .eq('username', currentUser)
-      .lt('datum', selectedDate)
+      .neq('datum', selectedDate)
       .order('datum', { ascending: false })
       .limit(1)
       

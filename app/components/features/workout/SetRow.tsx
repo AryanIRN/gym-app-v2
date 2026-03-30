@@ -51,10 +51,10 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
     setShowTypeMenu(false)
   }
 
-  // --- 1RM BEREKENING (Brzycki) ---
   const weight = parseFloat(set.gewicht as string)
   const reps = parseFloat(set.reps as string)
-  const estimated1RM = (weight > 0 && reps > 0 && set.type !== 'warmup')
+  const isWarmup = set.type === 'warmup' || set.type === 'opwarmset'
+  const estimated1RM = (weight > 0 && reps > 0 && !isWarmup)
     ? Math.round(weight * (36 / (37 - Math.min(reps, 36))))
     : null
 
@@ -62,6 +62,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
   const getTypeConfig = () => {
     switch (set.type) {
       case 'warmup':
+      case 'opwarmset':
         return { label: 'W', icon: <Flame size={12} />, color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20" }
       case 'backoff':
         return { label: 'B', icon: <TrendingDown size={12} />, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" }
@@ -93,7 +94,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
             className={`w-9 h-11 flex flex-col items-center justify-center rounded-lg border transition-all ${config.bg} ${config.border} ${config.color} hover:bg-white/5`}
           >
             <span className="text-[10px] font-black">{config.label}</span>
-            {set.type && set.type !== 'work' && <span className="mt-0.5">{config.icon}</span>}
+            {set.type && set.type !== 'work' && set.type !== 'werkset' && <span className="mt-0.5">{config.icon}</span>}
           </button>
 
           {showTypeMenu && (

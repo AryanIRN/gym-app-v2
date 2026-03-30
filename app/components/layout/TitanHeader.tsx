@@ -75,19 +75,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
             inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500"
           />
 
-          {/* ARYAN EXCLUSIVE ACCESS */}
-          {currentUser === 'Aryan' && (
-            <div className="flex gap-2 border-l border-white/10 pl-2 animate-in slide-in-from-left-4 duration-500">
-              {/* Road to 180 Shortcut */}
-              <HeaderButton
-                icon={<Swords size={18} />}
-                isActive={currentView === 'road-to-180'}
-                onClick={() => setCurrentView('road-to-180')}
-                activeClasses="bg-orange-600 border-orange-400 text-white shadow-[0_0_15px_rgba(234,88,12,0.5)]"
-                inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-orange-500"
-              />
-            </div>
-          )}
+
         </div>
 
         {/* TITEL (CENTER) */}
@@ -118,6 +106,18 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
                     <p className="text-sm font-bold text-white leading-tight">{currentUser}</p>
                   </div>
                 </div>
+
+                {currentUser === 'Aryan' && (
+                  <>
+                    <button
+                      onClick={() => { setCurrentView('road-to-180'); setIsProfileOpen(false); }}
+                      className={`w-full text-left px-3 py-2.5 text-[11px] font-bold rounded-lg flex items-center gap-3 transition-colors mb-0.5 ${currentView === 'road-to-180' ? 'bg-orange-600/20 border border-orange-500/50 text-orange-500' : 'text-neutral-300 hover:text-white hover:bg-white/5'}`}
+                    >
+                      <Swords size={16} className="text-orange-500" /> Road to 180 (WAR ROOM)
+                    </button>
+                    <div className="h-px bg-white/5 my-1" />
+                  </>
+                )}
 
                 <button
                   onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }}
