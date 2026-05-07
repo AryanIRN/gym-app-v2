@@ -5,6 +5,7 @@ import { THEME } from '@/lib/theme'
 import ProgressChart from './ProgressChart'
 import OneRepMaxCalculator from './OneRepMaxCalculator'
 import PageHeader from '@/app/components/ui/PageHeader'
+import { Skeleton, SkeletonList } from '@/app/components/ui/Skeleton'
 
 interface CodexEntry {
   naam: string
@@ -201,8 +202,13 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
   }
 
   if (loading) return (
-    <div className="py-20 text-center text-neutral-500 uppercase text-[10px] font-black tracking-[0.3em] animate-pulse">
-      Verbinden met Titan Database...
+    <div className="space-y-6">
+      <div className="text-center space-y-2">
+        <Skeleton className="h-8 w-40 mx-auto" />
+        <Skeleton className="h-3 w-48 mx-auto" />
+      </div>
+      <Skeleton className="h-12 w-full rounded-xl" />
+      <SkeletonList count={8} rowClassName="h-20 rounded-2xl" />
     </div>
   )
 

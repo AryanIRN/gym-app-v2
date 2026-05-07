@@ -6,6 +6,7 @@ import { TimerPill, StepCard, ProgressCard, TacticalHeader } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
 import { todayLocal } from '@/lib/date'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [currentPR, setCurrentPR] = useState(0)
@@ -14,6 +15,12 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [timer, setTimer] = useState<number | null>(null)
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
   const [loading, setLoading] = useState(false)
+  const confirm = useConfirm()
+
+  const switchPhase = async (f: number) => {
+    const ok = await confirm({ title: `Switch naar Fase ${f}?`, message: 'Voortgang in deze fase wordt gereset.', confirmLabel: 'Switch' })
+    if (ok) { setCurrentPhase(f as any); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
+  }
   const [stepNotes, setStepNotes] = useState<Record<number, string>>({})
   const [prAttempts, setPrAttempts] = useState<Record<number, boolean>>({})
 
@@ -184,7 +191,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
         {[1, 2, 3, 4, 5].map((f) => (
           <button 
             key={f} 
-            onClick={() => {if(confirm(`Switch naar Fase ${f}?`)){setCurrentPhase(f as any); setCompletedSteps([]); setActiveStep(0); setTimer(null);}}}
+            onClick={() => switchPhase(f)}
             className={`flex-1 py-3 text-[9px] font-black rounded-xl transition-all ${
               currentPhase === f 
               ? (f === 5 ? 'bg-orange-600 text-white shadow-lg' : f === 4 ? 'bg-green-600 text-white' : 'bg-primary text-white shadow-lg shadow-primary/20') 

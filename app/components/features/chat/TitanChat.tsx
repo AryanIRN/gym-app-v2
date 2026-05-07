@@ -1,10 +1,10 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { chatWithTitan } from '@/app/actions'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Trash2 } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 // Markdown formatter
 const formatMessage = (text: string) => {
@@ -34,6 +34,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   const [loading, setLoading] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const confirm = useConfirm()
 
   // Chat history laden bij opstart
   useEffect(() => {
@@ -72,7 +73,13 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
 
   // Chat history wissen
   const clearHistory = async () => {
-    if (!confirm('Alle chatgeschiedenis wissen?')) return
+    const ok = await confirm({
+      title: 'Alle chatgeschiedenis wissen?',
+      message: 'Dit kan niet ongedaan gemaakt worden — alle eerdere berichten met Titan zijn weg.',
+      destructive: true,
+      confirmLabel: 'Wis alles'
+    })
+    if (!ok) return
     await supabase.from('chat_messages').delete().eq('username', currentUser)
     setMessages([{ role: 'titan', content: `Geheugen gewist. Wat kan ik voor je doen, ${currentUser}?` }])
   }
@@ -145,22 +152,40 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         recentChat.length > 0 ? `\nEerdere chatberichten:\n${chatHistoryStr}` : null,
       ].filter(Boolean).join('\n')
 
-      const res = await chatWithTitan(userMsg, contextSummary)
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: userMsg, context: contextSummary })
+      })
 
-      const titanReply = res.text
-      setMessages(prev => [...prev, {
-        role: 'titan',
-        content: titanReply,
-        usage: res.usage,
-        cost: res.cost
-      }])
+      if (!response.ok || !response.body) throw new Error('Stream failed')
 
-      // Titan antwoord ook opslaan
-      await saveMessage('titan', titanReply)
+      const reader = response.body.getReader()
+      const decoder = new TextDecoder()
+      let fullText = ''
+      let started = false
 
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        fullText += decoder.decode(value, { stream: true })
+        if (!started) {
+          // First chunk — replace typing indicator with real message
+          started = true
+          setMessages(prev => [...prev, { role: 'titan', content: fullText }])
+        } else {
+          setMessages(prev => {
+            const next = [...prev]
+            const last = next[next.length - 1]
+            if (last?.role === 'titan') next[next.length - 1] = { ...last, content: fullText }
+            return next
+          })
+        }
+      }
+
+      await saveMessage('titan', fullText)
     } catch (error) {
-      const errMsg = "ERROR: Verbinding met Titan Core verbroken."
-      setMessages(prev => [...prev, { role: 'titan', content: errMsg }])
+      setMessages(prev => [...prev, { role: 'titan', content: 'ERROR: Verbinding met Titan Core verbroken.' }])
     } finally {
       setLoading(false)
     }
@@ -213,8 +238,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           ))
         )}
 
-        {/* TYPING INDICATOR */}
-        {loading && (
+        {/* TYPING INDICATOR (only while waiting for first stream chunk) */}
+        {loading && messages[messages.length - 1]?.role === 'user' && (
           <div className="flex flex-col items-start animate-pulse">
             <div className="bg-neutral-900 border border-white/5 p-4 rounded-2xl rounded-tl-none flex gap-1">
               <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />

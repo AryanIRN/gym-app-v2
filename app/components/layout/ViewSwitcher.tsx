@@ -8,6 +8,7 @@ import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
 import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
+import WeeklyRecap from '@/app/components/features/workout/WeeklyRecap'
 
 // Dynamic Imports (Loaded only when the view is active to improve Time To Interactive)
 const PRDashboard = dynamic(() => import('@/app/components/features/codex/PRDashboard'))
@@ -32,14 +33,19 @@ export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
     case 'dashboard':
       return (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
-           <UnifiedCalendar 
-                selectedDate={data.selectedDate} 
-                onDateSelect={data.setSelectedDate} 
-                refreshTrigger={data.refreshTrigger} 
-                weeklyGoal={data.weeklyGoal} 
-                currentUser={currentUser} 
+           <WeeklyRecap
+                currentUser={currentUser}
+                weeklyGoal={data.weeklyGoal}
+                refreshTrigger={data.refreshTrigger}
            />
-           <ScheduledSession 
+           <UnifiedCalendar
+                selectedDate={data.selectedDate}
+                onDateSelect={data.setSelectedDate}
+                refreshTrigger={data.refreshTrigger}
+                weeklyGoal={data.weeklyGoal}
+                currentUser={currentUser}
+           />
+           <ScheduledSession
                 currentUser={currentUser} 
                 selectedDate={data.selectedDate} 
                 onApply={data.applyTemplate} 

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { CalendarClock, ChevronRight, X } from 'lucide-react'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 interface ScheduledSessionProps {
   currentUser: string
@@ -16,6 +17,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
   const [isStarting, setIsStarting] = useState(false)
   const [isPlanning, setIsPlanning] = useState(false)
   const [templates, setTemplates] = useState<any[]>([])
+  const confirm = useConfirm()
 
   const fetchSchedule = async () => {
     setLoading(true)
@@ -111,7 +113,8 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
   }
 
   const cancelSchedule = async () => {
-    if (!confirm('Geplande sessie verwijderen?')) return
+    const ok = await confirm({ title: 'Geplande sessie verwijderen?', destructive: true, confirmLabel: 'Verwijder' })
+    if (!ok) return
     let error
     if (schedule.is_recurring) {
       ;({ error } = await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true }))
