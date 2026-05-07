@@ -58,6 +58,7 @@ export async function getGymAdvice(prompt: string) {
 // 2. DEEP ANALYSIS (Flash is slim genoeg, geen Pro nodig)
 export async function getTitanDeepAnalysis(prompt: string) {
   try {
+    if (!apiKey) throw new Error("GEMINI_API_KEY ontbreekt");
     const modelName = "gemini-3.1-flash-preview";
     const model = genAI.getGenerativeModel({
       model: modelName,
@@ -184,12 +185,14 @@ export async function processVoiceCommand(transcript: string) {
 // --- DB UTILITIES ---
 
 export async function deleteLog(id: string) {
-  await supabase.from('logs').delete().eq('id', id);
+  const { error } = await supabase.from('logs').delete().eq('id', id);
+  if (error) { console.error('DELETE LOG ERROR:', error.message); return { success: false } }
   return { success: true };
 }
 
 export async function updateLog(id: string, updates: any) {
-  await supabase.from('logs').update(updates).eq('id', id);
+  const { error } = await supabase.from('logs').update(updates).eq('id', id);
+  if (error) { console.error('UPDATE LOG ERROR:', error.message); return { success: false } }
   return { success: true };
 }
 

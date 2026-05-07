@@ -251,7 +251,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                           return (
                             <div key={i} className="flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded">
                               <div className="flex items-center gap-2">
-                                <span className="text-neutral-600 font-mono text-[9px] w-5">0{i + 1}</span>
+                                <span className="text-neutral-600 font-mono text-[9px] w-5">{i + 1 < 10 ? `0${i + 1}` : `${i + 1}`}</span>
                                 {setBadge}
                                 {smallStatusBadge}
                               </div>
