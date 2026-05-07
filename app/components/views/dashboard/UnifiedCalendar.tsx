@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
+import { todayLocal, toLocalDateString } from '@/lib/date'
 
 interface UnifiedCalendarProps {
   selectedDate: string
@@ -15,7 +16,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
   const [activeDays, setActiveDays] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date(selectedDate))
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = todayLocal()
 
   useEffect(() => {
     const fetch = async () => {
@@ -23,11 +24,11 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
       const day = curr.getDay()
       const diff = curr.getDate() - day + (day === 0 ? -6 : 1)
       const monday = new Date(curr.setDate(diff))
-      const first = monday.toISOString().split('T')[0]
+      const first = toLocalDateString(monday)
 
       const sunday = new Date(monday)
       sunday.setDate(monday.getDate() + 6)
-      const last = sunday.toISOString().split('T')[0]
+      const last = toLocalDateString(sunday)
 
       const { data: logs, error } = await supabase
         .from('logs')
@@ -75,7 +76,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
     return Array.from({ length: 7 }).map((_, i) => {
         const d = new Date(monday)
         d.setDate(monday.getDate() + i)
-        return d.toISOString().split('T')[0]
+        return toLocalDateString(d)
     })
   }
 

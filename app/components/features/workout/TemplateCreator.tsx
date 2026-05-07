@@ -19,7 +19,7 @@ interface TemplateCreatorProps {
   initialData?: any
 }
 
-const generateId = () => Math.random().toString(36).substr(2, 9)
+const generateId = () => Math.random().toString(36).substring(2, 11)
 
 export default function TemplateCreator({ onSave, currentUser, initialData }: TemplateCreatorProps) {
   const [templateNaam, setTemplateNaam] = useState(initialData?.naam || '')
@@ -75,8 +75,10 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     try {
       let templateId = initialData?.id
       if (initialData) {
-        await supabase.from('templates').update({ naam: templateNaam }).eq('id', initialData.id)
-        await supabase.from('template_oefeningen').delete().eq('template_id', initialData.id)
+        const { error: updErr } = await supabase.from('templates').update({ naam: templateNaam }).eq('id', initialData.id)
+        if (updErr) throw updErr
+        const { error: delErr } = await supabase.from('template_oefeningen').delete().eq('template_id', initialData.id)
+        if (delErr) throw delErr
       } else {
         const { data, error } = await supabase
           .from('templates')
@@ -93,7 +95,8 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         volgorde: index
       }))
 
-      await supabase.from('template_oefeningen').insert(oefeningenData)
+      const { error: insErr } = await supabase.from('template_oefeningen').insert(oefeningenData)
+      if (insErr) throw insErr
       onSave()
     } catch (err) {
       console.error(err)

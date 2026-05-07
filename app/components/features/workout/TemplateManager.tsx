@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import TemplateCreator from './TemplateCreator'
 import { Plus, ChevronRight, Trash2, Pencil, Clock, CalendarClock } from 'lucide-react'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 export default function TemplateManager({ selectedDate, onApply, currentUser }: any) {
   const [templates, setTemplates] = useState<any[]>([])
@@ -24,9 +25,14 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   useEffect(() => { fetchTemplates() }, [currentUser])
 
   const deleteTemplate = async (id: number, e: React.MouseEvent) => {
-    e.stopPropagation() 
+    e.stopPropagation()
     if (!confirm("Dit schema permanent verwijderen?")) return
-    await supabase.from('templates').delete().eq('id', id)
+    const { error } = await supabase.from('templates').delete().eq('id', id)
+    if (error) {
+      console.error('Fout bij verwijderen template:', error)
+      alert('Verwijderen mislukt — probeer opnieuw')
+      return
+    }
     fetchTemplates()
   }
 
@@ -48,18 +54,25 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
     }))
     
     const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
-    if (!error && inserted) onApply(inserted)
+    if (error) {
+      console.error('Fout bij toepassen template:', error)
+      alert('Schema toepassen mislukt — probeer opnieuw')
+    } else if (inserted) {
+      onApply(inserted)
+    }
     setIsApplying(null)
   }
 
   return (
     <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex justify-between items-center px-2">
-        <div>
-           <h3 className="text-white text-xs font-bold uppercase tracking-widest">Jouw Schema's</h3>
-           <p className="text-[10px] text-neutral-500">Klik op de kaart om toe te voegen</p>
-        </div>
+      <PageHeader
+        title="Schema"
+        accent="Bibliotheek"
+        subtitle="Klik op een kaart om toe te voegen"
+        highlight={`${templates.length} schema's`}
+      />
+
+      <div className="flex justify-end px-2">
         <button onClick={() => { setIsCreating(!isCreating); setEditingTemplate(null); }} className={THEME.btnPrimary + " py-2 px-4 text-[10px]"}>
           {isCreating ? 'Sluit' : '+ Nieuw'}
         </button>

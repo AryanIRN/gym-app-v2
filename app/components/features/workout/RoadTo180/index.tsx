@@ -5,6 +5,7 @@ import { PHASE_INFO, TARGET_GOAL, TARGET_DATE } from './constants'
 import { TimerPill, StepCard, ProgressCard, TacticalHeader } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
+import { todayLocal } from '@/lib/date'
 
 export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [currentPR, setCurrentPR] = useState(0)
@@ -86,7 +87,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
 
   const handleFinish = async () => {
     setLoading(true)
-    const today = new Date().toISOString().split('T')[0]
+    const today = todayLocal()
     
     // Verzamel data van alle stappen
     const finalSets = activeSteps.map((step, idx) => {
