@@ -11,7 +11,7 @@ interface SettingsProps {
   triggerRefresh?: () => void;
 }
 
-const THEMES = [
+const THEMES_INTENSE = [
   { id: 'titan', name: 'Titan', color: 'bg-blue-600' },
   { id: 'ares', name: 'Ares', color: 'bg-red-600' },
   { id: 'hulk', name: 'Hulk', color: 'bg-green-600' },
@@ -22,6 +22,15 @@ const THEMES = [
   { id: 'galaxy', name: 'Galaxy', color: 'bg-gradient-to-br from-indigo-500 to-pink-500' },
   { id: 'miami', name: 'Miami', color: 'bg-gradient-to-br from-pink-500 to-cyan-400' },
   { id: 'custom', name: 'Custom', color: 'bg-gradient-to-br from-neutral-300 to-neutral-600' },
+]
+
+const THEMES_MINIMAL = [
+  { id: 'mist', name: 'Mist', color: 'bg-slate-500' },
+  { id: 'sand', name: 'Sand', color: 'bg-yellow-700' },
+  { id: 'sage', name: 'Sage', color: 'bg-[#4d7c5f]' },
+  { id: 'dust', name: 'Dust', color: 'bg-[#9f6060]' },
+  { id: 'slate', name: 'Slate', color: 'bg-slate-600' },
+  { id: 'linen', name: 'Linen', color: 'bg-[#a08060]' },
 ]
 
 const DAYS = [
@@ -287,38 +296,64 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {THEMES.map((theme) => (
-              <div key={theme.id} className="relative">
-                <button
-                  onClick={() => changeTheme(theme.id)}
-                  className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
-                    ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10'
-                    : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                    }`}
-                >
-                  {theme.id === 'custom' ? (
-                    <div 
-                      className="w-6 h-6 rounded-full shadow-md border border-white/10 flex items-center justify-center overflow-hidden" 
-                      style={{ background: customColor }}
+          <div className="space-y-5">
+            {/* Intense */}
+            <div>
+              <p className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.3em] mb-2">Intensief</p>
+              <div className="grid grid-cols-3 gap-2">
+                {THEMES_INTENSE.map((theme) => (
+                  <div key={theme.id} className="relative">
+                    <button
+                      onClick={() => changeTheme(theme.id)}
+                      className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
+                        ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10'
+                        : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
+                        }`}
                     >
-                      <input 
-                        type="color" 
-                        value={customColor} 
-                        onChange={handleCustomColorChange}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      />
-                    </div>
-                  ) : (
-                    <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
-                  )}
-                  <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
-                </button>
-                {theme.id === 'custom' && currentTheme === 'custom' && (
-                  <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)] pointer-events-none" />
-                )}
+                      {theme.id === 'custom' ? (
+                        <div
+                          className="w-6 h-6 rounded-full shadow-md border border-white/10 flex items-center justify-center overflow-hidden"
+                          style={{ background: customColor }}
+                        >
+                          <input
+                            type="color"
+                            value={customColor}
+                            onChange={handleCustomColorChange}
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                          />
+                        </div>
+                      ) : (
+                        <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
+                      )}
+                      <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+                    </button>
+                    {theme.id === 'custom' && currentTheme === 'custom' && (
+                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)] pointer-events-none" />
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {/* Minimalistisch */}
+            <div>
+              <p className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.3em] mb-2">Minimalistisch</p>
+              <div className="grid grid-cols-3 gap-2">
+                {THEMES_MINIMAL.map((theme) => (
+                  <button
+                    key={theme.id}
+                    onClick={() => changeTheme(theme.id)}
+                    className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
+                      ? 'bg-white/10 border-white/30 text-white'
+                      : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
+                      }`}
+                  >
+                    <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
+                    <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

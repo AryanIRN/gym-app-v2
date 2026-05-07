@@ -70,6 +70,44 @@
   --accent: #22d3ee;  /* Cyan-400 */
 }
 
+/* --- MINIMALISTISCH --- */
+
+/* MIST (Koel grijsblauw) */
+[data-theme='mist'] {
+  --primary: #64748b;
+  --accent: #94a3b8;
+}
+
+/* SAND (Warm zandbeige) */
+[data-theme='sand'] {
+  --primary: #a16207;
+  --accent: #ca8a04;
+}
+
+/* SAGE (Gedempte salie groen) */
+[data-theme='sage'] {
+  --primary: #4d7c5f;
+  --accent: #6a9e7a;
+}
+
+/* DUST (Warme stofroze) */
+[data-theme='dust'] {
+  --primary: #9f6060;
+  --accent: #b07878;
+}
+
+/* SLATE (Koele leisteen) */
+[data-theme='slate'] {
+  --primary: #475569;
+  --accent: #64748b;
+}
+
+/* LINEN (Warm ivoor) */
+[data-theme='linen'] {
+  --primary: #a08060;
+  --accent: #b8976e;
+}
+
 /* CUSTOM THEME (Handled by JS via inline root styles) */
 [data-theme='custom'] {
   /* Variables will be injected by Settings.tsx */
