@@ -2,11 +2,8 @@
 import { useState } from 'react'
 import { THEME } from '@/lib/theme'
 import {
-  Utensils,
   Trophy,
   Swords,
-  BarChart3,
-  Settings,
   LogOut,
   Award,
   User
@@ -50,14 +47,6 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
 
         {/* LINKERKANT: MODES & CEO SHORTCUTS */}
         <div className="flex gap-2 relative z-10">
-          <HeaderButton
-            icon={<Utensils size={18} />}
-            isActive={currentView === 'fuel'}
-            onClick={() => setCurrentView('fuel')}
-            activeClasses="bg-orange-500/20 border-orange-500/50 text-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.2)]"
-            inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-orange-500"
-          />
-
           <HeaderButton
             icon={<Trophy size={18} />}
             isActive={currentView === 'leaderboard'}

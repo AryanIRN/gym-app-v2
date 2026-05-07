@@ -114,54 +114,7 @@ Regels:
   }
 }
 
-// 4. VISION ANALYSIS (Nutrition Labels & Meals)
-export async function analyzeNutritionLabel(base64Image: string) {
-  try {
-    // We gebruiken de gewone Flash voor Vision (beter in OCR dan Lite)
-    const modelName = "gemini-3.1-flash-preview";
-    const model = genAI.getGenerativeModel({ model: modelName });
-    const imageData = base64Image.includes(',') ? base64Image.split(',')[1] : base64Image;
-
-    const prompt = `
-      Jij bent een AI Vision model. Analyseer deze afbeelding.
-      SCENARIO A: Het is een voedingslabel. Extraheer de exacte macros per 100g.
-      SCENARIO B: Het is een foto van een maaltijd. Schat de ingrediënten en de portiegrootte.
-
-      Antwoord ALTIJD uitsluitend in dit JSON formaat:
-      {
-        "name": "naam van product of maaltijd",
-        "kcal": number,
-        "protein": number,
-        "carbs": number,
-        "fat": number,
-        "detected_ingredients": [
-          {"name": "ingrediënt naam", "amount": "hoeveelheid"}
-        ],
-        "estimatedWeight": number,
-        "isEstimate": boolean
-      }
-    `;
-
-    const result = await model.generateContent([
-      prompt,
-      { inlineData: { data: imageData, mimeType: "image/jpeg" } }
-    ]);
-
-    const response = await result.response;
-    const jsonMatch = response.text().match(/\{[\s\S]*\}/);
-    const usage = response.usageMetadata;
-
-    return {
-      data: jsonMatch ? JSON.parse(jsonMatch[0]) : null,
-      cost: calculateCost(modelName, usage)
-    };
-  } catch (error) {
-    console.error("VISION ERROR:", error);
-    return { data: null, cost: 0 };
-  }
-}
-
-// 5. VOICE COMMAND PARSER
+// 4. VOICE COMMAND PARSER
 export async function processVoiceCommand(transcript: string) {
   try {
     const modelName = "gemini-3.1-flash-lite-preview";
@@ -204,52 +157,3 @@ export async function verifyChatPassword(password: string) {
   return data as boolean;
 }
 
-export async function getProductByBarcode(barcode: string) {
-  try {
-    const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${barcode}.json`);
-    const data = await res.json();
-    if (data.status === 1) {
-      const p = data.product;
-      return {
-        success: true,
-        data: {
-          name: p.product_name || "Onbekend Product",
-          kcal: p.nutriments['energy-kcal_100g'] || 0,
-          protein: p.nutriments.proteins_100g || 0,
-          carbs: p.nutriments.carbohydrates_100g || 0,
-          fat: p.nutriments.fat_100g || 0,
-          brand: p.brands || ""
-        }
-      };
-    }
-    return { success: false, message: "Product niet gevonden" };
-  } catch (error) {
-    return { success: false, message: "Netwerkfout" };
-  }
-}
-
-export async function searchGlobalFood(query: string) {
-  if (!query || query.length < 3) return [];
-  try {
-    const res = await fetch(
-      `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${query}&search_simple=1&action=process&json=1&page_size=8`
-    );
-    const data = await res.json();
-    return data.products
-      .filter((p: any) => p.product_name && p.nutriments)
-      .map((p: any) => ({
-        name: p.product_name,
-        brand: p.brands || '',
-        kcal: Math.round(p.nutriments['energy-kcal_100g'] || 0),
-        protein: p.nutriments.proteins_100g || 0,
-        carbs: p.nutriments.carbohydrates_100g || 0,
-        fat: p.nutriments.fat_100g || 0,
-        sugar: p.nutriments.sugars_100g || 0,
-        fiber: p.nutriments.fiber_100g || 0,
-        satFat: p.nutriments['saturated-fat_100g'] || 0,
-        salt: p.nutriments.salt_100g || 0
-      }));
-  } catch (err: unknown) {
-    return [];
-  }
-}

@@ -2,8 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
-import { Dumbbell, Beef, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush } from 'lucide-react'
-import { FuelProfile } from '../fuel/profile/FuelProfile'
+import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush } from 'lucide-react'
 
 interface SettingsProps {
   weeklyGoal: number;
@@ -36,7 +35,7 @@ const DAYS = [
 ]
 
 export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh }: SettingsProps) {
-  const [activeTab, setActiveTab] = useState<'training' | 'body' | 'app'>('training')
+  const [activeTab, setActiveTab] = useState<'training' | 'app'>('training')
   const [currentTheme, setCurrentTheme] = useState('titan')
   const [customColor, setCustomColor] = useState('#2563eb')
 
@@ -177,15 +176,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
           <Dumbbell size={14} /> Training
         </button>
         <button
-          onClick={() => setActiveTab('body')}
-          className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeTab === 'body'
-            ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
-            : 'text-neutral-500 hover:text-neutral-300'
-            }`}
-        >
-          <Beef size={14} /> Lichaam
-        </button>
-        <button
           onClick={() => setActiveTab('app')}
           className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeTab === 'app'
             ? 'bg-white text-black shadow-lg'
@@ -281,13 +271,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
               </div>
             )}
           </div>
-        </div>
-      )}
-
-      {/* --- BODY TAB (FUEL PROFILE) --- */}
-      {activeTab === 'body' && (
-        <div className="animate-in slide-in-from-right-4 duration-300">
-          <FuelProfile currentUser={currentUser} onUpdateTargets={triggerRefresh} />
         </div>
       )}
 
