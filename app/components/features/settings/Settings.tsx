@@ -25,12 +25,12 @@ const THEMES_INTENSE = [
 ]
 
 const THEMES_MINIMAL = [
-  { id: 'mist', name: 'Mist', color: 'bg-slate-500' },
-  { id: 'sand', name: 'Sand', color: 'bg-yellow-700' },
-  { id: 'sage', name: 'Sage', color: 'bg-[#4d7c5f]' },
-  { id: 'dust', name: 'Dust', color: 'bg-[#9f6060]' },
-  { id: 'slate', name: 'Slate', color: 'bg-slate-600' },
-  { id: 'linen', name: 'Linen', color: 'bg-[#a08060]' },
+  { id: 'wit',       name: 'Wit',      color: 'bg-white' },
+  { id: 'grijs',     name: 'Grijs',    color: 'bg-neutral-400' },
+  { id: 'zilver',    name: 'Zilver',   color: 'bg-slate-300' },
+  { id: 'antraciet', name: 'Antraciet',color: 'bg-neutral-600' },
+  { id: 'krijt',     name: 'Krijt',    color: 'bg-stone-200' },
+  { id: 'carbon',    name: 'Carbon',   color: 'bg-zinc-700' },
 ]
 
 const DAYS = [
