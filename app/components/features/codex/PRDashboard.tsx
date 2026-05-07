@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Search, X } from 'lucide-react'
 import { SetData } from '@/app/types'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 interface PRRecord {
   oefening: string;
@@ -78,11 +79,13 @@ export default function PRDashboard({ currentUser, onSelectExercise }: PRDashboa
   return (
     <div className="space-y-5 pb-20">
 
-      {/* Header */}
-      <div className="pt-4">
-        <h2 className="text-xl font-bold text-white">Persoonlijke Records</h2>
-        <p className="text-sm text-neutral-500 mt-0.5">{prs.length} oefeningen</p>
-      </div>
+      <PageHeader
+        title="Hall of"
+        accent="Fame"
+        subtitle="Persoonlijke Records"
+        highlight={`${prs.length} oefeningen`}
+      />
+
 
       {/* Search */}
       <div className="relative">

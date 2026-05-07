@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import ProgressChart from './ProgressChart'
 import OneRepMaxCalculator from './OneRepMaxCalculator'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 interface CodexEntry {
   naam: string
@@ -207,10 +208,12 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
 
   return (
     <div className="space-y-6">
-      <div className="text-center space-y-2">
-        <h2 className={THEME.heading + " text-2xl italic"}>Titan <span className="text-primary">Codex</span></h2>
-        <p className={THEME.textMuted}>Kennisbank & Statistieken ({exercises.length})</p>
-      </div>
+      <PageHeader
+        title="Titan"
+        accent="Codex"
+        subtitle="Kennisbank & Statistieken"
+        highlight={`${exercises.length} oefeningen`}
+      />
 
       <input
         type="text"

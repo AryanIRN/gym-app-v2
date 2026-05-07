@@ -4,6 +4,7 @@ import { chatWithTitan } from '@/app/actions'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Trash2 } from 'lucide-react'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 // Markdown formatter
 const formatMessage = (text: string) => {
@@ -168,17 +169,22 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   return (
     <div className="flex flex-col h-[650px] sm:h-[600px]">
 
-      {/* --- HEADER BAR --- */}
-      <div className="border-b border-white/5 p-2 flex items-center justify-between rounded-t-xl mb-2 px-3">
-        <p className="text-xs text-neutral-500">
-          Titan AI · {messages.filter(m => m.role === 'user').length} berichten
-        </p>
+      <div className="mb-4">
+        <PageHeader
+          title="Titan"
+          accent="AI"
+          subtitle="Krachtsanalyse Module"
+          highlight={`${messages.filter(m => m.role === 'user').length} berichten`}
+        />
+      </div>
+
+      <div className="flex justify-end -mt-3 mb-2 px-1">
         <button
           onClick={clearHistory}
-          className="text-neutral-600 hover:text-red-500 transition-colors p-1"
+          className="text-neutral-600 hover:text-red-500 transition-colors p-1 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider"
           title="Chat wissen"
         >
-          <Trash2 size={12} />
+          <Trash2 size={12} /> Wissen
         </button>
       </div>
 

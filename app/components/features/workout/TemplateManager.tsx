@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import TemplateCreator from './TemplateCreator'
 import { Plus, ChevronRight, Trash2, Pencil, Clock, CalendarClock } from 'lucide-react'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 export default function TemplateManager({ selectedDate, onApply, currentUser }: any) {
   const [templates, setTemplates] = useState<any[]>([])
@@ -54,12 +55,14 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
 
   return (
     <div className="space-y-6">
-      {/* HEADER */}
-      <div className="flex justify-between items-center px-2">
-        <div>
-           <h3 className="text-white text-xs font-bold uppercase tracking-widest">Jouw Schema's</h3>
-           <p className="text-[10px] text-neutral-500">Klik op de kaart om toe te voegen</p>
-        </div>
+      <PageHeader
+        title="Schema"
+        accent="Bibliotheek"
+        subtitle="Klik op een kaart om toe te voegen"
+        highlight={`${templates.length} schema's`}
+      />
+
+      <div className="flex justify-end px-2">
         <button onClick={() => { setIsCreating(!isCreating); setEditingTemplate(null); }} className={THEME.btnPrimary + " py-2 px-4 text-[10px]"}>
           {isCreating ? 'Sluit' : '+ Nieuw'}
         </button>

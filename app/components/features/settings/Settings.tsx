@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush } from 'lucide-react'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 interface SettingsProps {
   weeklyGoal: number;
@@ -164,9 +165,13 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-2">
-      <div className="text-center space-y-2 mt-4">
-        <h2 className={THEME.heading + " text-2xl uppercase italic font-black"}>Control Center</h2>
-        <p className={THEME.textMuted + " text-[10px] uppercase tracking-[0.2em]"}>Systeem Configuratie</p>
+      <div className="mt-4">
+        <PageHeader
+          title="Control"
+          accent="Center"
+          subtitle="Systeem Configuratie"
+          highlight={currentUser}
+        />
       </div>
 
       {/* TABS NAVIGATION */}

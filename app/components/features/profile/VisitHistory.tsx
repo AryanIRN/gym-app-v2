@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
@@ -61,14 +62,12 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
 
-      <div className="text-center space-y-1">
-        <h2 className={THEME.heading + " text-2xl tracking-widest uppercase"}>
-          Bezoeken <span className="text-primary italic">Archief</span>
-        </h2>
-        <p className="text-[9px] font-black text-neutral-500 uppercase tracking-[0.3em]">
-          Consistentie is koning • <span className="text-white">{currentUser}</span>
-        </p>
-      </div>
+      <PageHeader
+        title="Bezoeken"
+        accent="Archief"
+        subtitle="Consistentie is koning"
+        highlight={currentUser}
+      />
 
       <div className={`${THEME.surface} ${THEME.card}`}>
         <div className="flex justify-between items-center mb-6">

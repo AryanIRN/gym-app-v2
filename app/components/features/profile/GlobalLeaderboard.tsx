@@ -15,6 +15,7 @@ import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend, BarChart, Bar, Cell
 } from 'recharts'
+import PageHeader from '@/app/components/ui/PageHeader'
 
 const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
 
@@ -143,6 +144,12 @@ export default function GlobalLeaderboard() {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-700 pb-20 max-w-lg mx-auto">
+
+      <PageHeader
+        title="Globale"
+        accent="Ranglijst"
+        subtitle="Wereldwijde competitie"
+      />
 
       {/* COUNTDOWN */}
       <div className="grid grid-cols-4 gap-2">

@@ -104,6 +104,36 @@
   /* Variables will be injected by Settings.tsx */
 }
 
+/* --- MINIMALISTISCH: rustigere typografie --- */
+[data-theme='inkwash'] .page-header-title,
+[data-theme='creme']   .page-header-title,
+[data-theme='steel']   .page-header-title,
+[data-theme='taupe']   .page-header-title {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+[data-theme='inkwash'] .page-header-accent,
+[data-theme='creme']   .page-header-accent,
+[data-theme='steel']   .page-header-accent,
+[data-theme='taupe']   .page-header-accent {
+  font-style: normal;
+  color: var(--primary);
+  font-weight: 400;
+}
+
+[data-theme='inkwash'] .page-header-subtitle,
+[data-theme='creme']   .page-header-subtitle,
+[data-theme='steel']   .page-header-subtitle,
+[data-theme='taupe']   .page-header-subtitle {
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgb(115 115 115);
+}
+
 /* 3. BASIS STYLES */
 body {
   background-color: var(--background);
