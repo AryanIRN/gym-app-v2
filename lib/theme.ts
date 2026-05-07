@@ -1,8 +1,8 @@
 export const THEME = {
   // Kleuren & Containers
-  bg: "bg-[#09090b]",
-  surface: "bg-neutral-900/50 border border-white/[0.06]",
-  surfaceAccent: "bg-neutral-900 border-primary/20",
+  bg: "bg-background",
+  surface: "bg-surface/50 border border-white/[0.06]",
+  surfaceAccent: "bg-surface border-primary/20",
 
   // Layout elementen
   card: "p-5 rounded-2xl border transition-all duration-200",

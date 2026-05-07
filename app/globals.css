@@ -4,19 +4,22 @@
 @theme {
   --color-primary: var(--primary);
   --color-accent: var(--accent);
-  
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-chrome: var(--chrome);
+  --color-surface: var(--surface-color);
 }
 
 /* 2. KLEUR DEFINITIES */
 :root {
   --background: #09090b; /* Zinc-950 */
   --foreground: #ededed;
+  --chrome: #000000;       /* Header / nav achtergrond */
+  --surface-color: #171717; /* Kaart achtergrond (neutral-900) */
 
   /* DEFAULT: TITAN (Blauw) */
-  --primary: #2563eb; 
-  --accent: #3b82f6; 
+  --primary: #2563eb;
+  --accent: #3b82f6;
 }
 
 /* ARES (Rood) */
@@ -76,36 +79,54 @@
 [data-theme='mist'] {
   --primary: #64748b;
   --accent: #94a3b8;
+  --background: #0e1319;
+  --chrome: #090e14;
+  --surface-color: #182030;
 }
 
 /* SAND (Warm zandbeige) */
 [data-theme='sand'] {
   --primary: #a16207;
   --accent: #ca8a04;
+  --background: #131009;
+  --chrome: #0e0b06;
+  --surface-color: #201c10;
 }
 
 /* SAGE (Gedempte salie groen) */
 [data-theme='sage'] {
   --primary: #4d7c5f;
   --accent: #6a9e7a;
+  --background: #0c1310;
+  --chrome: #080f0b;
+  --surface-color: #152018;
 }
 
 /* DUST (Warme stofroze) */
 [data-theme='dust'] {
   --primary: #9f6060;
   --accent: #b07878;
+  --background: #130d0d;
+  --chrome: #0f0909;
+  --surface-color: #201515;
 }
 
 /* SLATE (Koele leisteen) */
 [data-theme='slate'] {
   --primary: #475569;
   --accent: #64748b;
+  --background: #0d1119;
+  --chrome: #090c14;
+  --surface-color: #141c2a;
 }
 
 /* LINEN (Warm ivoor) */
 [data-theme='linen'] {
   --primary: #a08060;
   --accent: #b8976e;
+  --background: #130f0c;
+  --chrome: #0e0b08;
+  --surface-color: #201c16;
 }
 
 /* CUSTOM THEME (Handled by JS via inline root styles) */

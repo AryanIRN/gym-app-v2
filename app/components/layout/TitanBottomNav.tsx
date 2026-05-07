@@ -16,7 +16,7 @@ interface NavProps {
 
 export default function TitanBottomNav({ currentView, setCurrentView, editingLog }: NavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 bg-black/90 backdrop-blur-xl border-t border-white/10 pb-5 pt-3 px-6 shadow-2xl safe-area-pb">
+    <nav className="fixed bottom-0 left-0 w-full z-50 bg-chrome/90 backdrop-blur-xl border-t border-white/10 pb-5 pt-3 px-6 shadow-2xl safe-area-pb">
       <div className="max-w-lg mx-auto flex justify-between items-center">
         
         {/* LINKER KANT */}
