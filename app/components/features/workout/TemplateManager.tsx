@@ -25,9 +25,14 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   useEffect(() => { fetchTemplates() }, [currentUser])
 
   const deleteTemplate = async (id: number, e: React.MouseEvent) => {
-    e.stopPropagation() 
+    e.stopPropagation()
     if (!confirm("Dit schema permanent verwijderen?")) return
-    await supabase.from('templates').delete().eq('id', id)
+    const { error } = await supabase.from('templates').delete().eq('id', id)
+    if (error) {
+      console.error('Fout bij verwijderen template:', error)
+      alert('Verwijderen mislukt — probeer opnieuw')
+      return
+    }
     fetchTemplates()
   }
 
@@ -49,7 +54,12 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
     }))
     
     const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
-    if (!error && inserted) onApply(inserted)
+    if (error) {
+      console.error('Fout bij toepassen template:', error)
+      alert('Schema toepassen mislukt — probeer opnieuw')
+    } else if (inserted) {
+      onApply(inserted)
+    }
     setIsApplying(null)
   }
 

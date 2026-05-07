@@ -1,9 +1,10 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { todayLocal } from '@/lib/date'
 
 export function useTitanData(currentUser: string | null, supabase: any) {
   // --- UI STATE ---
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0])
+  const [selectedDate, setSelectedDate] = useState<string>(todayLocal())
   const [currentView, setCurrentView] = useState('dashboard')
 
   // --- APP DATA ---

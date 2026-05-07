@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import PageHeader from '@/app/components/ui/PageHeader'
+import { todayLocal } from '@/lib/date'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
@@ -90,7 +91,7 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
 
             const hasVisited = visits.includes(dateStr)
             const isPR = prDays.includes(dateStr)
-            const isToday = dateStr === new Date().toISOString().split('T')[0]
+            const isToday = dateStr === todayLocal()
 
             let btnClass = 'bg-white/5 border-transparent text-neutral-600 hover:border-white/10'
             if (hasVisited) {
