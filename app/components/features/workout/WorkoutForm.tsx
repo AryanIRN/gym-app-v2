@@ -23,7 +23,7 @@ interface WorkoutFormProps {
 }
 
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
-  const { fetchGhostRecord, saveLog, fetchTodayExerciseSets, fetchExercises } = useWorkoutData(currentUser)
+  const { fetchGhostRecord, saveLog, fetchTodayExerciseSets, fetchAllTimeMax, fetchExercises } = useWorkoutData(currentUser)
   const [naam, setNaam] = useState('')
   const [sets, setSets] = useState<{ id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }[]>([
     { id: 'init-1', gewicht: '', reps: '', type: 'work', locked: false }
@@ -45,7 +45,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const generateId = () => Math.random().toString(36).substr(2, 9)
+  const generateId = () => Math.random().toString(36).substring(2, 11)
 
   // Sluit dropdown als je buiten klikt
   useEffect(() => {
@@ -149,43 +149,43 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         categorie: selCat || matching?.categorie || 'Overig' 
     }
 
-    // --- OPTIMISTIC UI: Clear form instantly ---
-    if (!initialLog) { 
-      setNaam(''); 
-      setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }]); 
-      setNotitie(''); 
-      setIntensity(null); 
-      setSelCat(null); 
-      setWarmupTarget(''); 
-      setShowWarmupWizard(false); 
-      setGhostNote('');
-    } else { 
-      if (onCancelEdit) onCancelEdit() 
-    }
+    // --- SERVER UPDATE ---
+    const [todayLogs, allTimeMax] = await Promise.all([
+      fetchTodayExerciseSets(payload.oefening_naam, selectedDate),
+      fetchAllTimeMax(payload.oefening_naam)
+    ])
+
+    let maxToday = 0
+    todayLogs.forEach((log: any) => log.sets_data.forEach((s: {gewicht: number, type?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset') maxToday = s.gewicht }))
+
+    const { error } = await saveLog(payload, initialLog?.id ? String(initialLog.id) : undefined)
     setIsSaving(false)
 
-    // --- SERVER UPDATE IN BACKGROUND ---
-    ;(async () => {
-      const todayLogs = await fetchTodayExerciseSets(payload.oefening_naam, selectedDate)
-      let maxToday = 0
-      todayLogs.forEach((log: any) => log.sets_data.forEach((s: {gewicht: number, type?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset') maxToday = s.gewicht }))
+    if (!error) {
+      // Clear form after confirmed save
+      if (!initialLog) {
+        setNaam('')
+        setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }])
+        setNotitie('')
+        setIntensity(null)
+        setSelCat(null)
+        setWarmupTarget('')
+        setShowWarmupWizard(false)
+        setGhostNote('')
 
-      const { error } = await saveLog(payload, initialLog?.id ? String(initialLog.id) : undefined)
-
-      if (!error) {
-        if (!initialLog && ghostSets && ghostSets.length > 0) {
-          const currentMax = Math.max(...validSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset').map(s => Number(s.gewicht)))
-          const prevMax = Math.max(...ghostSets.filter((s: {type?: string}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht))
-          
-          if (prevMax > 0 && currentMax > prevMax && currentMax > maxToday && intensity !== 'failed') {
-              confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
-              setShowPRCard({ exercise: payload.oefening_naam, weight: currentMax, reps: validSets.find(s => s.gewicht === currentMax)?.reps || 0 })
+        const workSets = validSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset')
+        if (workSets.length > 0) {
+          const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
+          if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+            setShowPRCard({ exercise: payload.oefening_naam, weight: currentMax, reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0 })
           }
         }
-        // Trigger parent component to fetch the newly inserted log in the background
-        onSaved()
+      } else {
+        if (onCancelEdit) onCancelEdit()
       }
-    })()
+      onSaved()
+    }
   }
 
   // Filter logica voor de custom dropdown

@@ -22,14 +22,17 @@ export function useWorkoutData(currentUser: string) {
   }, [currentUser])
 
   const removeLog = async (id: string, date: string) => {
-    // Optimistic UI Removal
+    const snapshot = logs.filter(log => log.id === id)
     setLogs(curr => curr.filter(log => log.id !== id))
-    
-    // Server Execution
-    await deleteLog(id)
-    
-    // Background Sync
-    fetchSessionLogs(date)
+
+    const result = await deleteLog(id)
+
+    if (!result.success) {
+      // Restore the item if the delete failed
+      setLogs(curr => [...snapshot, ...curr])
+    } else {
+      fetchSessionLogs(date)
+    }
   }
 
   const fetchGhostRecord = useCallback(async (exerciseName: string, selectedDate: string) => {
@@ -65,6 +68,22 @@ export function useWorkoutData(currentUser: string) {
     return data || []
   }
 
+  const fetchAllTimeMax = async (exerciseName: string): Promise<number> => {
+    const { data } = await supabase
+      .from('logs')
+      .select('sets_data')
+      .eq('oefening_naam', exerciseName)
+      .eq('username', currentUser)
+    if (!data) return 0
+    let max = 0
+    data.forEach(log => {
+      log.sets_data?.forEach((s: { gewicht: number; type?: string }) => {
+        if (s.type !== 'warmup' && s.type !== 'opwarmset' && (s.gewicht || 0) > max) max = s.gewicht
+      })
+    })
+    return max
+  }
+
   const fetchExercises = async () => {
     const { data } = await supabase.from('oefeningen').select('naam, categorie').order('naam')
     return data || []
@@ -78,6 +97,7 @@ export function useWorkoutData(currentUser: string) {
     fetchGhostRecord,
     saveLog,
     fetchTodayExerciseSets,
+    fetchAllTimeMax,
     fetchExercises
   }
 }
