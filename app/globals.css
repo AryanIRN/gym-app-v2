@@ -75,58 +75,40 @@
 
 /* --- MINIMALISTISCH --- */
 
-/* MIST (Koel grijsblauw) */
-[data-theme='mist'] {
-  --primary: #64748b;
+/* WIT (Puur wit accent) */
+[data-theme='wit'] {
+  --primary: #ffffff;
+  --accent: #d4d4d4;
+}
+
+/* GRIJS (Neutraal middengrijs) */
+[data-theme='grijs'] {
+  --primary: #a3a3a3;
+  --accent: #737373;
+}
+
+/* ZILVER (Koeler lichtgrijs) */
+[data-theme='zilver'] {
+  --primary: #cbd5e1;
   --accent: #94a3b8;
-  --background: #0e1319;
-  --chrome: #090e14;
-  --surface-color: #182030;
 }
 
-/* SAND (Warm zandbeige) */
-[data-theme='sand'] {
-  --primary: #a16207;
-  --accent: #ca8a04;
-  --background: #131009;
-  --chrome: #0e0b06;
-  --surface-color: #201c10;
+/* ANTRACIET (Donkergrijs) */
+[data-theme='antraciet'] {
+  --primary: #525252;
+  --accent: #404040;
 }
 
-/* SAGE (Gedempte salie groen) */
-[data-theme='sage'] {
-  --primary: #4d7c5f;
-  --accent: #6a9e7a;
-  --background: #0c1310;
-  --chrome: #080f0b;
-  --surface-color: #152018;
+/* KRIJT (Warm gebroken wit) */
+[data-theme='krijt'] {
+  --primary: #e5e0d8;
+  --accent: #c7c0b5;
 }
 
-/* DUST (Warme stofroze) */
-[data-theme='dust'] {
-  --primary: #9f6060;
-  --accent: #b07878;
-  --background: #130d0d;
-  --chrome: #0f0909;
-  --surface-color: #201515;
-}
-
-/* SLATE (Koele leisteen) */
-[data-theme='slate'] {
-  --primary: #475569;
-  --accent: #64748b;
-  --background: #0d1119;
-  --chrome: #090c14;
-  --surface-color: #141c2a;
-}
-
-/* LINEN (Warm ivoor) */
-[data-theme='linen'] {
-  --primary: #a08060;
-  --accent: #b8976e;
-  --background: #130f0c;
-  --chrome: #0e0b08;
-  --surface-color: #201c16;
+/* CARBON (Bijna zwart maar zichtbaar) */
+[data-theme='carbon'] {
+  --primary: #3f3f46;
+  --accent: #52525b;
 }
 
 /* CUSTOM THEME (Handled by JS via inline root styles) */
