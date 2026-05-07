@@ -50,12 +50,10 @@ export default function Home() {
         editingLog={data.editingLog}
       />
 
-{/* In page.tsx bij de BACKGROUND FX div */}
-<div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000 
-  ${data.currentView === 'fuel' ? 'bg-orange-500/10' : 
-    data.currentView === 'road-to-180' ? 'bg-orange-600/20' : 
-    data.currentView === 'hall-of-fame' ? 'bg-amber-500/15' : // <--- Hall of Fame glow toegevoegd
-    'bg-primary/5'}`} 
+<div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000
+  ${data.currentView === 'road-to-180' ? 'bg-orange-600/20' :
+    data.currentView === 'hall-of-fame' ? 'bg-amber-500/15' :
+    'bg-primary/5'}`}
 />
     </main>
   )
