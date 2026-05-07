@@ -75,40 +75,28 @@
 
 /* --- MINIMALISTISCH --- */
 
-/* WIT (Puur wit accent) */
-[data-theme='wit'] {
-  --primary: #ffffff;
-  --accent: #d4d4d4;
+/* INK WASH (#252525 / #CFCFCF / #7D7D7D / #545454) */
+[data-theme='inkwash'] {
+  --primary: #cfcfcf;
+  --accent: #7d7d7d;
 }
 
-/* GRIJS (Neutraal middengrijs) */
-[data-theme='grijs'] {
-  --primary: #a3a3a3;
-  --accent: #737373;
+/* CRÈME (warm beige: #EDEDE9 / #D6CCC2 / #F5EBE0 / #E3D5CA / #D5BDAF) */
+[data-theme='creme'] {
+  --primary: #d6ccc2;
+  --accent: #e3d5ca;
 }
 
-/* ZILVER (Koeler lichtgrijs) */
-[data-theme='zilver'] {
-  --primary: #cbd5e1;
-  --accent: #94a3b8;
+/* STEEL (clean grays: #ADB5BD / #6C757D / #495057 / #343A40) */
+[data-theme='steel'] {
+  --primary: #adb5bd;
+  --accent: #6c757d;
 }
 
-/* ANTRACIET (Donkergrijs) */
-[data-theme='antraciet'] {
-  --primary: #525252;
-  --accent: #404040;
-}
-
-/* KRIJT (Warm gebroken wit) */
-[data-theme='krijt'] {
-  --primary: #e5e0d8;
-  --accent: #c7c0b5;
-}
-
-/* CARBON (Bijna zwart maar zichtbaar) */
-[data-theme='carbon'] {
-  --primary: #3f3f46;
-  --accent: #52525b;
+/* TAUPE (warm earthy: #463F3A / #8A817C / #BCB8B1 / #F4F3EE / #E0AFA0) */
+[data-theme='taupe'] {
+  --primary: #bcb8b1;
+  --accent: #8a817c;
 }
 
 /* CUSTOM THEME (Handled by JS via inline root styles) */
