@@ -132,12 +132,12 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
               paddingBottom: '1rem'
             }}
           >
-            <div className={`relative overflow-hidden transition-all duration-500 rounded-[2.5rem] border ${isOpen ? 'z-20 shadow-2xl scale-[1.01]' : 'z-10'
+            <div className={`relative overflow-hidden transition-all duration-300 border ${isOpen ? 'z-20' : 'z-10'
               } ${isWarRoom
                 ? (isFailed
-                  ? 'bg-neutral-900 border-red-500/30'
-                  : `bg-gradient-to-br from-neutral-900 via-neutral-900 to-orange-950/30 border-orange-500/30 shadow-[0_0_30px_rgba(249,115,22,0.1)] ${isSuccess ? 'shadow-orange-500/10' : ''}`)
-                : 'bg-neutral-900/40 border-white/5 backdrop-blur-md shadow-xl'
+                  ? 'rounded-3xl bg-neutral-900 border-red-500/30'
+                  : `rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-900 to-orange-950/30 border-orange-500/30 shadow-[0_0_30px_rgba(249,115,22,0.1)]`)
+                : 'rounded-2xl bg-neutral-900/50 border-white/[0.06]'
               }`}>
 
               {/* TACTICAL HUD ACCENTS FOR WAR ROOM */}
@@ -160,23 +160,23 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 )}
 
                 <div className="mb-1 pointer-events-none">
-                  <span className={isWarRoom 
-                    ? 'text-orange-500/60 text-[8px] font-black uppercase tracking-[0.4em] italic' 
-                    : "text-neutral-500 text-[9px] uppercase font-black tracking-widest"}>
-                    {isWarRoom ? (phaseName || 'WAR ROOM PROTOCOL') : log.categorie}
+                  <span className={isWarRoom
+                    ? 'text-orange-500/60 text-[8px] font-bold uppercase tracking-[0.3em] italic'
+                    : "text-neutral-600 text-[10px] uppercase tracking-wider"}>
+                    {isWarRoom ? (phaseName || 'WAR ROOM') : log.categorie}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex-1 min-w-0 pr-4">
-                    <h3 className={`text-sm uppercase tracking-tighter flex items-center gap-2 ${isWarRoom ? 'font-black italic text-white' : 'font-bold text-neutral-100'}`}>
+                    <h3 className={`text-sm flex items-center gap-2 ${isWarRoom ? 'font-black italic uppercase tracking-tight text-white' : 'font-medium text-neutral-100'}`}>
                       <span className="truncate">{log.oefening_naam}</span>
                       {isWarRoom && <div className={`w-1 h-3 rounded-full ${isFailed ? 'bg-red-500' : 'bg-orange-500'}`} />}
-                      
-                      {intensity === 'easy' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-green-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-green-500" /> Makkelijk</span>}
-                      {intensity === 'solid' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-orange-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-orange-500 shadow-[0_0_8px_rgba(249,115,22,0.6)]" /> {isWarRoom ? 'Objective Met' : 'Goed'}</span>}
-                      {intensity === 'work' && <span className="shrink-0 flex items-center gap-1.5 text-[8px] font-black uppercase tracking-widest text-neutral-400 ml-1"><div className="w-1.5 h-1.5 rounded-full bg-neutral-500" /> Werk-Sessie</span>}
-                      <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="shrink-0 text-neutral-600 border border-white/5 rounded-full p-0.5 bg-black/20 ml-auto">
-                        <ChevronDown size={12} strokeWidth={3} />
+
+                      {intensity === 'easy' && <span className="shrink-0 text-[10px] text-green-500 ml-1">easy</span>}
+                      {intensity === 'solid' && <span className="shrink-0 text-[10px] text-orange-400 ml-1">{isWarRoom ? 'success' : 'solid'}</span>}
+                      {intensity === 'work' && <span className="shrink-0 text-[10px] text-neutral-500 ml-1">work</span>}
+                      <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="shrink-0 text-neutral-600 ml-auto">
+                        <ChevronDown size={14} strokeWidth={2} />
                       </motion.span>
                     </h3>
                   </div>
@@ -197,13 +197,13 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                   <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
                     <div className="px-5 pb-5 space-y-5">
                       <div className="grid grid-cols-2 gap-3 relative z-10">
-                        <div className="bg-neutral-950/60 rounded-2xl p-4 border border-white/5 shadow-inner">
-                          <p className="text-[7px] text-neutral-500 uppercase font-black tracking-[0.3em] mb-1">Total Impact</p>
-                          <p className="font-mono text-neutral-100 font-black text-[11px] tracking-tight">{vol.toLocaleString()} KG VOLUME</p>
+                        <div className="bg-neutral-950/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-[10px] text-neutral-600 mb-1">Volume</p>
+                          <p className="font-mono text-neutral-200 font-semibold text-sm">{vol.toLocaleString()} kg</p>
                         </div>
-                        <div className="bg-neutral-950/60 rounded-2xl p-4 border border-white/5 flex flex-col justify-center shadow-inner">
-                          <p className="text-[7px] text-neutral-500 uppercase font-black tracking-[0.3em] mb-1">Peak Intensity</p>
-                          <p className={`font-mono font-black text-[11px] tracking-tight ${isFailed ? 'text-neutral-500 line-through' : isWarRoom ? 'text-orange-500' : 'text-primary'}`}>{max} KG TOP</p>
+                        <div className="bg-neutral-950/40 rounded-xl p-4 border border-white/5">
+                          <p className="text-[10px] text-neutral-600 mb-1">Top set</p>
+                          <p className={`font-mono font-semibold text-sm ${isFailed ? 'text-neutral-500 line-through' : isWarRoom ? 'text-orange-400' : 'text-primary'}`}>{max} kg</p>
                         </div>
                       </div>
 

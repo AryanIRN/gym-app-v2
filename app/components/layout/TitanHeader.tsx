@@ -69,8 +69,8 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
 
         {/* TITEL (CENTER) */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
-          <div className={`w-1.5 h-4 rounded-full shadow-[0_0_15px_rgba(var(--primary),0.6)] transition-colors duration-1000 ${currentView === 'road-to-180' ? 'bg-orange-600' : 'bg-primary'}`} />
-          <h1 className={THEME.heading + " text-lg tracking-[0.2em]"}>TITAN</h1>
+          <div className={`w-1 h-4 rounded-full transition-colors duration-500 ${currentView === 'road-to-180' ? 'bg-orange-500' : 'bg-primary'}`} />
+          <h1 className="text-base font-bold tracking-widest text-white uppercase">TITAN</h1>
         </div>
 
         {/* RECHTERKANT: USER PROFILE */}
