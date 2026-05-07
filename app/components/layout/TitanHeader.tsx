@@ -40,7 +40,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
   const [isProfileOpen, setIsProfileOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-40 bg-black/90 backdrop-blur-md border-b border-white/5 px-4 pb-3 pt-12 md:pt-4 shadow-lg"
+    <header className="sticky top-0 z-40 bg-chrome/90 backdrop-blur-md border-b border-white/5 px-4 pb-3 pt-12 md:pt-4 shadow-lg"
       style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}>
 
       <div className="flex items-center justify-between max-w-xl mx-auto relative h-10">
@@ -52,7 +52,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
             isActive={currentView === 'leaderboard'}
             onClick={() => setCurrentView('leaderboard')}
             activeClasses="bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.2)]"
-            inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-yellow-500"
+            inactiveClasses="bg-surface border-white/10 text-neutral-500 hover:text-yellow-500"
           />
 
           {/* Hall of Fame Shortcut (PR Dashboard) */}
@@ -61,7 +61,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
             isActive={currentView === 'hall-of-fame'}
             onClick={() => setCurrentView('hall-of-fame')}
             activeClasses="bg-amber-500/20 border-amber-500/50 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
-            inactiveClasses="bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500"
+            inactiveClasses="bg-surface border-white/10 text-neutral-500 hover:text-amber-500"
           />
 
 
@@ -77,7 +77,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
         <div className="relative z-10">
           <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className={`w-9 h-9 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all overflow-hidden ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-neutral-900 border-white/10 text-neutral-400 hover:border-primary/40'}`}
+            className={`w-9 h-9 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all overflow-hidden ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-surface border-white/10 text-neutral-400 hover:border-primary/40'}`}
           >
             {currentUser[0]}
           </button>
@@ -85,7 +85,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
           {isProfileOpen && (
             <>
               <div className="fixed inset-0 z-30" onClick={() => setIsProfileOpen(false)} />
-              <div className="absolute right-0 top-11 w-56 bg-neutral-900 border border-white/10 rounded-xl shadow-2xl z-40 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl">
+              <div className="absolute right-0 top-11 w-56 bg-surface border border-white/10 rounded-xl shadow-2xl z-40 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl">
                 <div className="px-3 py-2 border-b border-white/5 mb-1 flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xs uppercase">
                     {currentUser[0]}
