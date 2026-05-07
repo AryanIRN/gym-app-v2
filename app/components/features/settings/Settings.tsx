@@ -25,12 +25,10 @@ const THEMES_INTENSE = [
 ]
 
 const THEMES_MINIMAL = [
-  { id: 'wit',       name: 'Wit',      color: 'bg-white' },
-  { id: 'grijs',     name: 'Grijs',    color: 'bg-neutral-400' },
-  { id: 'zilver',    name: 'Zilver',   color: 'bg-slate-300' },
-  { id: 'antraciet', name: 'Antraciet',color: 'bg-neutral-600' },
-  { id: 'krijt',     name: 'Krijt',    color: 'bg-stone-200' },
-  { id: 'carbon',    name: 'Carbon',   color: 'bg-zinc-700' },
+  { id: 'inkwash', name: 'Ink Wash', color: 'bg-[#7D7D7D]', sub: '#252525 · #CFCFCF' },
+  { id: 'creme',   name: 'Crème',   color: 'bg-[#D6CCC2]', sub: '#F5EBE0 · #D5BDAF' },
+  { id: 'steel',   name: 'Steel',   color: 'bg-[#ADB5BD]', sub: '#6C757D · #343A40' },
+  { id: 'taupe',   name: 'Taupe',   color: 'bg-[#BCB8B1]', sub: '#8A817C · #463F3A' },
 ]
 
 const DAYS = [
@@ -336,18 +334,21 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
             {/* Minimalistisch */}
             <div>
               <p className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.3em] mb-2">Minimalistisch</p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2">
                 {THEMES_MINIMAL.map((theme) => (
                   <button
                     key={theme.id}
                     onClick={() => changeTheme(theme.id)}
-                    className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
+                    className={`w-full p-3 rounded-xl border transition-all flex items-center gap-3 text-left ${currentTheme === theme.id
                       ? 'bg-white/10 border-white/30 text-white'
                       : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
                       }`}
                   >
-                    <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
-                    <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+                    <div className={`w-8 h-8 rounded-lg ${theme.color} shrink-0 border border-white/10`} />
+                    <div>
+                      <p className="text-[10px] font-black text-white">{theme.name}</p>
+                      <p className="text-[8px] text-neutral-600 font-mono">{theme.sub}</p>
+                    </div>
                   </button>
                 ))}
               </div>
