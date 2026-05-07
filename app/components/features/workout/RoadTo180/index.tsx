@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
-import { PHASE_INFO, TARGET_GOAL, TARGET_DATE } from './constants'
+import { PHASE_INFO, TARGET_GOAL, TARGET_DATE, getPhaseForDate, PhaseId } from './constants'
 import { TimerPill, StepCard, ProgressCard, TacticalHeader } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Loader2 } from 'lucide-react'
@@ -10,7 +10,10 @@ import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [currentPR, setCurrentPR] = useState(0)
-  const [currentPhase, setCurrentPhase] = useState<1 | 2 | 3 | 4 | 5>(1)
+  // Auto-select phase based on today's date — manual switch via the F1-BOSS
+  // pills still overrides for the current session.
+  const [currentPhase, setCurrentPhase] = useState<PhaseId>(() => getPhaseForDate())
+  const autoPhase = useMemo(() => getPhaseForDate(), [])
   const [activeStep, setActiveStep] = useState(0)
   const [timer, setTimer] = useState<number | null>(null)
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
@@ -188,20 +191,40 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
       />
 
       <div className="flex p-1 bg-neutral-900/50 rounded-2xl border border-white/5 mx-1">
-        {[1, 2, 3, 4, 5].map((f) => (
-          <button 
-            key={f} 
-            onClick={() => switchPhase(f)}
-            className={`flex-1 py-3 text-[9px] font-black rounded-xl transition-all ${
-              currentPhase === f 
-              ? (f === 5 ? 'bg-orange-600 text-white shadow-lg' : f === 4 ? 'bg-green-600 text-white' : 'bg-primary text-white shadow-lg shadow-primary/20') 
-              : 'text-neutral-600 hover:text-neutral-400'
-            }`}
-          >
-            {f === 5 ? 'BOSS' : f === 4 ? 'DLOAD' : `F${f}`}
-          </button>
-        ))}
+        {[1, 2, 3, 4, 5].map((f) => {
+          const isCurrent = currentPhase === f
+          const isAuto = autoPhase === f
+          return (
+            <button
+              key={f}
+              onClick={() => switchPhase(f)}
+              className={`relative flex-1 py-3 text-[9px] font-black rounded-xl transition-all ${
+                isCurrent
+                  ? (f === 5 ? 'bg-orange-600 text-white shadow-lg' : f === 4 ? 'bg-green-600 text-white' : 'bg-primary text-white shadow-lg shadow-primary/20')
+                  : 'text-neutral-600 hover:text-neutral-400'
+              }`}
+            >
+              {f === 5 ? 'BOSS' : f === 4 ? 'DLOAD' : `F${f}`}
+              {isAuto && (
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-400 rounded-full shadow-[0_0_6px_rgba(251,191,36,0.6)]" title="Huidige fase volgens kalender" />
+              )}
+            </button>
+          )
+        })}
       </div>
+      {currentPhase !== autoPhase && (
+        <div className="mx-1 -mt-2 flex items-center justify-between bg-amber-500/5 border border-amber-500/20 rounded-xl px-3 py-2">
+          <span className="text-[10px] text-amber-400">
+            Je kijkt naar Fase {currentPhase}, vandaag is Fase {autoPhase}.
+          </span>
+          <button
+            onClick={() => { setCurrentPhase(autoPhase); setCompletedSteps([]); setActiveStep(0); setTimer(null) }}
+            className="text-[10px] font-black text-amber-400 hover:text-amber-300 uppercase tracking-wider"
+          >
+            Spring naar nu →
+          </button>
+        </div>
+      )}
 
       <ProgressCard currentPR={currentPR} goal={TARGET_GOAL} isBoss={isBossPhase} isDeload={isDeload} />
 
