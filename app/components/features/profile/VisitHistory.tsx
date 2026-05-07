@@ -5,7 +5,7 @@ import { THEME } from '@/lib/theme'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
-  currentUser: string 
+  currentUser: string
 }
 
 export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryProps) {
@@ -24,7 +24,7 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
       if (data) {
         const uniqueVisits = new Set<string>()
         const prDates = new Set<string>()
-        const exerciseRecords: { [key: string]: number } = {} 
+        const exerciseRecords: { [key: string]: number } = {}
 
         data.forEach(log => {
           uniqueVisits.add(log.datum)
@@ -48,74 +48,63 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
     fetchHistory()
   }, [currentUser])
 
-  // Kalender logica
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const firstDay = new Date(year, month, 1).getDay()
   const offset = firstDay === 0 ? 6 : firstDay - 1
-  
+
   const monthName = viewDate.toLocaleString('nl-NL', { month: 'long', year: 'numeric' })
   const prevMonth = () => setViewDate(new Date(year, month - 1, 1))
   const nextMonth = () => setViewDate(new Date(year, month + 1, 1))
 
+  const currentMonthStr = `${year}-${String(month + 1).padStart(2, '0')}`
+
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-      
-      {/* HEADER (THEME AWARE) */}
-      <div className="text-center space-y-1">
-        <h2 className={THEME.heading + " text-2xl tracking-widest uppercase"}>
-            Bezoeken <span className="text-primary italic">Archief</span>
-        </h2>
-        <p className="text-[9px] font-black text-neutral-500 uppercase tracking-[0.3em]">
-          Consistentie is koning • <span className="text-white">{currentUser}</span>
-        </p>
+    <div className="space-y-4">
+      <div>
+        <h2 className="text-xl font-bold text-white">Geschiedenis</h2>
+        <p className="text-sm text-neutral-500 mt-0.5">{visits.length} sessies</p>
       </div>
 
       <div className={`${THEME.surface} ${THEME.card}`}>
-        <div className="flex justify-between items-center mb-6">
-          <button onClick={prevMonth} className="p-2 text-neutral-500 hover:text-white transition-colors">←</button>
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] italic text-neutral-400">{monthName}</span>
-          <button onClick={nextMonth} className="p-2 text-neutral-500 hover:text-white transition-colors">→</button>
+        <div className="flex justify-between items-center mb-5">
+          <button onClick={prevMonth} className="p-1.5 text-neutral-500 hover:text-white transition-colors">←</button>
+          <span className="text-sm font-semibold text-neutral-300 capitalize">{monthName}</span>
+          <button onClick={nextMonth} className="p-1.5 text-neutral-500 hover:text-white transition-colors">→</button>
         </div>
 
-        <div className="grid grid-cols-7 gap-2">
-          {['M', 'D', 'W', 'D', 'V', 'Z', 'Z'].map((d, i) => (
-            <span key={i} className="text-[8px] font-black text-neutral-700 text-center mb-2">{d}</span>
+        <div className="grid grid-cols-7 gap-1.5">
+          {['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'].map((d, i) => (
+            <span key={i} className="text-[10px] text-neutral-600 text-center mb-1">{d}</span>
           ))}
-          
+
           {Array.from({ length: offset }).map((_, i) => <div key={`empty-${i}`} />)}
-          
+
           {Array.from({ length: daysInMonth }).map((_, i) => {
             const d = i + 1
             const dateObj = new Date(year, month, d)
-            // Fix timezone offset issue
             const dateStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0]
-            
+
             const hasVisited = visits.includes(dateStr)
             const isPR = prDays.includes(dateStr)
             const isToday = dateStr === new Date().toISOString().split('T')[0]
 
-            let btnClass = 'bg-white/5 border-transparent text-neutral-600 hover:border-white/10'
-            
+            let btnClass = 'text-neutral-700 hover:text-neutral-500'
             if (hasVisited) {
-                if (isPR) {
-                    // PR DAGEN BLIJVEN GOUD (Speciaal)
-                    btnClass = 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.1)]'
-                } else {
-                    // NORMALE DAGEN ZIJN THEME KLEUR (Primary)
-                    btnClass = 'bg-primary border-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.4)]'
-                }
+              btnClass = isPR
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
+                : 'bg-primary/10 border-primary/30 text-primary'
             }
 
             return (
               <button
                 key={d}
                 onClick={() => onDayClick(dateStr)}
-                className={`aspect-square rounded-lg flex flex-col items-center justify-center transition-all border ${btnClass} ${isToday ? 'ring-1 ring-white/50' : ''}`}
+                className={`aspect-square rounded-lg flex flex-col items-center justify-center transition-all border border-transparent ${btnClass} ${isToday ? 'ring-1 ring-white/30' : ''}`}
               >
-                <span className="text-[10px] font-mono font-bold">{d}</span>
-                {isPR && <span className="text-[8px] leading-none mt-[-2px]">🏆</span>}
+                <span className="text-[11px] font-mono">{d}</span>
+                {isPR && <span className="text-[8px] leading-none">🏆</span>}
               </button>
             )
           })}
@@ -123,16 +112,14 @@ export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryPr
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Totale Discipline</p>
-          <p className="text-2xl font-black italic text-neutral-100">{visits.length}</p>
+        <div className={`${THEME.surface} ${THEME.card} text-center`}>
+          <p className="text-xs text-neutral-600 mb-1">Totaal</p>
+          <p className="text-2xl font-bold text-neutral-100">{visits.length}</p>
         </div>
-        
-        <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Huidige Maand</p>
-          {/* STATS ZIJN NU THEME KLEUR */}
-          <p className="text-2xl font-black italic text-primary">
-            {visits.filter(v => v.startsWith(viewDate.toISOString().slice(0, 7))).length}
+        <div className={`${THEME.surface} ${THEME.card} text-center`}>
+          <p className="text-xs text-neutral-600 mb-1">Deze maand</p>
+          <p className="text-2xl font-bold text-primary">
+            {visits.filter(v => v.startsWith(currentMonthStr)).length}
           </p>
         </div>
       </div>

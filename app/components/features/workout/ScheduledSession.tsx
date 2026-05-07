@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
-import { CalendarClock, Zap, X, ChevronRight } from 'lucide-react'
+import { CalendarClock, ChevronRight, X } from 'lucide-react'
 
 interface ScheduledSessionProps {
   currentUser: string
@@ -38,9 +38,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
         .eq('is_completed', true)
         .maybeSingle()
 
-      if (skipped) {
-        setSchedule(null)
-      } else {
+      if (!skipped) {
         const parts = selectedDate.split('-')
         const dateObj = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
         const dayOfWeek = dateObj.getDay()
@@ -53,18 +51,17 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
           .eq('day_of_week', mappedDay)
           .maybeSingle()
 
-        if (rec && rec.templates) {
-          setSchedule({ ...rec, is_recurring: true })
-        } else {
-          setSchedule(null)
-        }
+        if (rec && rec.templates) setSchedule({ ...rec, is_recurring: true })
+        else setSchedule(null)
+      } else {
+        setSchedule(null)
       }
     }
     setLoading(false)
   }
 
   useEffect(() => {
-    setIsPlanning(false) // Reset bij dag-wissel
+    setIsPlanning(false)
     fetchSchedule()
   }, [selectedDate, currentUser])
 
@@ -81,16 +78,8 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
       is_completed: false
     }).select('*').single()
 
-    if (error) {
-      console.error('Fout bij inplannen:', error)
-      return
-    }
-
-    // Direct schedule zetten met de template-data die we al hebben
-    setSchedule({
-      ...inserted,
-      templates: template
-    })
+    if (error) { console.error('Fout bij inplannen:', error); return }
+    setSchedule({ ...inserted, templates: template })
     setIsPlanning(false)
   }
 
@@ -99,7 +88,6 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
     setIsStarting(true)
 
     const sortedOefeningen = [...schedule.templates.template_oefeningen].sort((a: any, b: any) => a.volgorde - b.volgorde)
-
     const logsToInsert = sortedOefeningen.map((oef: any) => ({
       oefening_naam: oef.oefening_naam,
       categorie: oef.categorie,
@@ -112,31 +100,20 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
 
     if (!error && inserted) {
       if (schedule.is_recurring) {
-        await supabase.from('workout_schedule').insert({
-          username: currentUser,
-          template_id: schedule.template_id,
-          scheduled_date: selectedDate,
-          is_completed: true
-        })
+        await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
       } else {
         await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
       }
       setSchedule(null)
       onApply(inserted)
     }
-
     setIsStarting(false)
   }
 
   const cancelSchedule = async () => {
     if (!confirm('Geplande sessie verwijderen?')) return
     if (schedule.is_recurring) {
-      await supabase.from('workout_schedule').insert({
-        username: currentUser,
-        template_id: schedule.template_id,
-        scheduled_date: selectedDate,
-        is_completed: true
-      })
+      await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
     } else {
       await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
     }
@@ -145,35 +122,32 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
 
   if (loading) return null
 
-  // Geen schedule? Toon de "Plan een Sessie In" knop voor deze specifieke dag
   if (!schedule) {
     if (isPlanning) {
       return (
-        <div className="mx-2 mb-6 p-4 rounded-[2rem] bg-neutral-900 border border-white/10 shadow-xl animate-in fade-in zoom-in-95 duration-300">
-          <div className="flex justify-between items-center mb-3 px-1">
-            <h3 className="text-[10px] font-black uppercase tracking-widest flex items-center gap-2 text-primary">
-              <CalendarClock size={14} /> Kies een Schema
-            </h3>
-            <button onClick={() => setIsPlanning(false)} className="w-6 h-6 rounded-lg bg-white/5 flex items-center justify-center text-neutral-500 hover:text-white transition-colors">
-              <X size={12} />
+        <div className="bg-neutral-900/50 border border-white/[0.06] rounded-2xl p-4 mb-4">
+          <div className="flex justify-between items-center mb-3">
+            <p className="text-sm font-medium text-white">Kies een schema</p>
+            <button onClick={() => setIsPlanning(false)} className="text-neutral-500 hover:text-white transition-colors">
+              <X size={16} />
             </button>
           </div>
-          <div className="space-y-1.5 max-h-[200px] overflow-y-auto">
+          <div className="space-y-1 max-h-48 overflow-y-auto">
             {templates.map(t => (
               <button
                 key={t.id}
                 onClick={() => planForDate(t)}
-                className="w-full text-left p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 hover:border-primary/30 transition-all font-bold text-xs text-neutral-300 flex justify-between items-center group"
+                className="w-full text-left p-3 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-all flex justify-between items-center"
               >
                 <div>
-                  <span>{t.naam}</span>
-                  <span className="text-[9px] text-neutral-600 ml-2">{t.template_oefeningen?.length || 0} oef.</span>
+                  <span className="text-sm text-neutral-200">{t.naam}</span>
+                  <span className="text-xs text-neutral-600 ml-2">{t.template_oefeningen?.length || 0} oef.</span>
                 </div>
-                <ChevronRight size={14} className="text-neutral-700 group-hover:text-primary transition-colors" />
+                <ChevronRight size={14} className="text-neutral-600" />
               </button>
             ))}
             {templates.length === 0 && (
-              <p className="text-[10px] text-neutral-500 text-center py-4 uppercase font-bold tracking-widest">Geen schema's gevonden</p>
+              <p className="text-sm text-neutral-600 text-center py-4">Geen schema's gevonden</p>
             )}
           </div>
         </div>
@@ -181,60 +155,41 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
     }
 
     return (
-      <div className="mx-2 mb-4 flex justify-center animate-in fade-in slide-in-from-top-2 duration-500">
+      <div className="flex justify-center mb-4">
         <button
           onClick={() => { setIsPlanning(true); loadTemplates() }}
-          className="flex items-center gap-2 text-[10px] font-black text-neutral-500 uppercase tracking-widest hover:text-primary transition-colors py-2 px-4 rounded-full border border-dashed border-neutral-700 hover:border-primary/50 bg-black/20 hover:bg-primary/5"
+          className="flex items-center gap-2 text-xs text-neutral-600 hover:text-neutral-300 transition-colors py-2 px-4 rounded-full border border-dashed border-neutral-800 hover:border-neutral-600"
         >
-          <CalendarClock size={12} /> Plan een Sessie In
+          <CalendarClock size={12} /> Sessie inplannen
         </button>
       </div>
     )
   }
 
   return (
-    <div className="mx-2 mb-6 p-[2px] rounded-[2rem] bg-gradient-to-br from-primary/50 via-primary/10 to-transparent shadow-[0_0_30px_rgba(var(--primary),0.15)] animate-in fade-in slide-in-from-top-4 duration-500">
-      <div className="bg-neutral-900 border border-t border-white/10 rounded-[2rem] overflow-hidden relative">
-        <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 blur-[50px] rounded-full pointer-events-none" />
-
-        <div className="p-5 flex justify-between items-center relative z-10">
-          <div className="flex items-center gap-4 flex-1">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-inner">
-              <CalendarClock size={24} />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[8px] font-black text-primary uppercase tracking-[0.2em] bg-primary/10 px-2 py-0.5 rounded-full border border-primary/20">
-                  {schedule.is_recurring ? 'Blueprint' : 'Gepland'}
-                </span>
-                <span className="text-[10px] text-neutral-400 font-bold uppercase tracking-widest">{schedule.templates.template_oefeningen?.length || 0} Oefeningen</span>
-              </div>
-              <h3 className="text-xl font-black text-white italic tracking-tighter uppercase">{schedule.templates.naam}</h3>
-            </div>
-          </div>
+    <div className="bg-neutral-900/50 border border-white/[0.06] rounded-2xl p-4 mb-4">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <p className="text-xs text-neutral-500 mb-0.5">{schedule.is_recurring ? 'Wekelijks schema' : 'Ingepland'}</p>
+          <p className="text-base font-semibold text-white">{schedule.templates.naam}</p>
+          <p className="text-xs text-neutral-600 mt-0.5">{schedule.templates.template_oefeningen?.length || 0} oefeningen</p>
         </div>
-
-        <div className="px-5 pb-5 grid grid-cols-2 gap-2 relative z-10">
-          <button
-            disabled={isStarting}
-            onClick={startSession}
-            className={`${THEME.btnPrimary} flex-1 py-3 text-xs flex justify-center items-center gap-2 shadow-[0_0_15px_rgba(var(--primary),0.3)] disabled:opacity-50`}
-          >
-            {isStarting ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <>
-                <Zap size={14} /> Start Sessie
-              </>
-            )}
-          </button>
-          <button
-            onClick={cancelSchedule}
-            className="flex-1 py-3 rounded-xl border border-white/5 bg-white/5 text-neutral-400 text-[10px] font-black uppercase tracking-widest hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 transition-all"
-          >
-            Annuleren
-          </button>
-        </div>
+        <CalendarClock size={18} className="text-neutral-600" />
+      </div>
+      <div className="flex gap-2">
+        <button
+          disabled={isStarting}
+          onClick={startSession}
+          className={THEME.btnPrimary + " flex-1 py-3 flex justify-center items-center gap-2 disabled:opacity-50"}
+        >
+          {isStarting ? <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : 'Start sessie'}
+        </button>
+        <button
+          onClick={cancelSchedule}
+          className="px-4 py-3 rounded-xl border border-white/5 bg-white/5 text-neutral-500 text-sm hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/20 transition-all"
+        >
+          Annuleer
+        </button>
       </div>
     </div>
   )
