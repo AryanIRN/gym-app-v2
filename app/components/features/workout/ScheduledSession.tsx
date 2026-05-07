@@ -44,14 +44,14 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
         const dayOfWeek = dateObj.getDay()
         const mappedDay = dayOfWeek === 0 ? 7 : dayOfWeek
 
-        const { data: rec } = await supabase
+        const { data: rec, error: recError } = await supabase
           .from('recurring_schedule')
           .select('*, templates(*, template_oefeningen(*))')
           .eq('username', currentUser)
           .eq('day_of_week', mappedDay)
           .maybeSingle()
 
-        if (rec && rec.templates) setSchedule({ ...rec, is_recurring: true })
+        if (!recError && rec && rec.templates) setSchedule({ ...rec, is_recurring: true })
         else setSchedule(null)
       } else {
         setSchedule(null)
@@ -112,12 +112,14 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
 
   const cancelSchedule = async () => {
     if (!confirm('Geplande sessie verwijderen?')) return
+    let error
     if (schedule.is_recurring) {
-      await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
+      ;({ error } = await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true }))
     } else {
-      await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
+      ;({ error } = await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id))
     }
-    setSchedule(null)
+    if (!error) setSchedule(null)
+    else console.error('Fout bij annuleren sessie:', error)
   }
 
   if (loading) return null
