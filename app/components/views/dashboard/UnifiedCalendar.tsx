@@ -91,17 +91,17 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
           <button onClick={() => changeWeek(-7)} className={THEME.btnGhost}>←</button>
 
           <div className="flex flex-col items-center min-w-[140px]">
-            <h3 className="text-sm font-semibold text-white capitalize">
+            <h3 className="text-[10px] font-black uppercase tracking-[0.4em] text-white italic">
               {viewDate.toLocaleString('nl-NL', { month: 'long' })}
             </h3>
 
             <div className="h-4 mt-1 flex items-center justify-center">
               {selectedDate === todayStr ? (
-                <span className="text-[10px] text-neutral-600">Vandaag</span>
+                <span className="text-[7px] font-black text-neutral-600 uppercase tracking-[0.2em]">Vandaag</span>
               ) : (
                 <button
                   onClick={() => { const n = new Date(); setViewDate(n); onDateSelect(todayStr); }}
-                  className="text-[10px] text-primary hover:text-accent transition-colors"
+                  className="text-[7px] font-black text-primary border-b border-primary/30 pb-0.5 uppercase hover:text-accent hover:border-accent transition-all animate-in fade-in slide-in-from-bottom-1"
                 >
                   Terug naar vandaag
                 </button>
@@ -113,12 +113,12 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
         </div>
 
         {/* GOAL BADGE */}
-        <div className={`text-[10px] font-medium px-3 py-1 rounded-full border ${
+        <div className={`text-[9px] font-black px-3 py-1 rounded-full border ${
             isGoalMet
-            ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+            ? 'bg-amber-500/10 text-amber-500 border-amber-500/20'
             : 'bg-primary/10 text-primary border-primary/20'
         }`}>
-          {activeDays.length}/{weeklyGoal || 4}
+          {activeDays.length}/{weeklyGoal || 4} GOAL
         </div>
       </div>
 
@@ -136,9 +136,9 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
 
           if (isActive) {
               if (isGoalMet) {
-                  bgClass = 'bg-amber-500 border-amber-400'
+                  bgClass = 'bg-amber-500 border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.4)]'
               } else {
-                  bgClass = 'bg-primary border-primary/80'
+                  bgClass = 'bg-primary border-accent shadow-[0_0_10px_rgba(var(--primary),0.4)]'
               }
               textClass = 'text-white'
           }
@@ -148,17 +148,17 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
              bgClass += ' ring-2 ring-yellow-400 ring-offset-1 ring-offset-black'
           }
 
-          const ringClass = isSelected ? 'ring-2 ring-primary/40 scale-105 z-10' : ''
+          const ringClass = isSelected ? 'ring-2 ring-primary/50 scale-105 z-10' : ''
           const labelColor = isSelected ? 'text-primary' : 'text-neutral-600'
 
           return (
             <button key={date} onClick={() => onDateSelect(date)} className="flex flex-col items-center gap-2 outline-none group">
-              <span className={`text-[8px] font-medium uppercase ${labelColor}`}>
+              <span className={`text-[8px] font-bold uppercase ${labelColor}`}>
                 {['MA', 'DI', 'WO', 'DO', 'VR', 'ZA', 'ZO'][i]}
               </span>
 
               <div className={`${dayClasses} ${bgClass} ${ringClass}`}>
-                <span className={`text-xs font-semibold font-mono ${textClass}`}>
+                <span className={`text-xs font-black font-mono ${textClass}`}>
                     {new Date(date).getDate()}
                 </span>
 
