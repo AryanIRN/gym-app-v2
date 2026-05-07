@@ -71,6 +71,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     else if (isWork) intensity = 'work'
     else if (note.includes('[EASY]')) intensity = 'easy'
     else if (note.includes('[SOLID]')) intensity = 'solid'
+    else if (note.includes('[FAIL]')) intensity = 'fail'
 
     return { isWarRoom, cleanText: text, intensity, isFailed, phaseName, isSuccess }
   }
@@ -172,8 +173,10 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                       <span className="truncate">{log.oefening_naam}</span>
                       {isWarRoom && <div className={`w-1 h-3 rounded-full ${isFailed ? 'bg-red-500' : 'bg-orange-500'}`} />}
 
-                      {intensity === 'easy' && <span className="shrink-0 text-[10px] text-green-500 ml-1">easy</span>}
-                      {intensity === 'solid' && <span className="shrink-0 text-[10px] text-orange-400 ml-1">{isWarRoom ? 'success' : 'solid'}</span>}
+                      {intensity === 'easy' && <span className="shrink-0 text-[10px] text-green-500 ml-1">Makkelijk</span>}
+                      {intensity === 'solid' && <span className="shrink-0 text-[10px] text-orange-400 ml-1">{isWarRoom ? 'success' : 'Goed'}</span>}
+                      {intensity === 'fail' && <span className="shrink-0 text-[10px] text-red-400 ml-1">Tot Falen</span>}
+                      {intensity === 'failed' && !isWarRoom && <span className="shrink-0 text-[10px] text-neutral-500 ml-1">Mislukt</span>}
                       {intensity === 'work' && <span className="shrink-0 text-[10px] text-neutral-500 ml-1">work</span>}
                       <motion.span animate={{ rotate: isOpen ? 180 : 0 }} className="shrink-0 text-neutral-600 ml-auto">
                         <ChevronDown size={14} strokeWidth={2} />
