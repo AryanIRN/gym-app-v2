@@ -12,7 +12,7 @@ interface WeeklyRecapProps {
 }
 
 interface WeekStats {
-  sessions: number
+  sets: number
   volume: number
   prs: number
 }
@@ -46,6 +46,15 @@ function logVolume(sets: any[]): number {
     const r = parseFloat(String(s.reps)) || 0
     return acc + w * r
   }, 0)
+}
+
+/** Count non-warmup sets that actually contain reps. */
+function workSetCount(sets: any[]): number {
+  if (!Array.isArray(sets)) return 0
+  return sets.filter(s => {
+    if (s.type === 'warmup' || s.type === 'opwarmset') return false
+    return (parseFloat(String(s.reps)) || 0) > 0
+  }).length
 }
 
 function maxWeight(sets: any[]): number {
@@ -99,19 +108,16 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         if (m > (priorMax[log.oefening_naam] || 0)) priorMax[log.oefening_naam] = m
       })
 
-      const thisStats: WeekStats = { sessions: 0, volume: 0, prs: 0 }
-      const lastStats: WeekStats = { sessions: 0, volume: 0, prs: 0 }
-      const thisDates = new Set<string>()
-      const lastDates = new Set<string>()
+      const thisStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
+      const lastStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
       const thisWeekStr = toLocalDateString(thisMonday)
       const newPRsThisWeek: Record<string, number> = {}
 
       recentLogs?.forEach(log => {
         const inThisWeek = log.datum >= thisWeekStr
         const stats = inThisWeek ? thisStats : lastStats
-        const dates = inThisWeek ? thisDates : lastDates
-        dates.add(log.datum)
         stats.volume += logVolume(log.sets_data)
+        stats.sets += workSetCount(log.sets_data)
 
         if (inThisWeek) {
           const m = maxWeight(log.sets_data)
@@ -122,8 +128,6 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         }
       })
 
-      thisStats.sessions = thisDates.size
-      lastStats.sessions = lastDates.size
       thisStats.prs = Object.keys(newPRsThisWeek).length
 
       // Streak = consecutive weeks meeting weekly goal, working backwards from this week.
@@ -154,7 +158,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
   if (!data) return null
 
   const { thisWeek, lastWeek, streak } = data
-  const sessionDelta = thisWeek.sessions - lastWeek.sessions
+  const setsDelta = thisWeek.sets - lastWeek.sets
   const volumeDelta = thisWeek.volume - lastWeek.volume
   const volumePct = lastWeek.volume > 0 ? Math.round((volumeDelta / lastWeek.volume) * 100) : 0
 
@@ -191,11 +195,11 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
 
       <div className="grid grid-cols-3 gap-3">
         <div>
-          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">Sessies</p>
+          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">Sets</p>
           <p className="text-2xl font-black text-white leading-none mt-1">
-            {thisWeek.sessions}<span className="text-xs text-neutral-600 font-normal">/{weeklyGoal}</span>
+            {thisWeek.sets}
           </p>
-          <p className="text-[9px] mt-1">{renderDelta(sessionDelta)}</p>
+          <p className="text-[9px] mt-1">{renderDelta(setsDelta)}</p>
         </div>
         <div>
           <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">Volume</p>

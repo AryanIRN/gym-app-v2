@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Badge } from '@/app/components/ui/Badge'
 import { useToast } from '@/app/components/ui/Toast'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
   Swords,
   Pencil,
@@ -30,6 +31,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const toast = useToast()
+  const confirm = useConfirm()
 
   const toggleExpand = (id: string | number | undefined) => {
     if (!id) return;
@@ -96,6 +98,13 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const handleDelete = async (id: string | number | undefined, name: string, e: React.MouseEvent) => {
     e.stopPropagation()
     if (!id) return
+    const ok = await confirm({
+      title: `${name} verwijderen?`,
+      message: 'Je kunt dit nog ongedaan maken via de balk onderin.',
+      destructive: true,
+      confirmLabel: 'Verwijder'
+    })
+    if (!ok) return
     const deleted = await removeLog(String(id), selectedDate)
     if (deleted) {
       toast({
