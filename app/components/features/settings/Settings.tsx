@@ -52,7 +52,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   const [templates, setTemplates] = useState<any[]>([])
   const [blueprint, setBlueprint] = useState<any[]>([])
   const [loadingBlueprint, setLoadingBlueprint] = useState(true)
-  const [savingDay, setSavingDay] = useState<number | null>(null)
+  const [savingDays, setSavingDays] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     const saved = localStorage.getItem('titan_theme') || 'titan'
@@ -125,44 +125,42 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   }
 
   const setBlueprintDay = async (dayOfWeek: number, templateId: string) => {
-    setSavingDay(dayOfWeek)
+    setSavingDays(prev => new Set(prev).add(dayOfWeek))
 
-    // 1. Lokale state direct bijwerken (zonder parseInt!)
+    // Snapshot voor rollback
+    const previousBlueprint = blueprint
+
+    // Optimistische update
     const otherDays = blueprint.filter(b => b.day_of_week !== dayOfWeek)
-    const newBlueprint = [...otherDays]
-
-    if (templateId !== 'rest') {
-      newBlueprint.push({
-        username: currentUser,
-        day_of_week: dayOfWeek,
-        template_id: String(templateId) // Altijd string voor consistente vergelijking
-      })
-    }
+    const newBlueprint = templateId !== 'rest'
+      ? [...otherDays, { username: currentUser, day_of_week: dayOfWeek, template_id: String(templateId) }]
+      : otherDays
     setBlueprint(newBlueprint)
 
-    // 2. Database synchronisatie
     try {
-      // Oude record verwijderen
-      await supabase.from('recurring_schedule')
+      const { error: deleteError } = await supabase
+        .from('recurring_schedule')
         .delete()
         .eq('username', currentUser)
         .eq('day_of_week', dayOfWeek)
 
-      // Nieuwe inserten als het geen rustdag is
+      if (deleteError) throw deleteError
+
       if (templateId !== 'rest') {
-        const { error } = await supabase.from('recurring_schedule').insert({
+        const { error: insertError } = await supabase.from('recurring_schedule').insert({
           username: currentUser,
           day_of_week: dayOfWeek,
-          template_id: templateId // Dit is nu een UUID string
+          template_id: templateId
         })
-        if (error) throw error
+        if (insertError) throw insertError
       }
 
       if (triggerRefresh) triggerRefresh()
     } catch (err) {
       console.error("Fout bij opslaan blueprint:", err)
+      setBlueprint(previousBlueprint) // rollback
     } finally {
-      setSavingDay(null)
+      setSavingDays(prev => { const next = new Set(prev); next.delete(dayOfWeek); return next })
     }
   }
 
@@ -249,7 +247,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
               <div className="space-y-2">
                 {DAYS.map(day => {
                   const assignment = blueprint.find(b => b.day_of_week === day.id);
-                  const isSaving = savingDay === day.id;
+                  const isSaving = savingDays.has(day.id);
 
                   return (
                     <div key={day.id} className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5 gap-3">
