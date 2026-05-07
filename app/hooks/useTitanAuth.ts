@@ -52,11 +52,9 @@ export function useTitanAuth() {
   }, [supabase, router])
 
   const logout = async () => {
-    if(confirm("Uitloggen uit TITAN CORE?")) {
-      await supabase.auth.signOut()
-      router.refresh()
-      router.push('/login')
-    }
+    await supabase.auth.signOut()
+    router.refresh()
+    router.push('/login')
   }
 
   return { currentUser, loading, logout, supabase }

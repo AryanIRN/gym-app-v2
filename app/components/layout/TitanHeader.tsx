@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { THEME } from '@/lib/theme'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
   Trophy,
   Swords,
@@ -38,6 +39,13 @@ function HeaderButton({ icon, isActive, onClick, activeClasses, inactiveClasses 
 
 export default function TitanHeader({ currentUser, currentView, setCurrentView, onLogout }: HeaderProps) {
   const [isProfileOpen, setIsProfileOpen] = useState(false)
+  const confirm = useConfirm()
+
+  const handleLogout = async () => {
+    setIsProfileOpen(false)
+    const ok = await confirm({ title: 'Uitloggen uit TITAN CORE?', confirmLabel: 'Uitloggen', destructive: true })
+    if (ok) onLogout()
+  }
 
   return (
     <header className="sticky top-0 z-40 bg-chrome/90 backdrop-blur-md border-b border-white/5 px-4 pb-3 pt-12 md:pt-4 shadow-lg"
@@ -118,7 +126,7 @@ export default function TitanHeader({ currentUser, currentView, setCurrentView, 
                 <div className="h-px bg-white/5 my-1" />
 
                 <button
-                  onClick={onLogout}
+                  onClick={handleLogout}
                   className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-3 transition-colors"
                 >
                   <LogOut size={16} /> Uitloggen

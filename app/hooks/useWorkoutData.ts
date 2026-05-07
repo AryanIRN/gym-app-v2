@@ -21,18 +21,32 @@ export function useWorkoutData(currentUser: string) {
     return data || []
   }, [currentUser])
 
-  const removeLog = async (id: string, date: string) => {
-    const snapshot = logs.filter(log => log.id === id)
+  /**
+   * Optimistically remove a log and delete it from the DB.
+   * Returns the deleted log entry so callers can offer "undo" — pass it
+   * back to restoreLog() to re-insert.
+   */
+  const removeLog = async (id: string, date: string): Promise<LogEntry | null> => {
+    const snapshot = logs.find(log => log.id === id) || null
     setLogs(curr => curr.filter(log => log.id !== id))
 
     const result = await deleteLog(id)
 
     if (!result.success) {
-      // Restore the item if the delete failed
-      setLogs(curr => [...snapshot, ...curr])
-    } else {
-      fetchSessionLogs(date)
+      // DB delete failed — restore in UI
+      if (snapshot) setLogs(curr => [snapshot, ...curr])
+      return null
     }
+    return snapshot
+  }
+
+  /** Re-insert a previously deleted log (for undo). Returns true on success. */
+  const restoreLog = async (log: LogEntry, date: string): Promise<boolean> => {
+    const { id, created_at, ...rest } = log as any
+    const { data, error } = await supabase.from('logs').insert([rest]).select('*').single()
+    if (error || !data) return false
+    if (log.datum === date) setLogs(curr => [data, ...curr])
+    return true
   }
 
   const fetchGhostRecord = useCallback(async (exerciseName: string, selectedDate: string) => {
@@ -94,6 +108,7 @@ export function useWorkoutData(currentUser: string) {
     setLogs,
     fetchSessionLogs,
     removeLog,
+    restoreLog,
     fetchGhostRecord,
     saveLog,
     fetchTodayExerciseSets,

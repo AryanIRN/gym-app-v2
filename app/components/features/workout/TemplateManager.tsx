@@ -5,12 +5,14 @@ import { THEME } from '@/lib/theme'
 import TemplateCreator from './TemplateCreator'
 import { Plus, ChevronRight, Trash2, Pencil, Clock, CalendarClock } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 export default function TemplateManager({ selectedDate, onApply, currentUser }: any) {
   const [templates, setTemplates] = useState<any[]>([])
   const [isCreating, setIsCreating] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<any | null>(null)
   const [isApplying, setIsApplying] = useState<number | null>(null)
+  const confirm = useConfirm()
 
   const fetchTemplates = async () => {
     const { data } = await supabase
@@ -26,7 +28,8 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
 
   const deleteTemplate = async (id: number, e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!confirm("Dit schema permanent verwijderen?")) return
+    const ok = await confirm({ title: 'Schema verwijderen?', message: 'Dit kan niet ongedaan gemaakt worden.', destructive: true, confirmLabel: 'Verwijder' })
+    if (!ok) return
     const { error } = await supabase.from('templates').delete().eq('id', id)
     if (error) {
       console.error('Fout bij verwijderen template:', error)

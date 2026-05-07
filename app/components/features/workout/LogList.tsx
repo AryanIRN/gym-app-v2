@@ -5,6 +5,7 @@ import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Badge } from '@/app/components/ui/Badge'
+import { useToast } from '@/app/components/ui/Toast'
 import {
   Swords,
   Pencil,
@@ -25,9 +26,10 @@ interface LogListProps {
 }
 
 export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted, currentUser }: LogListProps) {
-  const { logs, fetchSessionLogs, removeLog } = useWorkoutData(currentUser)
+  const { logs, fetchSessionLogs, removeLog, restoreLog } = useWorkoutData(currentUser)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
+  const toast = useToast()
 
   const toggleExpand = (id: string | number | undefined) => {
     if (!id) return;
@@ -91,11 +93,15 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     if (autoEditLogs && onAutoEditStarted) onAutoEditStarted();
   }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
 
-  const handleDelete = async (id: string | number | undefined, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!id) return;
-    if (confirm("Deze oefening verwijderen?")) {
-      await removeLog(String(id), selectedDate);
+  const handleDelete = async (id: string | number | undefined, name: string, e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (!id) return
+    const deleted = await removeLog(String(id), selectedDate)
+    if (deleted) {
+      toast({
+        message: `${name} verwijderd`,
+        onUndo: async () => { await restoreLog(deleted, selectedDate) }
+      })
     }
   }
 
@@ -188,7 +194,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                     <button onClick={(e) => onEdit(log)} className="w-9 h-9 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl flex items-center justify-center transition-all active:scale-95">
                       <Pencil size={14} className="text-neutral-400" />
                     </button>
-                    <button onClick={(e) => handleDelete(log.id, e)} className="w-9 h-9 bg-red-500/10 hover:bg-red-500/20 border border-red-500/10 text-red-500 rounded-xl flex items-center justify-center transition-all active:scale-95 z-30 relative">
+                    <button onClick={(e) => handleDelete(log.id, log.oefening_naam, e)} className="w-9 h-9 bg-red-500/10 hover:bg-red-500/20 border border-red-500/10 text-red-500 rounded-xl flex items-center justify-center transition-all active:scale-95 z-30 relative">
                       <Trash2 size={14} />
                     </button>
                   </div>
