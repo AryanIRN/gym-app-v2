@@ -201,8 +201,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       <form onSubmit={save} className={`${THEME.card} ${THEME.surface} space-y-4 border ${initialLog ? 'border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.1)]' : 'border-transparent'}`}>
         {initialLog && (
           <div className="flex justify-between items-center pb-2 border-b border-white/5">
-            <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest animate-pulse">⚠️ EDIT MODE</span>
-            <button type="button" onClick={onCancelEdit} className="text-[10px] text-neutral-500 hover:text-white uppercase tracking-wider">Cancel</button>
+            <span className="text-xs text-amber-400 font-medium">Bewerken</span>
+            <button type="button" onClick={onCancelEdit} className="text-xs text-neutral-500 hover:text-white transition-colors">Annuleer</button>
           </div>
         )}
         
@@ -261,11 +261,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
           {availableCategories.map(c => (
-            <button 
-              key={c} 
-              type="button" 
-              onClick={() => setSelCat(selCat === c ? null : c)} 
-              className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
+            <button
+              key={c}
+              type="button"
+              onClick={() => setSelCat(selCat === c ? null : c)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
             >
               {c}
             </button>
@@ -287,7 +287,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           <input type="text" value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Notitie (bijv: spotter nodig)" className="w-full bg-transparent border-b border-white/10 p-2 text-xs text-neutral-300 outline-none focus:border-blue-500" />
         </div>
         <div className="flex gap-3 pt-2">
-          <button type="submit" disabled={isSaving} className={THEME.btnPrimary + " flex-[2] py-4 uppercase font-black tracking-widest text-[10px]"}>
+          <button type="submit" disabled={isSaving} className={THEME.btnPrimary + " flex-[2] py-4"}>
             {isSaving ? 'SAVING...' : (initialLog ? 'UPDATE LOG' : 'SAVE LOG')}
           </button>
         </div>

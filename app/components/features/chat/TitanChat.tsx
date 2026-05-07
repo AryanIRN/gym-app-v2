@@ -169,8 +169,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     <div className="flex flex-col h-[650px] sm:h-[600px]">
 
       {/* --- HEADER BAR --- */}
-      <div className="bg-green-500/10 border-b border-green-500/20 p-2 flex items-center justify-between rounded-t-xl mb-2 px-3">
-        <p className="text-[8px] font-black text-green-500 uppercase tracking-widest">
+      <div className="border-b border-white/5 p-2 flex items-center justify-between rounded-t-xl mb-2 px-3">
+        <p className="text-xs text-neutral-500">
           Titan AI · {messages.filter(m => m.role === 'user').length} berichten
         </p>
         <button
@@ -203,17 +203,6 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                   <p>{m.content}</p>
                 )}
               </div>
-              {m.usage && (
-                <div className="flex gap-2 mt-1 px-1">
-                  <span className="text-[7px] text-neutral-700 uppercase font-black tracking-tighter">Titan v4.2</span>
-                  <span className="text-[7px] text-neutral-700 uppercase font-black tracking-tighter">|</span>
-                  <span className="text-[7px] text-neutral-700 uppercase font-black tracking-tighter">{m.usage.totalTokenCount} TKNS</span>
-                  <span className="text-[7px] text-neutral-700 uppercase font-black tracking-tighter">|</span>
-                  <span className="text-[7px] text-primary uppercase font-black tracking-tighter">
-                    ${m.cost?.toFixed(5) || '0.00000'}
-                  </span>
-                </div>
-              )}
             </div>
           ))
         )}
