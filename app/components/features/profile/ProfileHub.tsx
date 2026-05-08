@@ -1,7 +1,7 @@
 'use client'
 import {
   BookOpen, Calendar, Trophy,
-  Library, Crown, Swords
+  Library, Crown, Swords, HeartPulse
 } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
 import WeeklyChart from './WeeklyChart'
@@ -33,6 +33,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
         <Tile icon={<Trophy size={20} />}    label="Records"       desc="Hall of Fame"        accent="amber" onClick={() => setCurrentView('profile-prs')} />
         <Tile icon={<Library size={20} />}   label="Schema's"      desc="Templates"           onClick={() => setCurrentView('profile-templates')} />
         <Tile icon={<Crown size={20} />}     label="Leaderboard"   desc="Globale ranglijst"   onClick={() => setCurrentView('profile-leaderboard')} />
+        <Tile icon={<HeartPulse size={20} />} label="Health"       desc="Samsung · Google Fit" onClick={() => setCurrentView('profile-health')} />
       </div>
 
       {/* Aryan-only War Room shortcut */}

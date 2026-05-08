@@ -1,102 +1,202 @@
-import { useState, useEffect } from 'react';
-import { Health } from '@capgo/capacitor-health';
-import { Capacitor } from '@capacitor/core';
+'use client'
+import { useCallback, useEffect, useState } from 'react'
+import { Capacitor } from '@capacitor/core'
+import { Health, type HealthDataType, type Workout } from '@capgo/capacitor-health'
+
+/**
+ * useHealthData — wraps @capgo/capacitor-health (Health Connect on Android,
+ * HealthKit on iOS). On web everything is a no-op and `available` is false.
+ *
+ * Samsung Health, Google Fit, Garmin etc. all sync into Health Connect on
+ * Android, so a single auth flow gives us their combined data.
+ */
+
+// The plugin's type union evolved between versions; cast to be tolerant of
+// either older or newer @capgo/capacitor-health installs.
+const READ_TYPES = ([
+  'steps',
+  'heartRate',
+  'restingHeartRate',
+  'totalCalories',
+  'sleep',
+  'workouts',
+  'weight',
+  'bodyFat',
+] as unknown) as HealthDataType[]
+const WRITE_TYPES = (['workouts'] as unknown) as HealthDataType[]
+
+export interface TodayHealthStats {
+  steps: number
+  caloriesKcal: number
+  avgHeartRate: number | null
+  restingHeartRate: number | null
+  sleepMinutes: number
+  weightKg: number | null
+}
+
+export interface HealthHookState {
+  available: boolean
+  authorized: boolean
+  loading: boolean
+  error: string | null
+}
+
+function startOfTodayISO(): string {
+  const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString()
+}
+function nowISO(): string { return new Date().toISOString() }
+function daysAgoISO(n: number): string {
+  const d = new Date(); d.setDate(d.getDate() - n); d.setHours(0, 0, 0, 0); return d.toISOString()
+}
 
 export function useHealthData() {
-  const [steps, setSteps] = useState<number>(0);
-  const [sleepHours, setSleepHours] = useState<number>(0);
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [state, setState] = useState<HealthHookState>({
+    available: false,
+    authorized: false,
+    loading: true,
+    error: null,
+  })
 
+  // Initial probe — only attempt on a native Capacitor platform
   useEffect(() => {
-    const initHealth = async () => {
+    let cancelled = false
+    const probe = async () => {
       if (!Capacitor.isNativePlatform()) {
-        setIsLoading(false);
-        return;
+        if (!cancelled) setState({ available: false, authorized: false, loading: false, error: null })
+        return
       }
-
       try {
-        const status = await Health.checkAuthorization({ read: ['steps', 'sleep'] });
-        if (status.readAuthorized.includes('steps') || status.readAuthorized.includes('sleep')) {
-          await fetchData(false);
-        } else {
-          setIsLoading(false);
+        const { available } = await Health.isAvailable()
+        if (!available) {
+          if (!cancelled) setState({ available: false, authorized: false, loading: false, error: null })
+          return
         }
-      } catch (error) {
-        console.error("Failed to check authorization:", error);
-        setIsLoading(false);
+        const auth = await Health.checkAuthorization({ read: READ_TYPES, write: WRITE_TYPES })
+        const isAuthorized = auth.readAuthorized.length > 0
+        if (!cancelled) setState({ available: true, authorized: isAuthorized, loading: false, error: null })
+      } catch (e: any) {
+        if (!cancelled) setState({ available: false, authorized: false, loading: false, error: e?.message || 'Onbekende fout' })
       }
-    };
-
-    initHealth();
-  }, []);
-
-  const requestPermissions = async () => {
-    if (!Capacitor.isNativePlatform()) {
-      alert("Health API (Health Connect / HealthKit) werkt enkel in de native app.");
-      return;
     }
+    probe()
+    return () => { cancelled = true }
+  }, [])
 
+  /** Trigger the Health Connect permission dialog. */
+  const requestAuth = useCallback(async () => {
+    if (!Capacitor.isNativePlatform()) return false
+    setState(s => ({ ...s, loading: true, error: null }))
     try {
-      await Health.requestAuthorization({
-        read: ['steps', 'sleep']
-      });
-      setIsAuthorized(true);
-      await fetchData(true);
-    } catch (error) {
-      console.error("Failed to request health permissions", error);
-      setIsAuthorized(false);
+      const result = await Health.requestAuthorization({ read: READ_TYPES, write: WRITE_TYPES })
+      const authorized = result.readAuthorized.length > 0
+      setState(s => ({ ...s, authorized, loading: false }))
+      return authorized
+    } catch (e: any) {
+      setState(s => ({ ...s, loading: false, error: e?.message || 'Auth mislukt' }))
+      return false
     }
-  };
+  }, [])
 
-  const fetchData = async (showError = false) => {
-    if (!Capacitor.isNativePlatform()) return;
-
-    setIsLoading(true);
+  /** Aggregate today's vitals into a single object. */
+  const fetchTodayStats = useCallback(async (): Promise<TodayHealthStats | null> => {
+    if (!Capacitor.isNativePlatform()) return null
+    const start = startOfTodayISO()
+    const end = nowISO()
     try {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const [steps, calories, hr, rest, sleep, weight] = await Promise.all([
+        Health.readSamples({ dataType: 'steps', startDate: start, endDate: end }).catch(() => ({ samples: [] })),
+        Health.readSamples({ dataType: 'totalCalories', startDate: start, endDate: end }).catch(() => ({ samples: [] })),
+        Health.readSamples({ dataType: 'heartRate', startDate: start, endDate: end }).catch(() => ({ samples: [] })),
+        Health.readSamples({ dataType: 'restingHeartRate', startDate: daysAgoISO(2), endDate: end, limit: 1 }).catch(() => ({ samples: [] })),
+        Health.readSamples({ dataType: 'sleep', startDate: daysAgoISO(1), endDate: end }).catch(() => ({ samples: [] })),
+        Health.readSamples({ dataType: 'weight', startDate: daysAgoISO(30), endDate: end, limit: 1 }).catch(() => ({ samples: [] })),
+      ])
 
-      // Stappen vandaag
-      // We gebruiken readSamples i.p.v. query
-      const stepData = await Health.readSamples({
-        dataType: 'steps',
-        startDate: today.toISOString(),
-        endDate: new Date().toISOString(),
-      });
-      
-      const totalSteps = stepData.samples?.reduce((acc: number, curr: any) => acc + curr.value, 0) || 0;
-      setSteps(totalSteps);
+      const stepsTotal = steps.samples.reduce((a: number, s: any) => a + (s.value || 0), 0)
+      const caloriesTotal = calories.samples.reduce((a: number, s: any) => a + (s.value || 0), 0)
+      const hrValues = hr.samples.map((s: any) => s.value).filter((v: number) => v > 0)
+      const avgHR = hrValues.length > 0 ? Math.round(hrValues.reduce((a: number, b: number) => a + b, 0) / hrValues.length) : null
+      const restingHR = rest.samples[0]?.value ? Math.round(rest.samples[0].value) : null
+      const weightKg = weight.samples[0]?.value ? Math.round(weight.samples[0].value * 10) / 10 : null
 
-      // Slaap afgelopen 24u
-      const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      const sleepData = await Health.readSamples({
-        dataType: 'sleep',
-        startDate: yesterday.toISOString(),
-        endDate: new Date().toISOString(),
-      });
-      
-      const totalSleepHours = sleepData.samples?.reduce((acc: number, curr: any) => {
-        const diff = new Date(curr.endDate).getTime() - new Date(curr.startDate).getTime();
-        return acc + diff / 3600000;
-      }, 0) || 0;
-      
-      setSleepHours(Math.round(totalSleepHours * 10) / 10);
-      setIsAuthorized(true);
-    } catch (error) {
-      console.error("Error fetching health data", error);
-      if (showError) alert("Kon geen health data ophalen");
-    } finally {
-      setIsLoading(false);
+      // Sleep: sum durations of asleep states (skip 'awake', 'inBed' standalone)
+      const sleepMin = sleep.samples.reduce((acc: number, s: any) => {
+        if (s.sleepState === 'awake') return acc
+        const ms = new Date(s.endDate).getTime() - new Date(s.startDate).getTime()
+        return acc + Math.max(0, ms / 60000)
+      }, 0)
+
+      return {
+        steps: Math.round(stepsTotal),
+        caloriesKcal: Math.round(caloriesTotal),
+        avgHeartRate: avgHR,
+        restingHeartRate: restingHR,
+        sleepMinutes: Math.round(sleepMin),
+        weightKg,
+      }
+    } catch (e: any) {
+      setState(s => ({ ...s, error: e?.message || 'Lezen mislukt' }))
+      return null
     }
-  };
+  }, [])
+
+  /** Pull recent workouts from Health Connect (last N days). */
+  const fetchRecentWorkouts = useCallback(async (days: number = 7): Promise<Workout[]> => {
+    if (!Capacitor.isNativePlatform()) return []
+    try {
+      // queryWorkouts is on the plugin runtime; types may not surface it.
+      const HealthAny: any = Health
+      if (typeof HealthAny.queryWorkouts !== 'function') return []
+      const result = await HealthAny.queryWorkouts({
+        startDate: daysAgoISO(days),
+        endDate: nowISO(),
+        limit: 50,
+        ascending: false,
+      })
+      return result.workouts || []
+    } catch {
+      return []
+    }
+  }, [])
+
+  /**
+   * Write a TITAN session back to Health Connect as a strength-training
+   * workout. Lets Samsung Health / Google Fit see your gym time too.
+   */
+  const writeSession = useCallback(async (startDate: Date, endDate: Date) => {
+    if (!Capacitor.isNativePlatform()) return false
+    try {
+      await Health.saveSample({
+        dataType: 'workouts' as HealthDataType,
+        value: Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 60000)),
+        unit: 'minute',
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        metadata: {
+          workoutType: 'strengthTraining',
+          source: 'TITAN CORE',
+        },
+      })
+      return true
+    } catch {
+      return false
+    }
+  }, [])
+
+  /** Open Health Connect's settings screen so the user can revoke/grant. */
+  const openSettings = useCallback(async () => {
+    const HealthAny: any = Health
+    if (typeof HealthAny.openHealthConnectSettings === 'function') {
+      try { await HealthAny.openHealthConnectSettings() } catch {}
+    }
+  }, [])
 
   return {
-    steps,
-    sleepHours,
-    isAuthorized,
-    isLoading,
-    requestPermissions,
-    fetchData
-  };
+    ...state,
+    requestAuth,
+    fetchTodayStats,
+    fetchRecentWorkouts,
+    writeSession,
+    openSettings,
+  }
 }
