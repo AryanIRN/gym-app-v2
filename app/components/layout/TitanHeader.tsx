@@ -1,6 +1,8 @@
 'use client'
-import { CalendarDays } from 'lucide-react'
+import { useState, useEffect, useRef } from 'react'
+import { CalendarDays, LogOut } from 'lucide-react'
 import { todayLocal } from '@/lib/date'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 interface HeaderProps {
   currentUser: string
@@ -8,16 +10,37 @@ interface HeaderProps {
   setCurrentView: (view: any) => void
   selectedDate?: string
   onDateReset?: () => void
+  onLogout?: () => void
 }
 
 /**
- * Slim header — center brand + a 'jump back to today' shortcut when the user
- * is browsing a non-today date in the workout view. Profile, settings,
- * leaderboard etc. all live behind the bottom-nav Profile tab now.
+ * Slim header — center brand, jump-to-today shortcut, and avatar dropdown
+ * (logout lives here). Profile sub-views all live behind the bottom-nav
+ * Profile tab.
  */
-export default function TitanHeader({ currentUser, currentView, selectedDate, onDateReset }: HeaderProps) {
+export default function TitanHeader({ currentUser, currentView, selectedDate, onDateReset, onLogout }: HeaderProps) {
   const isWorkoutView = currentView === 'workout' || currentView === 'dashboard'
   const showJumpToToday = isWorkoutView && selectedDate && selectedDate !== todayLocal()
+
+  const [menuOpen, setMenuOpen] = useState(false)
+  const menuRef = useRef<HTMLDivElement | null>(null)
+  const confirm = useConfirm()
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [menuOpen])
+
+  const handleLogout = async () => {
+    setMenuOpen(false)
+    if (!onLogout) return
+    const ok = await confirm({ title: 'Uitloggen uit TITAN CORE?', confirmLabel: 'Uitloggen', destructive: true })
+    if (ok) onLogout()
+  }
 
   return (
     <header
@@ -25,7 +48,7 @@ export default function TitanHeader({ currentUser, currentView, selectedDate, on
       style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}
     >
       <div className="flex items-center justify-between max-w-xl mx-auto relative h-10">
-        {/* LEFT: jump-to-today shortcut (only when relevant) */}
+        {/* LEFT: jump-to-today shortcut */}
         <div className="flex gap-2 relative z-10 min-w-[36px]">
           {showJumpToToday && onDateReset && (
             <button
@@ -44,11 +67,31 @@ export default function TitanHeader({ currentUser, currentView, selectedDate, on
           <h1 className="text-base font-bold tracking-widest text-white uppercase">TITAN</h1>
         </div>
 
-        {/* RIGHT: avatar — placeholder symmetry, profile lives in bottom nav */}
-        <div className="min-w-[36px] flex justify-end">
-          <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xs uppercase">
+        {/* RIGHT: avatar — click for logout menu */}
+        <div className="min-w-[36px] flex justify-end relative z-20" ref={menuRef}>
+          <button
+            onClick={() => setMenuOpen(o => !o)}
+            className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xs uppercase hover:bg-primary/20 active:scale-95 transition-all"
+            title={currentUser}
+          >
             {currentUser[0]}
-          </div>
+          </button>
+
+          {menuOpen && (
+            <div className="absolute right-0 top-11 min-w-[160px] bg-neutral-950/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+              <div className="px-3 py-2 border-b border-white/5">
+                <p className="text-[9px] text-neutral-600 uppercase tracking-wider font-bold">Ingelogd als</p>
+                <p className="text-xs font-bold text-white">{currentUser}</p>
+              </div>
+              <button
+                onClick={handleLogout}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-red-400 hover:bg-red-500/10 transition-colors"
+              >
+                <LogOut size={14} />
+                <span className="font-bold">Uitloggen</span>
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </header>

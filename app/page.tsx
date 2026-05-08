@@ -35,6 +35,7 @@ export default function Home() {
         setCurrentView={data.setCurrentView}
         selectedDate={data.selectedDate}
         onDateReset={() => data.setSelectedDate(todayLocal())}
+        onLogout={auth.logout}
       />
 
       {/* CONTENT SWITCHER */}
