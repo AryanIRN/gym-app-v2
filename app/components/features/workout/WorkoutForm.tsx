@@ -11,6 +11,29 @@ import PRCard from './PRCard'
 import { SetRow } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
 import GhostOverlay from './GhostOverlay'
+import PlateCalculator from './PlateCalculator'
+
+// Match common barbell-exercise names (Dutch + English).
+const BARBELL_KEYWORDS = [
+  'bench', 'bankdruk', 'bankpressen',
+  'squat', 'kniebuig',
+  'deadlift', 'rdl', 'romanian',
+  'press', 'drukken', 'overhead', 'military', 'ohp',
+  'row', 'roeien', 'pendlay',
+  'clean', 'snatch', 'jerk',
+  'hip thrust', 'thruster',
+  'good morning',
+  'shrug', 'shrugs',
+  'curl barbell', 'barbell curl',
+  'front squat', 'back squat', 'high bar', 'low bar',
+]
+function isBarbellExercise(name: string): boolean {
+  if (!name) return false
+  const n = name.toLowerCase()
+  // Skip dumbbell variants explicitly
+  if (n.includes('dumbbell') || n.includes('dumbel') || n.includes('db ')) return false
+  return BARBELL_KEYWORDS.some(k => n.includes(k))
+}
 
 import { LogEntry, SetData } from '@/app/types'
 
@@ -188,6 +211,19 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     }
   }
 
+  // Top weight across non-warmup sets — drives plate calculator
+  const topSetWeight = useMemo(() => {
+    let max = 0
+    for (const s of sets) {
+      if (s.type === 'warmup' || s.type === 'opwarmset') continue
+      const w = typeof s.gewicht === 'string' ? parseFloat(s.gewicht) : s.gewicht
+      if (!isNaN(w as number) && (w as number) > max) max = w as number
+    }
+    return max
+  }, [sets])
+
+  const showPlateCalc = isBarbellExercise(naam)
+
   // Filter logica voor de custom dropdown
   const filteredOefeningen = useMemo(() => alleOefeningen.filter(o => {
     const matchesSearch = o.naam.toLowerCase().includes(naam.toLowerCase());
@@ -271,6 +307,12 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
             </button>
           ))}
         </div>
+
+        {showPlateCalc && (
+          <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+            <PlateCalculator targetWeight={topSetWeight} />
+          </div>
+        )}
 
         <div className="space-y-2 border-t border-white/5 pt-4">
               <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">

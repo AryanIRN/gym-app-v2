@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { CalendarDays, LogOut } from 'lucide-react'
+import { CalendarDays, LogOut, Settings as SettingsIcon } from 'lucide-react'
 import { todayLocal } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
@@ -18,7 +18,7 @@ interface HeaderProps {
  * (logout lives here). Profile sub-views all live behind the bottom-nav
  * Profile tab.
  */
-export default function TitanHeader({ currentUser, currentView, selectedDate, onDateReset, onLogout }: HeaderProps) {
+export default function TitanHeader({ currentUser, currentView, setCurrentView, selectedDate, onDateReset, onLogout }: HeaderProps) {
   const isWorkoutView = currentView === 'workout' || currentView === 'dashboard'
   const showJumpToToday = isWorkoutView && selectedDate && selectedDate !== todayLocal()
 
@@ -78,11 +78,18 @@ export default function TitanHeader({ currentUser, currentView, selectedDate, on
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-11 min-w-[160px] bg-neutral-950/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
+            <div className="absolute right-0 top-11 min-w-[180px] bg-neutral-950/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-1 duration-150">
               <div className="px-3 py-2 border-b border-white/5">
                 <p className="text-[9px] text-neutral-600 uppercase tracking-wider font-bold">Ingelogd als</p>
                 <p className="text-xs font-bold text-white">{currentUser}</p>
               </div>
+              <button
+                onClick={() => { setMenuOpen(false); setCurrentView('settings') }}
+                className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-neutral-300 hover:bg-white/5 transition-colors border-b border-white/5"
+              >
+                <SettingsIcon size={14} />
+                <span className="font-bold">Instellingen</span>
+              </button>
               <button
                 onClick={handleLogout}
                 className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-red-400 hover:bg-red-500/10 transition-colors"

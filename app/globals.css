@@ -104,6 +104,69 @@
   /* Variables will be injected by Settings.tsx */
 }
 
+/* --- LIGHT MODE --- */
+/* Mode is independent of color theme — mode flips backgrounds/foregrounds,
+   color theme controls --primary/--accent. */
+[data-mode='light'] {
+  --background: #f5f5f5;
+  --foreground: #18181b;
+  --chrome: #ffffff;
+  --surface-color: #ffffff;
+}
+
+/* Surface overrides — most components use these neutral classes directly */
+[data-mode='light'] .bg-neutral-900,
+[data-mode='light'] .bg-neutral-900\/50,
+[data-mode='light'] .bg-neutral-900\/60,
+[data-mode='light'] .bg-neutral-900\/80,
+[data-mode='light'] .bg-neutral-950\/95 {
+  background-color: #ffffff;
+}
+[data-mode='light'] .bg-neutral-800,
+[data-mode='light'] .bg-neutral-800\/50 {
+  background-color: #f5f5f5;
+}
+[data-mode='light'] .bg-black,
+[data-mode='light'] .bg-black\/20,
+[data-mode='light'] .bg-black\/30,
+[data-mode='light'] .bg-black\/40,
+[data-mode='light'] .bg-chrome\/90 {
+  background-color: rgba(0, 0, 0, 0.03);
+}
+[data-mode='light'] nav.bg-chrome\/90,
+[data-mode='light'] header.bg-chrome\/90 {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+[data-mode='light'] .bg-white\/5  { background-color: rgba(0, 0, 0, 0.04); }
+[data-mode='light'] .bg-white\/10 { background-color: rgba(0, 0, 0, 0.06); }
+
+/* Text overrides */
+[data-mode='light'] .text-white,
+[data-mode='light'] .text-neutral-100,
+[data-mode='light'] .text-neutral-200,
+[data-mode='light'] .text-neutral-300 {
+  color: #18181b;
+}
+[data-mode='light'] .text-neutral-400 { color: #52525b; }
+[data-mode='light'] .text-neutral-500 { color: #71717a; }
+[data-mode='light'] .text-neutral-600 { color: #a1a1aa; }
+
+/* Border overrides */
+[data-mode='light'] .border-white\/5,
+[data-mode='light'] .border-white\/10,
+[data-mode='light'] .border-white\/15,
+[data-mode='light'] .border-white\/20,
+[data-mode='light'] .border-white\/30,
+[data-mode='light'] .border-white\/\[0\.06\],
+[data-mode='light'] .border-white\/\[0\.04\] {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+/* Bottom-nav central CTA — outline ring against light bg */
+[data-mode='light'] .border-black {
+  border-color: #ffffff;
+}
+
 /* --- MINIMALISTISCH: rustigere typografie --- */
 [data-theme='inkwash'] .page-header-title,
 [data-theme='creme']   .page-header-title,

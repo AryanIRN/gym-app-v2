@@ -1,6 +1,6 @@
 'use client'
 import {
-  Settings as SettingsIcon, BookOpen, Calendar, Trophy,
+  BookOpen, Calendar, Trophy,
   Library, Crown, Swords
 } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
@@ -15,18 +15,7 @@ interface ProfileHubProps {
 
 export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger }: ProfileHubProps) {
   return (
-    <div className="space-y-6 pb-24">
-      {/* Top bar — settings only; logout lives behind avatar in header */}
-      <div className="flex items-center justify-between mt-2">
-        <button
-          onClick={() => setCurrentView('settings')}
-          className="w-10 h-10 flex items-center justify-center rounded-xl bg-white/5 border border-white/5 text-neutral-400 hover:text-white hover:bg-white/10 transition-all active:scale-95"
-          title="Instellingen"
-        >
-          <SettingsIcon size={16} />
-        </button>
-      </div>
-
+    <div className="space-y-6 pb-24 pt-2">
       <PageHeader
         title="Atleet"
         accent="Profiel"

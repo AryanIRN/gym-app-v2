@@ -18,7 +18,9 @@ export function useTitanData(currentUser: string | null, supabase: any) {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const savedTheme = localStorage.getItem('titan_theme') || 'titan'
+      const savedMode = localStorage.getItem('titan_mode') || 'dark'
       document.documentElement.setAttribute('data-theme', savedTheme)
+      document.documentElement.setAttribute('data-mode', savedMode)
     }
   }, [])
 
