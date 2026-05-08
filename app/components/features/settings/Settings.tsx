@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
-import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush } from 'lucide-react'
+import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush, Sun, Moon } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
 
 interface SettingsProps {
@@ -12,24 +12,17 @@ interface SettingsProps {
   triggerRefresh?: () => void;
 }
 
-const THEMES_INTENSE = [
-  { id: 'titan', name: 'Titan', color: 'bg-blue-600' },
-  { id: 'ares', name: 'Ares', color: 'bg-red-600' },
-  { id: 'hulk', name: 'Hulk', color: 'bg-green-600' },
-  { id: 'solar', name: 'Solar', color: 'bg-orange-500' },
-  { id: 'neon', name: 'Neon', color: 'bg-cyan-400' },
-  { id: 'venom', name: 'Venom', color: 'bg-gradient-to-br from-purple-600 to-indigo-900' },
-  { id: 'inferno', name: 'Inferno', color: 'bg-gradient-to-br from-red-500 to-yellow-500' },
-  { id: 'galaxy', name: 'Galaxy', color: 'bg-gradient-to-br from-indigo-500 to-pink-500' },
-  { id: 'miami', name: 'Miami', color: 'bg-gradient-to-br from-pink-500 to-cyan-400' },
-  { id: 'custom', name: 'Custom', color: 'bg-gradient-to-br from-neutral-300 to-neutral-600' },
-]
-
-const THEMES_MINIMAL = [
-  { id: 'inkwash', name: 'Ink Wash', color: 'bg-[#7D7D7D]', sub: '#252525 · #CFCFCF' },
-  { id: 'creme',   name: 'Crème',   color: 'bg-[#D6CCC2]', sub: '#F5EBE0 · #D5BDAF' },
-  { id: 'steel',   name: 'Steel',   color: 'bg-[#ADB5BD]', sub: '#6C757D · #343A40' },
-  { id: 'taupe',   name: 'Taupe',   color: 'bg-[#BCB8B1]', sub: '#8A817C · #463F3A' },
+// Color = primary/accent only (independent of light/dark mode)
+const COLORS = [
+  { id: 'inkwash', name: 'Mono',     swatch: '#a1a1aa' },
+  { id: 'titan',   name: 'Blauw',    swatch: '#2563eb' },
+  { id: 'ares',    name: 'Rood',     swatch: '#dc2626' },
+  { id: 'hulk',    name: 'Groen',    swatch: '#16a34a' },
+  { id: 'solar',   name: 'Oranje',   swatch: '#f97316' },
+  { id: 'neon',    name: 'Cyaan',    swatch: '#06b6d4' },
+  { id: 'venom',   name: 'Paars',    swatch: '#7c3aed' },
+  { id: 'miami',   name: 'Roze',     swatch: '#db2777' },
+  { id: 'custom',  name: 'Custom',   swatch: 'gradient' },
 ]
 
 const DAYS = [
@@ -45,6 +38,7 @@ const DAYS = [
 export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh }: SettingsProps) {
   const [activeTab, setActiveTab] = useState<'training' | 'app'>('training')
   const [currentTheme, setCurrentTheme] = useState('titan')
+  const [currentMode, setCurrentMode] = useState<'light' | 'dark'>('dark')
   const [customColor, setCustomColor] = useState('#2563eb')
 
   // Blueprint State
@@ -55,16 +49,25 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
   useEffect(() => {
     const saved = localStorage.getItem('titan_theme') || 'titan'
+    const savedMode = (localStorage.getItem('titan_mode') as 'light' | 'dark') || 'dark'
     const savedCustom = localStorage.getItem('titan_custom_color') || '#2563eb'
-    
+
     setCurrentTheme(saved)
+    setCurrentMode(savedMode)
     setCustomColor(savedCustom)
     document.documentElement.setAttribute('data-theme', saved)
-    
+    document.documentElement.setAttribute('data-mode', savedMode)
+
     if (saved === 'custom') {
       applyCustomColor(savedCustom)
     }
   }, [])
+
+  const changeMode = (mode: 'light' | 'dark') => {
+    setCurrentMode(mode)
+    localStorage.setItem('titan_mode', mode)
+    document.documentElement.setAttribute('data-mode', mode)
+  }
 
   const applyCustomColor = (color: string) => {
     document.documentElement.style.setProperty('--primary', color)
@@ -284,79 +287,90 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         </div>
       )}
 
-      {/* --- APP TAB (THEMES) --- */}
+      {/* --- APP TAB (MODE + COLOR) --- */}
       {activeTab === 'app' && (
-        <div className={`${THEME.surface} ${THEME.card} p-6 animate-in slide-in-from-right-4 duration-300`}>
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-8 h-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-500">
-              <Paintbrush size={16} />
+        <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+          {/* MODE — Light / Dark */}
+          <div className={`${THEME.surface} ${THEME.card} p-6`}>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500">
+                {currentMode === 'light' ? <Sun size={16} /> : <Moon size={16} />}
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Modus</h4>
+                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Licht of donker</p>
+              </div>
             </div>
-            <div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-tight">Interface Theme</h4>
-              <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Pas je stijl aan</p>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => changeMode('light')}
+                className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${currentMode === 'light'
+                  ? 'bg-white text-black border-white shadow-lg'
+                  : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
+                }`}
+              >
+                <Sun size={18} />
+                <span className="text-xs font-black uppercase tracking-wider">Licht</span>
+              </button>
+              <button
+                onClick={() => changeMode('dark')}
+                className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${currentMode === 'dark'
+                  ? 'bg-black text-white border-white/20 shadow-lg'
+                  : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
+                }`}
+              >
+                <Moon size={18} />
+                <span className="text-xs font-black uppercase tracking-wider">Donker</span>
+              </button>
             </div>
           </div>
 
-          <div className="space-y-5">
-            {/* Intense */}
-            <div>
-              <p className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.3em] mb-2">Intensief</p>
-              <div className="grid grid-cols-3 gap-2">
-                {THEMES_INTENSE.map((theme) => (
-                  <div key={theme.id} className="relative">
+          {/* COLOR */}
+          <div className={`${THEME.surface} ${THEME.card} p-6`}>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-8 h-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-500">
+                <Paintbrush size={16} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Accent Kleur</h4>
+                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Kies je tint</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {COLORS.map((c) => {
+                const isActive = currentTheme === c.id
+                const isCustom = c.id === 'custom'
+                return (
+                  <div key={c.id} className="relative">
                     <button
-                      onClick={() => changeTheme(theme.id)}
-                      className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${currentTheme === theme.id
-                        ? 'bg-primary/20 border-primary text-white shadow-lg shadow-primary/10'
-                        : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                        }`}
+                      onClick={() => changeTheme(c.id)}
+                      className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${isActive
+                        ? 'bg-primary/20 border-primary shadow-lg shadow-primary/10'
+                        : 'bg-neutral-900/50 border-white/5 hover:bg-neutral-800'
+                      }`}
                     >
-                      {theme.id === 'custom' ? (
-                        <div
-                          className="w-6 h-6 rounded-full shadow-md border border-white/10 flex items-center justify-center overflow-hidden"
-                          style={{ background: customColor }}
-                        >
+                      <div
+                        className="w-7 h-7 rounded-full shadow-md border border-white/10 relative overflow-hidden"
+                        style={isCustom
+                          ? { background: customColor }
+                          : { background: c.swatch }}
+                      >
+                        {isCustom && (
                           <input
                             type="color"
                             value={customColor}
                             onChange={handleCustomColorChange}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                           />
-                        </div>
-                      ) : (
-                        <div className={`w-6 h-6 rounded-full ${theme.color} shadow-md border border-white/10`} />
-                      )}
-                      <span className="text-[9px] font-black uppercase tracking-wider">{theme.name}</span>
+                        )}
+                      </div>
+                      <span className="text-[9px] font-black uppercase tracking-wider">{c.name}</span>
                     </button>
-                    {theme.id === 'custom' && currentTheme === 'custom' && (
-                      <div className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)] pointer-events-none" />
-                    )}
                   </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Minimalistisch */}
-            <div>
-              <p className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.3em] mb-2">Minimalistisch</p>
-              <div className="grid grid-cols-2 gap-2">
-                {THEMES_MINIMAL.map((theme) => (
-                  <button
-                    key={theme.id}
-                    onClick={() => changeTheme(theme.id)}
-                    className={`w-full p-3 rounded-xl border transition-all flex items-center gap-3 text-left ${currentTheme === theme.id
-                      ? 'bg-white/10 border-white/30 text-white'
-                      : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                      }`}
-                  >
-                    <div className={`w-8 h-8 rounded-lg ${theme.color} shrink-0 border border-white/10`} />
-                    <div>
-                      <p className="text-[10px] font-black text-white">{theme.name}</p>
-                      <p className="text-[8px] text-neutral-600 font-mono">{theme.sub}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
+                )
+              })}
             </div>
           </div>
         </div>
