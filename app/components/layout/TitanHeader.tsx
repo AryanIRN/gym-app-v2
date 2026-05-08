@@ -1,139 +1,54 @@
 'use client'
-import { useState } from 'react'
-import { THEME } from '@/lib/theme'
-import { useConfirm } from '@/app/components/ui/ConfirmDialog'
-import {
-  Trophy,
-  Swords,
-  LogOut,
-  Award,
-  User
-} from 'lucide-react'
+import { CalendarDays } from 'lucide-react'
+import { todayLocal } from '@/lib/date'
 
 interface HeaderProps {
   currentUser: string
   currentView: string
   setCurrentView: (view: any) => void
-  onLogout: () => void
+  selectedDate?: string
+  onDateReset?: () => void
 }
 
-interface HeaderButtonProps {
-  icon: React.ReactNode;
-  isActive: boolean;
-  onClick: () => void;
-  activeClasses: string;
-  inactiveClasses: string;
-}
+/**
+ * Slim header — center brand + a 'jump back to today' shortcut when the user
+ * is browsing a non-today date in the workout view. Profile, settings,
+ * leaderboard etc. all live behind the bottom-nav Profile tab now.
+ */
+export default function TitanHeader({ currentUser, currentView, selectedDate, onDateReset }: HeaderProps) {
+  const isWorkoutView = currentView === 'workout' || currentView === 'dashboard'
+  const showJumpToToday = isWorkoutView && selectedDate && selectedDate !== todayLocal()
 
-function HeaderButton({ icon, isActive, onClick, activeClasses, inactiveClasses }: HeaderButtonProps) {
   return (
-    <button
-      onClick={onClick}
-      className={`w-9 h-9 rounded-lg border flex items-center justify-center active:scale-90 transition-all ${isActive ? activeClasses : inactiveClasses
-        }`}
+    <header
+      className="sticky top-0 z-40 bg-chrome/90 backdrop-blur-md border-b border-white/5 px-4 pb-3 pt-12 md:pt-4 shadow-lg"
+      style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}
     >
-      {icon}
-    </button>
-  )
-}
-
-export default function TitanHeader({ currentUser, currentView, setCurrentView, onLogout }: HeaderProps) {
-  const [isProfileOpen, setIsProfileOpen] = useState(false)
-  const confirm = useConfirm()
-
-  const handleLogout = async () => {
-    setIsProfileOpen(false)
-    const ok = await confirm({ title: 'Uitloggen uit TITAN CORE?', confirmLabel: 'Uitloggen', destructive: true })
-    if (ok) onLogout()
-  }
-
-  return (
-    <header className="sticky top-0 z-40 bg-chrome/90 backdrop-blur-md border-b border-white/5 px-4 pb-3 pt-12 md:pt-4 shadow-lg"
-      style={{ paddingTop: 'max(3rem, env(safe-area-inset-top))' }}>
-
       <div className="flex items-center justify-between max-w-xl mx-auto relative h-10">
-
-        {/* LINKERKANT: MODES & CEO SHORTCUTS */}
-        <div className="flex gap-2 relative z-10">
-          <HeaderButton
-            icon={<Trophy size={18} />}
-            isActive={currentView === 'leaderboard'}
-            onClick={() => setCurrentView('leaderboard')}
-            activeClasses="bg-yellow-500/20 border-yellow-500/50 text-yellow-500 shadow-[0_0_10px_rgba(234,179,8,0.2)]"
-            inactiveClasses="bg-surface border-white/10 text-neutral-500 hover:text-yellow-500"
-          />
-
-          {/* Hall of Fame Shortcut (PR Dashboard) */}
-          <HeaderButton
-            icon={<Award size={18} />}
-            isActive={currentView === 'hall-of-fame'}
-            onClick={() => setCurrentView('hall-of-fame')}
-            activeClasses="bg-amber-500/20 border-amber-500/50 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.3)]"
-            inactiveClasses="bg-surface border-white/10 text-neutral-500 hover:text-amber-500"
-          />
-
-
+        {/* LEFT: jump-to-today shortcut (only when relevant) */}
+        <div className="flex gap-2 relative z-10 min-w-[36px]">
+          {showJumpToToday && onDateReset && (
+            <button
+              onClick={onDateReset}
+              className="w-9 h-9 rounded-lg border bg-surface border-white/10 text-neutral-400 hover:text-primary hover:border-primary/40 flex items-center justify-center active:scale-90 transition-all"
+              title="Naar vandaag"
+            >
+              <CalendarDays size={18} />
+            </button>
+          )}
         </div>
 
-        {/* TITEL (CENTER) */}
+        {/* CENTER: brand */}
         <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 pointer-events-none">
           <div className={`w-1 h-4 rounded-full transition-colors duration-500 ${currentView === 'road-to-180' ? 'bg-orange-500' : 'bg-primary'}`} />
           <h1 className="text-base font-bold tracking-widest text-white uppercase">TITAN</h1>
         </div>
 
-        {/* RECHTERKANT: USER PROFILE */}
-        <div className="relative z-10">
-          <button
-            onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className={`w-9 h-9 rounded-full border flex items-center justify-center text-[10px] font-black uppercase transition-all overflow-hidden ${isProfileOpen ? 'bg-primary text-white border-primary shadow-[0_0_15px_var(--primary)]' : 'bg-surface border-white/10 text-neutral-400 hover:border-primary/40'}`}
-          >
+        {/* RIGHT: avatar — placeholder symmetry, profile lives in bottom nav */}
+        <div className="min-w-[36px] flex justify-end">
+          <div className="w-9 h-9 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xs uppercase">
             {currentUser[0]}
-          </button>
-
-          {isProfileOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setIsProfileOpen(false)} />
-              <div className="absolute right-0 top-11 w-56 bg-surface border border-white/10 rounded-xl shadow-2xl z-40 p-1.5 animate-in fade-in slide-in-from-top-2 duration-200 backdrop-blur-xl">
-                <div className="px-3 py-2 border-b border-white/5 mb-1 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary font-black text-xs uppercase">
-                    {currentUser[0]}
-                  </div>
-                  <div>
-                    <p className="text-[8px] text-neutral-500 uppercase tracking-widest font-black">Atleet Profiel</p>
-                    <p className="text-sm font-bold text-white leading-tight">{currentUser}</p>
-                  </div>
-                </div>
-
-                {currentUser === 'Aryan' && (
-                  <>
-                    <button
-                      onClick={() => { setCurrentView('road-to-180'); setIsProfileOpen(false); }}
-                      className={`w-full text-left px-3 py-2.5 text-[11px] font-bold rounded-lg flex items-center gap-3 transition-colors mb-0.5 ${currentView === 'road-to-180' ? 'bg-orange-600/20 border border-orange-500/50 text-orange-500' : 'text-neutral-300 hover:text-white hover:bg-white/5'}`}
-                    >
-                      <Swords size={16} className="text-orange-500" /> Road to 180 (WAR ROOM)
-                    </button>
-                    <div className="h-px bg-white/5 my-1" />
-                  </>
-                )}
-
-                <button
-                  onClick={() => { setCurrentView('settings'); setIsProfileOpen(false); }}
-                  className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-neutral-300 hover:text-white hover:bg-white/5 rounded-lg flex items-center gap-3 transition-colors mb-0.5"
-                >
-                  <User size={16} className="text-primary" /> Profiel & Instellingen
-                </button>
-
-                <div className="h-px bg-white/5 my-1" />
-
-                <button
-                  onClick={handleLogout}
-                  className="w-full text-left px-3 py-2.5 text-[11px] font-bold text-red-500 hover:bg-red-500/10 rounded-lg flex items-center gap-3 transition-colors"
-                >
-                  <LogOut size={16} /> Uitloggen
-                </button>
-              </div>
-            </>
-          )}
+          </div>
         </div>
       </div>
     </header>

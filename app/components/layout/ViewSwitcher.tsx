@@ -3,14 +3,14 @@
 import React from 'react'
 import dynamic from 'next/dynamic'
 
-// Core Dashboard Components (Keep static for fast initial load)
-import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
+// Static imports — used in the workout view (loads on initial render).
 import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
-import WeeklyRecap from '@/app/components/features/workout/WeeklyRecap'
+import SessionTimer from '@/app/components/features/workout/SessionTimer'
 
-// Dynamic Imports (Loaded only when the view is active to improve Time To Interactive)
+// Dynamic imports for the profile sub-views.
+const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
 const PRDashboard = dynamic(() => import('@/app/components/features/codex/PRDashboard'))
 const TemplateManager = dynamic(() => import('@/app/components/features/workout/TemplateManager'))
 const Settings = dynamic(() => import('@/app/components/features/settings/Settings'))
@@ -18,96 +18,172 @@ const VisitHistory = dynamic(() => import('@/app/components/features/profile/Vis
 const TitanChat = dynamic(() => import('@/app/components/features/chat/TitanChat'))
 const ExerciseCodex = dynamic(() => import('@/app/components/features/codex/ExerciseCodex'))
 const MassVisualizer = dynamic(() => import('@/app/components/features/workout/MassVisualizer'))
+const WeeklyRecap = dynamic(() => import('@/app/components/features/workout/WeeklyRecap'))
+const UnifiedCalendar = dynamic(() => import('@/app/components/views/dashboard/UnifiedCalendar'))
 const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
 
 interface ViewSwitcherProps {
   currentUser: string
   data: any
+  onLogout: () => void
 }
 
-export default function ViewSwitcher({ currentUser, data }: ViewSwitcherProps) {
-  const { currentView } = data
+/** Subview header with a back button — used by all profile sub-pages. */
+function SubviewBackBar({ onBack, label = 'Profiel' }: { onBack: () => void; label?: string }) {
+  return (
+    <button
+      onClick={onBack}
+      className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-white transition-colors"
+    >
+      ← {label}
+    </button>
+  )
+}
+
+export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitcherProps) {
+  const { currentView, setCurrentView } = data
+  const goProfile = () => setCurrentView('profile')
 
   switch (currentView) {
-    case 'dashboard':
+    // ----- WORKOUT (was 'dashboard') -----
+    case 'workout':
+    case 'dashboard': // legacy — same view
       return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-2 duration-700">
-           <WeeklyRecap
-                currentUser={currentUser}
-                weeklyGoal={data.weeklyGoal}
-                refreshTrigger={data.refreshTrigger}
-           />
-           <UnifiedCalendar
-                selectedDate={data.selectedDate}
-                onDateSelect={data.setSelectedDate}
-                refreshTrigger={data.refreshTrigger}
-                weeklyGoal={data.weeklyGoal}
-                currentUser={currentUser}
-           />
-           <ScheduledSession
-                currentUser={currentUser} 
-                selectedDate={data.selectedDate} 
-                onApply={data.applyTemplate} 
-           />
-           <WorkoutForm 
-                selectedDate={data.selectedDate} 
-                onSaved={data.triggerRefresh} 
-                initialLog={data.editingLog} 
-                onCancelEdit={() => data.setEditingLog(null)} 
-                currentUser={currentUser} 
-           />
-           <div className="pt-4">
-             <LogList 
-                selectedDate={data.selectedDate} 
-                refreshTrigger={data.refreshTrigger} 
-                onEdit={data.startEditing} 
-                autoEditLogs={data.pendingLogs || undefined} 
-                onAutoEditStarted={() => data.setPendingLogs(null)} 
-                currentUser={currentUser} 
-             />
-           </div>
+        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
+          <SessionTimer currentUser={currentUser} onSessionEnd={data.triggerRefresh} />
+          <ScheduledSession
+            currentUser={currentUser}
+            selectedDate={data.selectedDate}
+            onApply={data.applyTemplate}
+          />
+          <WorkoutForm
+            selectedDate={data.selectedDate}
+            onSaved={data.triggerRefresh}
+            initialLog={data.editingLog}
+            onCancelEdit={() => data.setEditingLog(null)}
+            currentUser={currentUser}
+          />
+          <div className="pt-2">
+            <LogList
+              selectedDate={data.selectedDate}
+              refreshTrigger={data.refreshTrigger}
+              onEdit={data.startEditing}
+              autoEditLogs={data.pendingLogs || undefined}
+              onAutoEditStarted={() => data.setPendingLogs(null)}
+              currentUser={currentUser}
+            />
+          </div>
         </div>
       )
-    
-    case 'activity':
+
+    // ----- PROFILE HUB -----
+    case 'profile':
       return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-             <MassVisualizer currentUser={currentUser} />
-             <div className="pt-4 border-t border-white/5">
-                <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
-             </div>
-          </div>
+        <div className="animate-in fade-in slide-in-from-right-2 duration-500">
+          <ProfileHub currentUser={currentUser} setCurrentView={setCurrentView} onLogout={onLogout} />
+        </div>
+      )
+
+    // ----- PROFILE SUB-VIEWS -----
+    case 'profile-stats':
+      return (
+        <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <WeeklyRecap currentUser={currentUser} weeklyGoal={data.weeklyGoal} refreshTrigger={data.refreshTrigger} />
+          <MassVisualizer currentUser={currentUser} />
+        </div>
+      )
+
+    case 'profile-calendar':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <UnifiedCalendar
+            selectedDate={data.selectedDate}
+            onDateSelect={(d: string) => { data.setSelectedDate(d); setCurrentView('workout') }}
+            refreshTrigger={data.refreshTrigger}
+            weeklyGoal={data.weeklyGoal}
+            currentUser={currentUser}
+          />
+          <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
+        </div>
+      )
+
+    case 'profile-codex':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <ExerciseCodex
+            currentUser={currentUser}
+            initialExerciseName={data.focusedExercise}
+            onBack={() => data.setFocusedExercise(null)}
+          />
+        </div>
+      )
+
+    case 'profile-prs':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
+        </div>
+      )
+
+    case 'profile-templates':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
+        </div>
+      )
+
+    case 'profile-leaderboard':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <GlobalLeaderboard />
+        </div>
+      )
+
+    case 'settings':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
+          <SubviewBackBar onBack={goProfile} />
+          <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} />
+        </div>
       )
 
     case 'road-to-180':
-        return <RoadTo180 onBack={() => data.setCurrentView('dashboard')} />
+      return <RoadTo180 onBack={goProfile} />
 
+    // Legacy aliases — redirect to new profile sub-views
     case 'leaderboard':
-        return <GlobalLeaderboard />
-
+      return <GlobalLeaderboard />
     case 'hall-of-fame':
-        return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
-
+      return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
     case 'codex':
-        return (
-          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
-            <ExerciseCodex 
-              currentUser={currentUser} 
-              initialExerciseName={data.focusedExercise}
-              onBack={() => data.setFocusedExercise(null)}
-            />
-          </div>
-        )
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <ExerciseCodex
+            currentUser={currentUser}
+            initialExerciseName={data.focusedExercise}
+            onBack={() => data.setFocusedExercise(null)}
+          />
+        </div>
+      )
+    case 'activity':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <MassVisualizer currentUser={currentUser} />
+          <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
+        </div>
+      )
+    case 'library':
+      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
 
     case 'chat':
-        return <div className="animate-in fade-in slide-in-from-left-4 duration-500"><TitanChat currentUser={currentUser} /></div>
-
-    case 'library':
-        return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
-      
-    case 'settings':
-       return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} />
+      return <div className="animate-in fade-in slide-in-from-left-4 duration-500"><TitanChat currentUser={currentUser} /></div>
 
     default:
       return null

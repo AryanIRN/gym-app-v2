@@ -1,5 +1,6 @@
 'use client'
 import { THEME } from '@/lib/theme'
+import { todayLocal } from '@/lib/date'
 
 // --- HOOKS ---
 import { useTitanAuth } from '@/app/hooks/useTitanAuth'
@@ -28,18 +29,20 @@ export default function Home() {
     <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-32 transition-colors duration-1000`}>
       
       {/* HEADER */}
-      <TitanHeader 
-        currentUser={auth.currentUser} 
-        currentView={data.currentView} 
-        setCurrentView={data.setCurrentView} 
-        onLogout={auth.logout} 
+      <TitanHeader
+        currentUser={auth.currentUser}
+        currentView={data.currentView}
+        setCurrentView={data.setCurrentView}
+        selectedDate={data.selectedDate}
+        onDateReset={() => data.setSelectedDate(todayLocal())}
       />
 
       {/* CONTENT SWITCHER */}
       <div className="max-w-xl mx-auto p-4 space-y-6">
-        <ViewSwitcher 
+        <ViewSwitcher
             currentUser={auth.currentUser}
             data={data}
+            onLogout={auth.logout}
         />
       </div>
 
@@ -52,7 +55,7 @@ export default function Home() {
 
 <div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000
   ${data.currentView === 'road-to-180' ? 'bg-orange-600/20' :
-    data.currentView === 'hall-of-fame' ? 'bg-amber-500/15' :
+    data.currentView === 'profile-prs' ? 'bg-amber-500/15' :
     'bg-primary/5'}`}
 />
     </main>
