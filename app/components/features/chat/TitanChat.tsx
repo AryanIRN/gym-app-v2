@@ -155,7 +155,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context: contextSummary })
+        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser })
       })
 
       if (!response.ok || !response.body) throw new Error('Stream failed')

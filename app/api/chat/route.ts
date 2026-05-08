@@ -22,8 +22,15 @@ export async function POST(req: NextRequest) {
     if (!apiKey) {
       return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
     }
-    const { message, context } = await req.json()
+    const { message, context, username } = await req.json()
     if (!message) return new Response('message vereist', { status: 400 })
+
+    // Server-side gate: AI is owner-only (cost control). Frontend hides the
+    // chat already, this is the airtight check so a non-Aryan client can't
+    // hit the endpoint directly.
+    if (username !== 'Aryan') {
+      return new Response('AI is alleen beschikbaar voor de eigenaar.', { status: 403 })
+    }
 
     const model = genAI.getGenerativeModel({
       model: 'gemini-3.1-flash-lite-preview',
