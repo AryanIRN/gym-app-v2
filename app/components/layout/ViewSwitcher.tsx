@@ -183,6 +183,19 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
 
     case 'chat':
+      if (currentUser !== 'Aryan') {
+        return (
+          <div className="animate-in fade-in slide-in-from-left-4 duration-500 pt-12">
+            <div className="max-w-sm mx-auto bg-neutral-900/50 border border-amber-500/20 rounded-2xl p-8 text-center space-y-3">
+              <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-2xl">🔒</div>
+              <h3 className="text-base font-black text-white uppercase tracking-wider">AI op slot</h3>
+              <p className="text-xs text-neutral-500 leading-relaxed">
+                TITAN AI is alleen beschikbaar voor de eigenaar. De chat verbruikt API tokens die geld kosten — daarom afgesloten voor andere gebruikers.
+              </p>
+            </div>
+          </div>
+        )
+      }
       return <div className="animate-in fade-in slide-in-from-left-4 duration-500"><TitanChat currentUser={currentUser} /></div>
 
     default:
