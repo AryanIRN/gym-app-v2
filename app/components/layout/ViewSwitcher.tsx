@@ -52,6 +52,13 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
           <SessionTimer currentUser={currentUser} onSessionEnd={data.triggerRefresh} />
+          <UnifiedCalendar
+            selectedDate={data.selectedDate}
+            onDateSelect={(d: string) => data.setSelectedDate(d)}
+            refreshTrigger={data.refreshTrigger}
+            weeklyGoal={data.weeklyGoal}
+            currentUser={currentUser}
+          />
           <ScheduledSession
             currentUser={currentUser}
             selectedDate={data.selectedDate}
@@ -81,7 +88,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
     case 'profile':
       return (
         <div className="animate-in fade-in slide-in-from-right-2 duration-500">
-          <ProfileHub currentUser={currentUser} setCurrentView={setCurrentView} onLogout={onLogout} />
+          <ProfileHub currentUser={currentUser} setCurrentView={setCurrentView} onLogout={onLogout} refreshTrigger={data.refreshTrigger} />
         </div>
       )
 
@@ -99,13 +106,6 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
           <SubviewBackBar onBack={goProfile} />
-          <UnifiedCalendar
-            selectedDate={data.selectedDate}
-            onDateSelect={(d: string) => { data.setSelectedDate(d); setCurrentView('workout') }}
-            refreshTrigger={data.refreshTrigger}
-            weeklyGoal={data.weeklyGoal}
-            currentUser={currentUser}
-          />
           <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
         </div>
       )

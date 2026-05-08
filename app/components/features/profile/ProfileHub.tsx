@@ -1,83 +1,22 @@
 'use client'
-import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
 import {
-  Settings as SettingsIcon, BarChart3, BookOpen, Calendar, Trophy,
-  Library, Crown, Swords, LogOut
+  Settings as SettingsIcon, BookOpen, Calendar, Trophy,
+  Library, Crown, Swords
 } from 'lucide-react'
-import { todayLocal, toLocalDateString } from '@/lib/date'
 import PageHeader from '@/app/components/ui/PageHeader'
-import { Skeleton } from '@/app/components/ui/Skeleton'
-import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import WeeklyChart from './WeeklyChart'
 
 interface ProfileHubProps {
   currentUser: string
   setCurrentView: (view: string) => void
-  onLogout: () => void
+  onLogout: () => void  // kept for prop compatibility — handled in header now
+  refreshTrigger?: number
 }
 
-interface WeekStats {
-  durationMin: number
-  volumeKg: number
-  reps: number
-}
-
-function startOfWeek(d: Date): Date {
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  return new Date(d.getFullYear(), d.getMonth(), diff)
-}
-
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d); r.setDate(r.getDate() + n); return r
-}
-
-export default function ProfileHub({ currentUser, setCurrentView, onLogout }: ProfileHubProps) {
-  const [stats, setStats] = useState<WeekStats | null>(null)
-  const [loading, setLoading] = useState(true)
-  const confirm = useConfirm()
-
-  useEffect(() => {
-    const fetchStats = async () => {
-      setLoading(true)
-      const monday = startOfWeek(new Date())
-      const sunday = addDays(monday, 6)
-      const from = toLocalDateString(monday)
-      const to = toLocalDateString(sunday)
-
-      const [{ data: logs }, { data: sessions }] = await Promise.all([
-        supabase.from('logs').select('sets_data').eq('username', currentUser).gte('datum', from).lte('datum', to),
-        supabase.from('workout_sessions').select('duration_sec').eq('username', currentUser).gte('datum', from).lte('datum', to)
-      ])
-
-      let volumeKg = 0
-      let reps = 0
-      logs?.forEach(log => {
-        if (!Array.isArray(log.sets_data)) return
-        log.sets_data.forEach((s: any) => {
-          if (s.type === 'warmup' || s.type === 'opwarmset') return
-          const w = parseFloat(String(s.gewicht)) || 0
-          const r = parseFloat(String(s.reps)) || 0
-          if (r > 0) reps += r
-          volumeKg += w * r
-        })
-      })
-
-      const totalSec = (sessions || []).reduce((acc: number, s: any) => acc + (s.duration_sec || 0), 0)
-      setStats({ durationMin: Math.round(totalSec / 60), volumeKg: Math.round(volumeKg), reps })
-      setLoading(false)
-    }
-    fetchStats()
-  }, [currentUser])
-
-  const handleLogout = async () => {
-    const ok = await confirm({ title: 'Uitloggen uit TITAN CORE?', confirmLabel: 'Uitloggen', destructive: true })
-    if (ok) onLogout()
-  }
-
+export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger }: ProfileHubProps) {
   return (
     <div className="space-y-6 pb-24">
-      {/* Top bar with settings gear */}
+      {/* Top bar — settings only; logout lives behind avatar in header */}
       <div className="flex items-center justify-between mt-2">
         <button
           onClick={() => setCurrentView('settings')}
@@ -85,13 +24,6 @@ export default function ProfileHub({ currentUser, setCurrentView, onLogout }: Pr
           title="Instellingen"
         >
           <SettingsIcon size={16} />
-        </button>
-        <button
-          onClick={handleLogout}
-          className="w-10 h-10 flex items-center justify-center rounded-xl bg-red-500/5 border border-red-500/10 text-red-500/70 hover:text-red-500 hover:bg-red-500/10 transition-all active:scale-95"
-          title="Uitloggen"
-        >
-          <LogOut size={16} />
         </button>
       </div>
 
@@ -102,17 +34,11 @@ export default function ProfileHub({ currentUser, setCurrentView, onLogout }: Pr
         highlight={currentUser}
       />
 
-      {/* Quick stats — this week */}
-      <div className="grid grid-cols-3 gap-2">
-        <QuickStat label="Duur" value={loading ? null : `${stats!.durationMin}`} unit="min" />
-        <QuickStat label="Volume" value={loading ? null : `${(stats!.volumeKg / 1000).toFixed(1)}`} unit="t" />
-        <QuickStat label="Reps" value={loading ? null : `${stats!.reps}`} unit="" />
-      </div>
-      <p className="text-[9px] text-neutral-600 text-center -mt-3 uppercase tracking-[0.3em] font-bold">Deze week</p>
+      {/* Weekly chart with metric toggle */}
+      <WeeklyChart currentUser={currentUser} refreshTrigger={refreshTrigger} />
 
       {/* Tile grid */}
       <div className="grid grid-cols-2 gap-3">
-        <Tile icon={<BarChart3 size={20} />} label="Statistieken"  desc="Volume & rang"        onClick={() => setCurrentView('profile-stats')} />
         <Tile icon={<Calendar size={20} />}  label="Kalender"      desc="Bezoeken archief"    onClick={() => setCurrentView('profile-calendar')} />
         <Tile icon={<BookOpen size={20} />}  label="Oefeningen"    desc="Codex & progressie"  onClick={() => setCurrentView('profile-codex')} />
         <Tile icon={<Trophy size={20} />}    label="Records"       desc="Hall of Fame"        accent="amber" onClick={() => setCurrentView('profile-prs')} />
@@ -134,21 +60,6 @@ export default function ProfileHub({ currentUser, setCurrentView, onLogout }: Pr
             <p className="text-sm font-black text-white italic">Road to 180kg</p>
           </div>
         </button>
-      )}
-    </div>
-  )
-}
-
-function QuickStat({ label, value, unit }: { label: string; value: string | null; unit: string }) {
-  return (
-    <div className="bg-neutral-900/50 border border-white/[0.06] rounded-xl p-3 text-center">
-      <p className="text-[8px] text-neutral-600 uppercase font-bold tracking-widest">{label}</p>
-      {value === null ? (
-        <Skeleton className="h-7 w-12 mx-auto mt-1" />
-      ) : (
-        <p className="text-xl font-black text-white leading-none mt-1">
-          {value}{unit && <span className="text-[10px] text-neutral-500 ml-0.5 font-normal">{unit}</span>}
-        </p>
       )}
     </div>
   )
