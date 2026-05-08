@@ -22,6 +22,7 @@ const WeeklyRecap = dynamic(() => import('@/app/components/features/workout/Week
 const UnifiedCalendar = dynamic(() => import('@/app/components/views/dashboard/UnifiedCalendar'))
 const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
+const HealthHub = dynamic(() => import('@/app/components/features/profile/HealthHub'))
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -143,6 +144,14 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
           <SubviewBackBar onBack={goProfile} />
           <GlobalLeaderboard />
+        </div>
+      )
+
+    case 'profile-health':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <HealthHub />
         </div>
       )
 

@@ -5,6 +5,7 @@ import { Play, Square, Pause } from 'lucide-react'
 import { todayLocal, toLocalDateString } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
+import { useHealthData } from '@/app/hooks/useHealthData'
 
 interface SessionTimerProps {
   currentUser: string
@@ -48,6 +49,7 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
   const [, setTick] = useState(0)
   const confirm = useConfirm()
   const toast = useToast()
+  const health = useHealthData()
 
   // Restore from storage on mount
   useEffect(() => { setState(loadTimer()) }, [])
@@ -128,6 +130,12 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
     setState(null)
     toast({ message: `Sessie ${formatDuration(seconds)} opgeslagen` })
     onSessionEnd?.()
+
+    // Best-effort write-back to Health Connect (Android only, silent on failure).
+    // This makes the gym session show up in Samsung Health, Google Fit, etc.
+    if (health.available && health.authorized) {
+      health.writeSession(new Date(state.startedAt), new Date(state.pausedAt ?? Date.now())).catch(() => {})
+    }
   }
 
   if (!state) {

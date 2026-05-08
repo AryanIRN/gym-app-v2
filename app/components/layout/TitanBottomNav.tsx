@@ -19,6 +19,7 @@ const PROFILE_VIEWS = new Set([
   'profile-prs',
   'profile-templates',
   'profile-leaderboard',
+  'profile-health',
   'settings',
   'road-to-180',
 ])
