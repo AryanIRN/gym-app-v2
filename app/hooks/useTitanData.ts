@@ -5,7 +5,7 @@ import { todayLocal } from '@/lib/date'
 export function useTitanData(currentUser: string | null, supabase: any) {
   // --- UI STATE ---
   const [selectedDate, setSelectedDate] = useState<string>(todayLocal())
-  const [currentView, setCurrentView] = useState('dashboard')
+  const [currentView, setCurrentView] = useState('workout')
 
   // --- APP DATA ---
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
@@ -37,8 +37,7 @@ export function useTitanData(currentUser: string | null, supabase: any) {
   // Regelt de overgang naar de Edit mode
   const startEditing = (log: any) => {
     setEditingLog(log)
-    setCurrentView('dashboard')
-    // Zorg dat de gebruiker direct het formulier ziet
+    setCurrentView('workout')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -50,20 +49,20 @@ export function useTitanData(currentUser: string | null, supabase: any) {
 
   const viewExercise = (name: string) => {
     setFocusedExercise(name)
-    setCurrentView('codex')
+    setCurrentView('profile-codex')
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const applyTemplate = (logs: any[]) => {
-      setPendingLogs(logs)
-      triggerRefresh()
-      setCurrentView('dashboard')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+    setPendingLogs(logs)
+    triggerRefresh()
+    setCurrentView('workout')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const goToDay = (date: string) => {
-      setSelectedDate(date)
-      setCurrentView('dashboard')
+    setSelectedDate(date)
+    setCurrentView('workout')
   }
 
   return {
