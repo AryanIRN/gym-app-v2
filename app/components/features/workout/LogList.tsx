@@ -83,6 +83,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   const getStats = (sets: SetData[]) => {
     let vol = 0, max = 0;
     sets?.forEach(s => {
+      if (s.pending) return; // Suggestion from template, not actually logged
       const g = parseFloat(String(s.gewicht)) || 0;
       vol += g * (parseFloat(String(s.reps)) || 0);
       if (s.type !== 'warmup' && s.status !== 'failed' && g > max) max = g;
@@ -115,11 +116,17 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   }
 
   const processedLogs = useMemo(() => {
-    return logs.map((log) => ({
-      ...log,
-      stats: getStats(log.sets_data),
-      noteData: parseNote(log.notitie)
-    }));
+    return logs.map((log) => {
+      const sets = log.sets_data || [];
+      const pendingCount = sets.filter(s => s.pending).length;
+      const allPending = sets.length > 0 && pendingCount === sets.length;
+      return {
+        ...log,
+        stats: getStats(sets),
+        noteData: parseNote(log.notitie),
+        allPending,
+      };
+    });
   }, [logs]);
 
   // Window Virtualizer setup for performance on massive lists
@@ -136,6 +143,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
         const { vol, max } = log.stats;
         const { isWarRoom, cleanText, phaseName, intensity, isFailed, isSuccess } = log.noteData;
         const isOpen = expandedId === log.id;
+        const allPending = log.allPending;
 
         return (
           <div
@@ -153,7 +161,9 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                 ? (isFailed
                   ? 'rounded-3xl bg-neutral-900 border-red-500/30'
                   : `rounded-3xl bg-gradient-to-br from-neutral-900 via-neutral-900 to-orange-950/30 border-orange-500/30 shadow-[0_0_30px_rgba(249,115,22,0.1)]`)
-                : 'rounded-2xl bg-neutral-900/50 border-white/[0.06]'
+                : allPending
+                  ? 'rounded-2xl bg-neutral-900/30 border-dashed border-white/10'
+                  : 'rounded-2xl bg-neutral-900/50 border-white/[0.06]'
               }`}>
 
               {/* TACTICAL HUD ACCENTS FOR WAR ROOM */}
@@ -175,12 +185,22 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                   </div>
                 )}
 
-                <div className="mb-1 pointer-events-none">
+                <div className="mb-1 pointer-events-none flex items-center gap-2 flex-wrap">
                   <span className={isWarRoom
                     ? 'text-orange-500/60 text-[8px] font-bold uppercase tracking-[0.3em] italic'
                     : "text-neutral-600 text-[10px] uppercase tracking-wider"}>
                     {isWarRoom ? (phaseName || 'WAR ROOM') : log.categorie}
                   </span>
+                  {allPending && (() => {
+                    const workSets = (log.sets_data || []).filter((s: SetData) => s.type !== 'warmup' && s.type !== 'opwarmset');
+                    const topPrior = workSets.reduce((m: number, s: SetData) => Math.max(m, parseFloat(String(s.gewicht)) || 0), 0);
+                    const topReps = workSets.find((s: SetData) => (parseFloat(String(s.gewicht)) || 0) === topPrior)?.reps;
+                    return (
+                      <span className="text-[8px] font-black uppercase tracking-[0.2em] text-blue-400/70 bg-blue-500/5 border border-blue-500/20 px-1.5 py-0.5 rounded">
+                        Vorige · {topPrior > 0 ? `${topPrior}kg × ${topReps}` : 'tik om in te vullen'}
+                      </span>
+                    );
+                  })()}
                 </div>
                 <div className="flex justify-between items-center">
                   <div className="flex-1 min-w-0 pr-4">
@@ -244,6 +264,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                           let setBadge = null;
                           let rowColor = 'text-neutral-400';
                           const isSetFailed = s.status === 'failed';
+                          const isPending = s.pending;
 
                           if (s.type === 'warmup') {
                             setBadge = <Badge variant="warmup" size="md" className="mr-2" />;
@@ -261,17 +282,22 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                             rowColor = isSetFailed ? 'text-neutral-600 line-through' : 'text-neutral-100';
                           }
 
+                          if (isPending) rowColor = 'text-neutral-500 italic';
+
                           let smallStatusBadge = null;
                           if (s.status && s.status !== 'solid' && s.status !== 'failed') {
                             smallStatusBadge = <Badge variant={s.status as any} size="sm" isStatusOnly />;
                           }
 
                           return (
-                            <div key={i} className="flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded">
+                            <div key={i} className={`flex justify-between items-center py-2 px-1 border-b border-white/5 last:border-0 hover:bg-white/[0.02] transition-colors rounded ${isPending ? 'opacity-50' : ''}`}>
                               <div className="flex items-center gap-2">
                                 <span className="text-neutral-600 font-mono text-[9px] w-5">{i + 1 < 10 ? `0${i + 1}` : `${i + 1}`}</span>
                                 {setBadge}
                                 {smallStatusBadge}
+                                {isPending && (
+                                  <span className="text-[7px] font-black uppercase tracking-widest text-blue-400/60">vorige</span>
+                                )}
                               </div>
                               <span className={`font-mono text-[11px] ${rowColor}`}>
                                 {s.gewicht}<span className="text-[8px] opacity-50 ml-0.5">kg</span> × {s.reps}

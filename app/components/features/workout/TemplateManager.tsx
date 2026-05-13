@@ -48,14 +48,44 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
   const applyTemplate = async (template: any) => {
     if (isApplying) return
     setIsApplying(template.id)
-    const logsToInsert = template.template_oefeningen.map((oef: any) => ({
-      oefening_naam: oef.oefening_naam, 
-      categorie: oef.categorie, 
-      datum: selectedDate, 
-      username: currentUser, 
-      sets_data: [{ gewicht: 0, reps: 0 }]
-    }))
-    
+
+    // For each oefening in the template, look up the user's most recent prior
+    // log so we can pre-fill the new log with last-session sets as suggestions.
+    // Marked pending: true — these don't count toward today's stats and get
+    // stripped on save (see LogList getStats + WorkoutForm cleanSets).
+    const priorRecords = await Promise.all(
+      template.template_oefeningen.map(async (oef: any) => {
+        const { data } = await supabase
+          .from('logs')
+          .select('sets_data, datum')
+          .eq('oefening_naam', oef.oefening_naam)
+          .eq('username', currentUser)
+          .neq('datum', selectedDate)
+          .order('datum', { ascending: false })
+          .limit(1)
+        return data?.[0] || null
+      })
+    )
+
+    const logsToInsert = template.template_oefeningen.map((oef: any, i: number) => {
+      const prior = priorRecords[i]
+      const sets_data = prior?.sets_data?.length
+        ? prior.sets_data.map((s: any) => ({
+            gewicht: s.gewicht,
+            reps: s.reps,
+            type: s.type,
+            pending: true,
+          }))
+        : [{ gewicht: 0, reps: 0 }]
+      return {
+        oefening_naam: oef.oefening_naam,
+        categorie: oef.categorie,
+        datum: selectedDate,
+        username: currentUser,
+        sets_data,
+      }
+    })
+
     const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
     if (error) {
       console.error('Fout bij toepassen template:', error)

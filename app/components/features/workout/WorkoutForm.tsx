@@ -133,11 +133,14 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     const matching = alleOefeningen.find(o => o.naam === naam)
     const finalNote = intensity ? `[${intensity.toUpperCase()}] ${notitie}` : notitie
     
-    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }) => ({ 
-        ...rest, 
-        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht, 
-        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps 
-    }))
+    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }: any) => {
+      const { pending, ...keep } = rest
+      return {
+        ...keep,
+        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht,
+        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps,
+      }
+    })
     const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0)
 
     const payload = { 
