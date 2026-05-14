@@ -108,63 +108,94 @@
 /* Mode is independent of color theme — mode flips backgrounds/foregrounds,
    color theme controls --primary/--accent. */
 [data-mode='light'] {
-  --background: #f5f5f5;
+  --background: #f4f4f5;        /* neutral-100, soft canvas */
   --foreground: #18181b;
   --chrome: #ffffff;
   --surface-color: #ffffff;
 }
 
-/* Surface overrides — most components use these neutral classes directly */
+/* Surface overrides — most components use these neutral classes directly.
+   Use distinct shades so panels read as cards instead of vanishing into the page. */
 [data-mode='light'] .bg-neutral-900,
 [data-mode='light'] .bg-neutral-900\/50,
 [data-mode='light'] .bg-neutral-900\/60,
 [data-mode='light'] .bg-neutral-900\/80,
-[data-mode='light'] .bg-neutral-950\/95 {
+[data-mode='light'] .bg-neutral-950\/95,
+[data-mode='light'] .bg-neutral-950\/40,
+[data-mode='light'] .bg-neutral-950\/80 {
   background-color: #ffffff;
 }
 [data-mode='light'] .bg-neutral-800,
 [data-mode='light'] .bg-neutral-800\/50 {
-  background-color: #f5f5f5;
+  background-color: #e4e4e7; /* neutral-200 */
 }
 [data-mode='light'] .bg-black,
 [data-mode='light'] .bg-black\/20,
 [data-mode='light'] .bg-black\/30,
 [data-mode='light'] .bg-black\/40,
+[data-mode='light'] .bg-black\/60,
+[data-mode='light'] .bg-black\/70,
 [data-mode='light'] .bg-chrome\/90 {
-  background-color: rgba(0, 0, 0, 0.03);
+  background-color: #fafafa; /* neutral-50 — subtle but visible */
 }
 [data-mode='light'] nav.bg-chrome\/90,
 [data-mode='light'] header.bg-chrome\/90 {
   background-color: rgba(255, 255, 255, 0.92);
 }
-[data-mode='light'] .bg-white\/5  { background-color: rgba(0, 0, 0, 0.04); }
-[data-mode='light'] .bg-white\/10 { background-color: rgba(0, 0, 0, 0.06); }
+[data-mode='light'] .bg-white\/5  { background-color: #f4f4f5; }   /* panel base */
+[data-mode='light'] .bg-white\/10 { background-color: #e4e4e7; }   /* hover/active */
+[data-mode='light'] .bg-white\/\[0\.02\] { background-color: #fafafa; } /* subtle panel */
+[data-mode='light'] .bg-white\/\[0\.04\] { background-color: #f4f4f5; }
 
-/* Text overrides */
+/* Backdrop scrims for modals — keep dark in light mode for contrast */
+[data-mode='light'] .bg-black\/70 {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+/* Text overrides — meaningful contrast across grayscale levels */
 [data-mode='light'] .text-white,
 [data-mode='light'] .text-neutral-100,
 [data-mode='light'] .text-neutral-200,
 [data-mode='light'] .text-neutral-300 {
   color: #18181b;
 }
-[data-mode='light'] .text-neutral-400 { color: #52525b; }
-[data-mode='light'] .text-neutral-500 { color: #71717a; }
-[data-mode='light'] .text-neutral-600 { color: #a1a1aa; }
+[data-mode='light'] .text-neutral-400 { color: #3f3f46; } /* primary muted */
+[data-mode='light'] .text-neutral-500 { color: #52525b; } /* secondary */
+[data-mode='light'] .text-neutral-600 { color: #71717a; } /* tertiary — still readable */
+[data-mode='light'] .text-neutral-700 { color: #a1a1aa; }
+[data-mode='light'] .text-neutral-800 { color: #d4d4d8; }
 
-/* Border overrides */
+/* Border overrides — visible but soft */
 [data-mode='light'] .border-white\/5,
-[data-mode='light'] .border-white\/10,
-[data-mode='light'] .border-white\/15,
-[data-mode='light'] .border-white\/20,
-[data-mode='light'] .border-white\/30,
 [data-mode='light'] .border-white\/\[0\.06\],
 [data-mode='light'] .border-white\/\[0\.04\] {
-  border-color: rgba(0, 0, 0, 0.08);
+  border-color: #e4e4e7; /* neutral-200 */
+}
+[data-mode='light'] .border-white\/10,
+[data-mode='light'] .border-white\/15 {
+  border-color: #d4d4d8; /* neutral-300 */
+}
+[data-mode='light'] .border-white\/20,
+[data-mode='light'] .border-white\/30 {
+  border-color: #a1a1aa;
+}
+
+/* Surface helper from THEME.surface */
+[data-mode='light'] .bg-surface,
+[data-mode='light'] .bg-surface\/50 {
+  background-color: #ffffff;
 }
 
 /* Bottom-nav central CTA — outline ring against light bg */
 [data-mode='light'] .border-black {
   border-color: #ffffff;
+}
+
+/* Inputs need a visible base in light mode */
+[data-mode='light'] input,
+[data-mode='light'] textarea,
+[data-mode='light'] select {
+  background-color: #ffffff;
 }
 
 /* --- MINIMALISTISCH: rustigere typografie --- */

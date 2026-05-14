@@ -155,26 +155,35 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
   return (
     <div className={`flex items-center gap-2 p-3 rounded-xl border transition-all ${
       isPaused
-        ? 'bg-amber-500/5 border-amber-500/20'
+        ? 'bg-amber-500/10 border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
         : 'bg-primary/10 border-primary/30 shadow-[0_0_20px_rgba(var(--primary),0.15)]'
     }`}>
       <div className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-primary animate-pulse'}`} />
-      <span className="font-mono text-lg font-black text-white tabular-nums tracking-tight flex-1">
+      <span className="font-mono text-lg font-black text-white tabular-nums tracking-tight">
         {formatDuration(elapsed())}
       </span>
+      {isPaused && (
+        <span className="text-[9px] font-black text-amber-400 uppercase tracking-[0.25em]">Pauze</span>
+      )}
+      <div className="flex-1" />
       <button
         onClick={pauseResume}
-        className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 border border-white/10 text-neutral-400 hover:text-white hover:bg-white/10 transition-all active:scale-95"
+        className={`flex items-center gap-1.5 px-3 h-9 rounded-lg border transition-all active:scale-95 ${
+          isPaused
+            ? 'bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30'
+            : 'bg-white/5 border-white/10 text-neutral-300 hover:text-white hover:bg-white/10'
+        }`}
         title={isPaused ? 'Hervat' : 'Pauze'}
       >
-        {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+        {isPaused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
+        <span className="text-[9px] font-black uppercase tracking-widest">{isPaused ? 'Hervat' : 'Pauze'}</span>
       </button>
       <button
         onClick={stop}
         className="w-9 h-9 flex items-center justify-center rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all active:scale-95"
         title="Stop & opslaan"
       >
-        <Square size={14} fill="currentColor" />
+        <Square size={12} fill="currentColor" />
       </button>
     </div>
   )

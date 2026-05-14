@@ -12,29 +12,10 @@ import { SetRow } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
 import GhostOverlay from './GhostOverlay'
 import PlateCalculator from './PlateCalculator'
+import NewExerciseModal from './NewExerciseModal'
+import ExerciseHistory from './ExerciseHistory'
 
-// Match common barbell-exercise names (Dutch + English).
-const BARBELL_KEYWORDS = [
-  'bench', 'bankdruk', 'bankpressen',
-  'squat', 'kniebuig',
-  'deadlift', 'rdl', 'romanian',
-  'press', 'drukken', 'overhead', 'military', 'ohp',
-  'row', 'roeien', 'pendlay',
-  'clean', 'snatch', 'jerk',
-  'hip thrust', 'thruster',
-  'good morning',
-  'shrug', 'shrugs',
-  'curl barbell', 'barbell curl',
-  'front squat', 'back squat', 'high bar', 'low bar',
-]
-function isBarbellExercise(name: string): boolean {
-  if (!name) return false
-  const n = name.toLowerCase()
-  // Skip dumbbell variants explicitly
-  if (n.includes('dumbbell') || n.includes('dumbel') || n.includes('db ')) return false
-  return BARBELL_KEYWORDS.some(k => n.includes(k))
-}
-
+import { isBarbellExercise } from '@/lib/exercises'
 import { LogEntry, SetData } from '@/app/types'
 
 interface WorkoutFormProps {
@@ -66,6 +47,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   
   // NEW: State voor de custom dropdown
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
+  const [showNewExerciseModal, setShowNewExerciseModal] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const generateId = () => Math.random().toString(36).substring(2, 11)
@@ -235,81 +217,96 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   }), [alleOefeningen, naam, selCat]);
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-3 animate-in fade-in duration-300">
       {!initialLog && <RestTimer />}
-      <form onSubmit={save} className={`${THEME.card} ${THEME.surface} space-y-4 border ${initialLog ? 'border-amber-500/30 shadow-[0_0_20px_rgba(245,158,11,0.1)]' : 'border-transparent'}`}>
+      <form onSubmit={save} className="space-y-3">
         {initialLog && (
-          <div className="flex justify-between items-center pb-2 border-b border-white/5">
-            <span className="text-xs text-amber-400 font-medium">Bewerken</span>
-            <button type="button" onClick={onCancelEdit} className="text-xs text-neutral-500 hover:text-white transition-colors">Annuleer</button>
+          <div className="flex justify-between items-center px-1">
+            <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest">Log bewerken</span>
+            <button type="button" onClick={onCancelEdit} className="text-[10px] font-bold text-neutral-500 hover:text-white uppercase tracking-widest transition-colors">Annuleer</button>
           </div>
         )}
-        
-        <div className="space-y-2 relative" ref={dropdownRef}>
-          <div className="flex gap-2">
-              <div className="relative flex-1">
-                <input 
-                  type="text"
-                  value={naam} 
-                  onFocus={() => setIsDropdownOpen(true)}
-                  onChange={e => {
-                    setNaam(e.target.value);
-                    setIsDropdownOpen(true);
-                  }} 
-                  placeholder="OEFENING NAAM" 
-                  className={THEME.input + " font-black pr-10 uppercase tracking-widest"} 
-                  required 
-                />
-                
-                {/* Custom Dropdown in plaats van Datalist */}
-                {isDropdownOpen && naam.length > 0 && filteredOefeningen.length > 0 && (
-                  <div className={`absolute top-full left-0 w-full mt-1 z-[100] max-h-48 overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl ${THEME.surface}`}>
-                    {filteredOefeningen.map((o, i) => (
-                      <div 
-                        key={i} 
-                        onClick={() => {
-                          setNaam(o.naam);
-                          setIsDropdownOpen(false);
-                        }}
-                        className="p-3 border-b border-white/5 hover:bg-primary/20 text-xs font-bold text-white uppercase tracking-wider active:bg-primary transition-colors"
-                      >
-                        {o.naam}
-                      </div>
-                    ))}
-                  </div>
-                )}
 
-                {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
-              </div>
-              {!initialLog && naam.length > 2 && (
-                  <button type="button" onClick={() => setShowWarmupWizard(!showWarmupWizard)} className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500 hover:border-amber-500/50'}`}>🔥</button>
+        {/* PANEL 1: OEFENING */}
+        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3" ref={dropdownRef}>
+          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Oefening</label>
+          <div className="flex gap-2 relative">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={naam}
+                onFocus={() => setIsDropdownOpen(true)}
+                onChange={e => { setNaam(e.target.value); setIsDropdownOpen(true); }}
+                placeholder="OEFENING NAAM"
+                className={THEME.input + " font-black pr-10 uppercase tracking-widest"}
+                required
+              />
+              {isDropdownOpen && naam.length > 0 && (
+                <div className={`absolute top-full left-0 w-full mt-1 z-[100] max-h-48 overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl ${THEME.surface}`}>
+                  {filteredOefeningen.map((o, i) => (
+                    <div
+                      key={i}
+                      onClick={() => { setNaam(o.naam); setIsDropdownOpen(false); }}
+                      className="p-3 border-b border-white/5 hover:bg-primary/20 text-xs font-bold text-white uppercase tracking-wider active:bg-primary transition-colors"
+                    >
+                      {o.naam}
+                    </div>
+                  ))}
+                  {filteredOefeningen.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() => { setIsDropdownOpen(false); setShowNewExerciseModal(true); }}
+                      className="w-full p-3 text-left text-[10px] font-black text-primary uppercase tracking-widest hover:bg-primary/20 transition-colors"
+                    >
+                      + Maak nieuwe oefening: "{naam}"
+                    </button>
+                  )}
+                </div>
               )}
+              {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
+            </div>
+            {!initialLog && naam.length > 2 && (
+              <button
+                type="button"
+                onClick={() => setShowWarmupWizard(!showWarmupWizard)}
+                className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500 hover:border-amber-500/50'}`}
+              >🔥</button>
+            )}
           </div>
 
-          {showWarmupWizard && (
-              <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
-                  <div className="flex flex-col gap-2 mb-4">
-                      <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Target Weight (kg)</label>
-                      <input type="number" autoFocus value={warmupTarget} onChange={e => setWarmupTarget(e.target.value)} placeholder="100" className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1 transition-all" />
-                  </div>
-                  {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
-              </div>
+          {availableCategories.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto no-scrollbar">
+              {availableCategories.map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setSelCat(selCat === c ? null : c)}
+                  className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
           )}
-          {!initialLog && naam.length >= 3 && !showWarmupWizard && <GhostOverlay currentUser={currentUser} ghostSets={ghostSets} ghostNote={ghostNote} ghostDate={ghostDate} />}
         </div>
 
-        <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-          {availableCategories.map(c => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => setSelCat(selCat === c ? null : c)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        {/* Conditional helpers — full width, no panel wrap (they're already self-contained) */}
+        {showWarmupWizard && (
+          <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
+            <div className="flex flex-col gap-2 mb-4">
+              <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Target Weight (kg)</label>
+              <input type="number" autoFocus value={warmupTarget} onChange={e => setWarmupTarget(e.target.value)} placeholder="100" className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1 transition-all" />
+            </div>
+            {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
+          </div>
+        )}
+
+        {!initialLog && naam.length >= 3 && !showWarmupWizard && (
+          <>
+            <ExerciseHistory currentUser={currentUser} exerciseName={naam} selectedDate={selectedDate} />
+            <GhostOverlay currentUser={currentUser} ghostSets={ghostSets} ghostNote={ghostNote} ghostDate={ghostDate} />
+          </>
+        )}
 
         {showPlateCalc && (
           <div className="animate-in fade-in slide-in-from-top-1 duration-200">
@@ -317,27 +314,62 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           </div>
         )}
 
-        <div className="space-y-2 border-t border-white/5 pt-4">
-              <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
-                  {sets.map((s, i) => (
-                    <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
-                  ))}
-              </Reorder.Group>
-              <button type="button" onClick={addSet} className="w-full py-3 mt-2 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase text-neutral-500 hover:text-white hover:border-white/30 hover:bg-white/5 transition-all active:scale-95">
-                + Set Toevoegen
-              </button>
-        </div>
-        <div className="pt-2 flex flex-col gap-2">
-          <IntensitySelector value={intensity} onChange={setIntensity} />
-          <input type="text" value={notitie} onChange={(e) => setNotitie(e.target.value)} placeholder="Notitie (bijv: spotter nodig)" className="w-full bg-transparent border-b border-white/10 p-2 text-xs text-neutral-300 outline-none focus:border-blue-500" />
-        </div>
-        <div className="flex gap-3 pt-2">
-          <button type="submit" disabled={isSaving} className={THEME.btnPrimary + " flex-[2] py-4"}>
-            {isSaving ? 'SAVING...' : (initialLog ? 'UPDATE LOG' : 'SAVE LOG')}
+        {/* PANEL 2: SETS */}
+        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
+          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Sets</label>
+          <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
+            {sets.map((s, i) => (
+              <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
+            ))}
+          </Reorder.Group>
+          <button
+            type="button"
+            onClick={addSet}
+            className="w-full py-3 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-neutral-500 hover:text-primary hover:border-primary/30 transition-all"
+          >
+            + Set
           </button>
         </div>
+
+        {/* PANEL 3: AFRONDING */}
+        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
+          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Afronding</label>
+          <IntensitySelector value={intensity} onChange={setIntensity} />
+          <input
+            type="text"
+            value={notitie}
+            onChange={(e) => setNotitie(e.target.value)}
+            placeholder="Notitie (optioneel)..."
+            className={THEME.input + " py-3 text-[10px] uppercase tracking-widest"}
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={isSaving}
+          className={THEME.btnPrimary + " w-full py-4 uppercase font-black tracking-widest text-[10px] active:scale-95"}
+        >
+          {isSaving ? 'Opslaan...' : (initialLog ? 'Update log' : 'Sla log op')}
+        </button>
       </form>
       {showPRCard && <PRCard exercise={showPRCard.exercise} weight={showPRCard.weight} reps={showPRCard.reps} date={new Date().toLocaleDateString('nl-NL')} onClose={() => setShowPRCard(null)} />}
+      <NewExerciseModal
+        isOpen={showNewExerciseModal}
+        initialName={naam}
+        existingCategories={availableCategories}
+        currentUser={currentUser}
+        onCancel={() => setShowNewExerciseModal(false)}
+        onCreated={async (ex) => {
+          setShowNewExerciseModal(false)
+          const fresh = await fetchExercises()
+          if (fresh) {
+            setAlleOefeningen(fresh)
+            setAvailableCategories(Array.from(new Set(fresh.map((o: any) => o.categorie))).filter(Boolean) as string[])
+          }
+          setNaam(ex.naam)
+          setSelCat(ex.categorie)
+        }}
+      />
     </section>
   )
 }

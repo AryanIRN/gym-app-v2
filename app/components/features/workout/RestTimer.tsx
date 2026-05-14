@@ -53,6 +53,17 @@ export default function RestTimer() {
     }
   }, [])
 
+  // Allow other components (e.g. GuidedTemplateSession) to start the rest timer
+  // by dispatching a `rest-timer:start` window event with detail = seconds.
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail
+      if (typeof detail === 'number' && detail > 0) startTimer(detail)
+    }
+    window.addEventListener('rest-timer:start', handler)
+    return () => window.removeEventListener('rest-timer:start', handler)
+  }, [])
+
   const startTimer = (secs: number) => {
     requestNotificationPermission()
     const endTime = Date.now() + (secs * 1000)

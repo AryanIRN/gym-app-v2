@@ -8,10 +8,10 @@ import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 interface ScheduledSessionProps {
   currentUser: string
   selectedDate: string
-  onApply: (logs: any[]) => void
+  onStart: (template: any) => void
 }
 
-export default function ScheduledSession({ currentUser, selectedDate, onApply }: ScheduledSessionProps) {
+export default function ScheduledSession({ currentUser, selectedDate, onStart }: ScheduledSessionProps) {
   const [schedule, setSchedule] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const [isStarting, setIsStarting] = useState(false)
@@ -89,26 +89,15 @@ export default function ScheduledSession({ currentUser, selectedDate, onApply }:
     if (isStarting || !schedule || !schedule.templates) return
     setIsStarting(true)
 
-    const sortedOefeningen = [...schedule.templates.template_oefeningen].sort((a: any, b: any) => a.volgorde - b.volgorde)
-    const logsToInsert = sortedOefeningen.map((oef: any) => ({
-      oefening_naam: oef.oefening_naam,
-      categorie: oef.categorie,
-      datum: selectedDate,
-      username: currentUser,
-      sets_data: [{ gewicht: 0, reps: 0 }]
-    }))
-
-    const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
-
-    if (!error && inserted) {
-      if (schedule.is_recurring) {
-        await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
-      } else {
-        await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
-      }
-      setSchedule(null)
-      onApply(inserted)
+    if (schedule.is_recurring) {
+      await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
+    } else {
+      await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
     }
+
+    const template = schedule.templates
+    setSchedule(null)
+    onStart(template)
     setIsStarting(false)
   }
 

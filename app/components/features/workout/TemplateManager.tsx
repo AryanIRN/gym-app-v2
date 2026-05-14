@@ -6,13 +6,14 @@ import TemplateCreator from './TemplateCreator'
 import { Plus, ChevronRight, Trash2, Pencil, Clock, CalendarClock } from 'lucide-react'
 import PageHeader from '@/app/components/ui/PageHeader'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { useToast } from '@/app/components/ui/Toast'
 
-export default function TemplateManager({ selectedDate, onApply, currentUser }: any) {
+export default function TemplateManager({ selectedDate, onStart, currentUser }: any) {
   const [templates, setTemplates] = useState<any[]>([])
   const [isCreating, setIsCreating] = useState(false)
   const [editingTemplate, setEditingTemplate] = useState<any | null>(null)
-  const [isApplying, setIsApplying] = useState<number | null>(null)
   const confirm = useConfirm()
+  const toast = useToast()
 
   const fetchTemplates = async () => {
     const { data } = await supabase
@@ -33,7 +34,7 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
     const { error } = await supabase.from('templates').delete().eq('id', id)
     if (error) {
       console.error('Fout bij verwijderen template:', error)
-      alert('Verwijderen mislukt — probeer opnieuw')
+      toast({ message: 'Verwijderen mislukt — probeer opnieuw' })
       return
     }
     fetchTemplates()
@@ -45,55 +46,12 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
     setIsCreating(true)
   }
 
-  const applyTemplate = async (template: any) => {
-    if (isApplying) return
-    setIsApplying(template.id)
-
-    // For each oefening in the template, look up the user's most recent prior
-    // log so we can pre-fill the new log with last-session sets as suggestions.
-    // Marked pending: true — these don't count toward today's stats and get
-    // stripped on save (see LogList getStats + WorkoutForm cleanSets).
-    const priorRecords = await Promise.all(
-      template.template_oefeningen.map(async (oef: any) => {
-        const { data } = await supabase
-          .from('logs')
-          .select('sets_data, datum')
-          .eq('oefening_naam', oef.oefening_naam)
-          .eq('username', currentUser)
-          .neq('datum', selectedDate)
-          .order('datum', { ascending: false })
-          .limit(1)
-        return data?.[0] || null
-      })
-    )
-
-    const logsToInsert = template.template_oefeningen.map((oef: any, i: number) => {
-      const prior = priorRecords[i]
-      const sets_data = prior?.sets_data?.length
-        ? prior.sets_data.map((s: any) => ({
-            gewicht: s.gewicht,
-            reps: s.reps,
-            type: s.type,
-            pending: true,
-          }))
-        : [{ gewicht: 0, reps: 0 }]
-      return {
-        oefening_naam: oef.oefening_naam,
-        categorie: oef.categorie,
-        datum: selectedDate,
-        username: currentUser,
-        sets_data,
-      }
-    })
-
-    const { data: inserted, error } = await supabase.from('logs').insert(logsToInsert).select('*')
-    if (error) {
-      console.error('Fout bij toepassen template:', error)
-      alert('Schema toepassen mislukt — probeer opnieuw')
-    } else if (inserted) {
-      onApply(inserted)
+  const startSession = (template: any) => {
+    if (!template?.template_oefeningen?.length) {
+      toast({ message: 'Dit schema heeft geen oefeningen — voeg er eerst een paar toe.' })
+      return
     }
-    setIsApplying(null)
+    onStart(template)
   }
 
   return (
@@ -101,7 +59,7 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
       <PageHeader
         title="Schema"
         accent="Bibliotheek"
-        subtitle="Klik op een kaart om toe te voegen"
+        subtitle="Klik op een kaart om te starten"
         highlight={`${templates.length} schema's`}
       />
 
@@ -148,17 +106,11 @@ export default function TemplateManager({ selectedDate, onApply, currentUser }: 
       {/* LIST */}
       <div className="grid grid-cols-1 gap-3">
         {!isCreating && templates.map(t => (
-          <div 
-            key={t.id} 
-            onClick={() => applyTemplate(t)} 
+          <div
+            key={t.id}
+            onClick={() => startSession(t)}
             className="group relative bg-neutral-900/40 border border-white/5 rounded-[1.8rem] hover:border-primary/40 transition-all active:scale-[0.98] cursor-pointer overflow-hidden"
           >
-            {isApplying === t.id && (
-                <div className="absolute inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center">
-                    <span className="text-[10px] font-black text-primary animate-pulse uppercase tracking-widest">Inladen...</span>
-                </div>
-            )}
-
             <div className="p-5 flex justify-between items-center">
               <div className="flex items-center gap-4 flex-1">
                 <div className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-neutral-600 group-hover:text-primary transition-colors">

@@ -2,7 +2,8 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
-import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush, Sun, Moon } from 'lucide-react'
+import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush, Sun, Moon, X, Timer } from 'lucide-react'
+import { AnimatePresence, motion } from 'framer-motion'
 import PageHeader from '@/app/components/ui/PageHeader'
 
 interface SettingsProps {
@@ -46,6 +47,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   const [blueprint, setBlueprint] = useState<any[]>([])
   const [loadingBlueprint, setLoadingBlueprint] = useState(true)
   const [savingDays, setSavingDays] = useState<Set<number>>(new Set())
+  const [expandedDay, setExpandedDay] = useState<number | null>(null)
+  const [restSeconds, setRestSeconds] = useState<number>(0)
 
   useEffect(() => {
     const saved = localStorage.getItem('titan_theme') || 'titan'
@@ -61,7 +64,15 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
     if (saved === 'custom') {
       applyCustomColor(savedCustom)
     }
+
+    const savedRest = parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10)
+    setRestSeconds(isNaN(savedRest) ? 0 : savedRest)
   }, [])
+
+  const updateRestSeconds = (val: number) => {
+    setRestSeconds(val)
+    localStorage.setItem('titan_rest_seconds', String(val))
+  }
 
   const changeMode = (mode: 'light' | 'dark') => {
     setCurrentMode(mode)
@@ -232,6 +243,43 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
             </div>
           </div>
 
+          {/* REST TIMER */}
+          <div className={`${THEME.surface} ${THEME.card} p-6`}>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+                <Timer size={16} />
+              </div>
+              <div>
+                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Rust tussen oefeningen</h4>
+                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Auto-start in geleide sessie</p>
+              </div>
+            </div>
+
+            <div className="flex gap-2 flex-wrap">
+              {[
+                { val: 0, label: 'Uit' },
+                { val: 60, label: '60s' },
+                { val: 90, label: '90s' },
+                { val: 120, label: '2m' },
+                { val: 180, label: '3m' },
+                { val: 240, label: '4m' },
+              ].map(opt => (
+                <button
+                  key={opt.val}
+                  onClick={() => updateRestSeconds(opt.val)}
+                  className={`px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${restSeconds === opt.val ? 'bg-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.3)]' : 'bg-neutral-800 border border-white/5 text-neutral-500 hover:bg-neutral-700'}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {restSeconds > 0 && (
+              <p className="text-[9px] text-neutral-600 uppercase tracking-widest mt-3">
+                Na "Volgende →" start de timer automatisch met {restSeconds}s
+              </p>
+            )}
+          </div>
+
           {/* WEKELIJKSE BLUEPRINT */}
           <div className={`${THEME.surface} ${THEME.card} p-6`}>
             <div className="flex items-center gap-3 mb-6">
@@ -253,31 +301,72 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
               <div className="space-y-2">
                 {DAYS.map(day => {
                   const assignment = blueprint.find(b => b.day_of_week === day.id);
+                  const assignedTemplate = assignment ? templates.find(t => String(t.id) === String(assignment.template_id)) : null
                   const isSaving = savingDays.has(day.id);
+                  const isExpanded = expandedDay === day.id
+
+                  const pick = async (val: string) => {
+                    setExpandedDay(null)
+                    await setBlueprintDay(day.id, val)
+                  }
 
                   return (
-                    <div key={day.id} className="flex items-center justify-between p-3 rounded-xl bg-black/40 border border-white/5 gap-3">
-                      <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest w-20">
-                        {day.name}
-                      </span>
-
-                      <div className="relative flex-1">
-                        <select
-                          value={assignment?.template_id || 'rest'}
-                          onChange={(e) => setBlueprintDay(day.id, e.target.value)}
-                          disabled={isSaving}
-                          className={`w-full appearance-none bg-neutral-900 border border-white/10 text-[11px] font-bold rounded-lg py-2.5 pl-3 pr-8 focus:outline-none focus:border-primary/50 transition-all ${assignment ? 'text-white' : 'text-neutral-600'
-                            }`}
-                        >
-                          <option value="rest">-- RUSTDAG --</option>
-                          {templates.map(t => (
-                            <option key={t.id} value={t.id}>{t.naam}</option>
-                          ))}
-                        </select>
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500">
-                          {isSaving ? <Loader2 size={12} className="animate-spin" /> : <ChevronDown size={14} />}
+                    <div key={day.id} className="rounded-xl bg-black/40 border border-white/5 overflow-hidden">
+                      <button
+                        onClick={() => setExpandedDay(isExpanded ? null : day.id)}
+                        disabled={isSaving}
+                        className="w-full flex items-center justify-between p-3 gap-3 hover:bg-white/[0.02] transition-colors"
+                      >
+                        <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest w-20 text-left">
+                          {day.name}
+                        </span>
+                        <div className="flex-1 text-left min-w-0">
+                          {assignedTemplate ? (
+                            <span className="text-[11px] font-bold text-white uppercase tracking-tight truncate">{assignedTemplate.naam}</span>
+                          ) : (
+                            <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest italic">Rustdag</span>
+                          )}
                         </div>
-                      </div>
+                        <div className="text-neutral-500 shrink-0">
+                          {isSaving ? <Loader2 size={12} className="animate-spin" /> : <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />}
+                        </div>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {isExpanded && (
+                          <motion.div
+                            initial={{ height: 0, opacity: 0 }}
+                            animate={{ height: 'auto', opacity: 1 }}
+                            exit={{ height: 0, opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                            className="overflow-hidden border-t border-white/5"
+                          >
+                            <div className="p-2 flex flex-wrap gap-1.5">
+                              <button
+                                onClick={() => pick('rest')}
+                                className={`px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${!assignment ? 'bg-neutral-700 text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
+                              >
+                                <X size={10} /> Rustdag
+                              </button>
+                              {templates.map(t => {
+                                const isActive = assignment && String(assignment.template_id) === String(t.id)
+                                return (
+                                  <button
+                                    key={t.id}
+                                    onClick={() => pick(String(t.id))}
+                                    className={`px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${isActive ? 'bg-primary text-white' : 'bg-white/5 text-neutral-400 hover:text-white hover:bg-white/10'}`}
+                                  >
+                                    {t.naam}
+                                  </button>
+                                )
+                              })}
+                              {templates.length === 0 && (
+                                <p className="text-[9px] text-neutral-600 uppercase tracking-widest italic px-2 py-2">Geen schema's — maak er eerst eentje</p>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   )
                 })}

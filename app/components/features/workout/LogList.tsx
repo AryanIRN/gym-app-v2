@@ -1,21 +1,29 @@
 'use client'
 import { useState, useEffect, useMemo, useRef } from 'react'
+import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, Reorder } from 'framer-motion'
 import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { Badge } from '@/app/components/ui/Badge'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { SetRow } from './SetRow'
+import SaveSessionAsTemplate from './SaveSessionAsTemplate'
 import {
   Swords,
   Pencil,
   Trash2,
   ChevronDown,
-  Activity
+  Activity,
+  Check,
+  X,
+  Trophy
 } from 'lucide-react'
 
 import { LogEntry, SetData } from '@/app/types'
+
+const genId = () => Math.random().toString(36).substring(2, 11)
 
 interface LogListProps {
   selectedDate: string;
@@ -29,9 +37,77 @@ interface LogListProps {
 export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEditLogs, onAutoEditStarted, currentUser }: LogListProps) {
   const { logs, fetchSessionLogs, removeLog, restoreLog } = useWorkoutData(currentUser)
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [editSets, setEditSets] = useState<any[]>([])
+  const [editNote, setEditNote] = useState('')
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const [prLogIds, setPrLogIds] = useState<Set<string>>(new Set())
   const listRef = useRef<HTMLDivElement>(null)
   const toast = useToast()
   const confirm = useConfirm()
+
+  const startInlineEdit = (log: any, e: React.MouseEvent) => {
+    e.stopPropagation()
+    const id = String(log.id)
+    setExpandedId(id)
+    setEditingId(id)
+    setEditSets((log.sets_data || []).map((s: any) => ({
+      id: genId(),
+      gewicht: s.gewicht,
+      reps: s.reps,
+      type: s.type || 'work',
+      status: s.status,
+    })))
+    setEditNote((log.notitie || '').replace(/\[(EASY|SOLID|FAIL|FAILED)\]/g, '').trim())
+  }
+
+  const cancelInlineEdit = () => {
+    setEditingId(null)
+    setEditSets([])
+    setEditNote('')
+  }
+
+  const addEditSet = () => {
+    const last = editSets[editSets.length - 1]
+    setEditSets([...editSets, { id: genId(), gewicht: '', reps: '', type: last?.type || 'work' }])
+  }
+
+  const updateEditSet = (id: string, updated: any) => {
+    setEditSets(editSets.map(s => s.id === id ? updated : s))
+  }
+
+  const removeEditSet = (id: string) => {
+    setEditSets(editSets.filter(s => s.id !== id))
+  }
+
+  const saveInlineEdit = async (log: any) => {
+    if (isSavingEdit) return
+    setIsSavingEdit(true)
+    const cleaned = editSets
+      .map(s => ({
+        gewicht: parseFloat(String(s.gewicht)) || 0,
+        reps: parseFloat(String(s.reps)) || 0,
+        type: s.type || 'work',
+        ...(s.status ? { status: s.status } : {}),
+      }))
+      .filter(s => s.gewicht > 0 || s.reps > 0)
+
+    const intensityMatch = (log.notitie || '').match(/\[(EASY|SOLID|FAIL|FAILED)\]/)
+    const finalNote = intensityMatch ? `${intensityMatch[0]} ${editNote}`.trim() : editNote
+
+    const { error } = await supabase.from('logs').update({
+      sets_data: cleaned,
+      notitie: finalNote,
+    }).eq('id', log.id)
+    setIsSavingEdit(false)
+
+    if (error) {
+      toast({ message: 'Opslaan mislukt — probeer opnieuw' })
+      return
+    }
+    cancelInlineEdit()
+    fetchSessionLogs(selectedDate)
+  }
 
   const toggleExpand = (id: string | number | undefined) => {
     if (!id) return;
@@ -96,6 +172,39 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
     if (autoEditLogs && onAutoEditStarted) onAutoEditStarted();
   }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
 
+  // Per displayed log: was this the user's all-time max for that exercise at the moment it was created?
+  useEffect(() => {
+    if (!logs.length) { setPrLogIds(new Set()); return }
+    let cancelled = false
+    const computePRs = async () => {
+      const uniqueNames = Array.from(new Set(logs.map(l => l.oefening_naam)))
+      const ids = new Set<string>()
+      for (const name of uniqueNames) {
+        const { data } = await supabase
+          .from('logs')
+          .select('id, datum, created_at, sets_data')
+          .eq('oefening_naam', name)
+          .eq('username', currentUser)
+          .order('datum', { ascending: true })
+          .order('created_at', { ascending: true })
+        if (!data) continue
+        let runMax = 0
+        for (const l of data) {
+          const top = (l.sets_data || [])
+            .filter((s: any) => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
+            .reduce((m: number, s: any) => Math.max(m, parseFloat(String(s.gewicht)) || 0), 0)
+          if (top > runMax && top > 0) {
+            ids.add(String(l.id))
+            runMax = top
+          }
+        }
+      }
+      if (!cancelled) setPrLogIds(ids)
+    }
+    computePRs()
+    return () => { cancelled = true }
+  }, [logs, currentUser])
+
   const handleDelete = async (id: string | number | undefined, name: string, e: React.MouseEvent) => {
     e.stopPropagation()
     if (!id) return
@@ -137,6 +246,8 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
   })
 
   return (
+    <>
+      <SaveSessionAsTemplate currentUser={currentUser} logs={logs} />
     <div ref={listRef} className="pb-24 w-full relative" style={{ height: virtualizer.getTotalSize() }}>
       {virtualizer.getVirtualItems().map((virtualItem) => {
         const log = processedLogs[virtualItem.index];
@@ -207,6 +318,11 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                     <h3 className={`text-sm flex items-center gap-2 ${isWarRoom ? 'font-black italic uppercase tracking-tight text-white' : 'font-medium text-neutral-100'}`}>
                       <span className="truncate">{log.oefening_naam}</span>
                       {isWarRoom && <div className={`w-1 h-3 rounded-full ${isFailed ? 'bg-red-500' : 'bg-orange-500'}`} />}
+                      {prLogIds.has(String(log.id)) && (
+                        <span title="Persoonlijk record toen gezet" className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400">
+                          <Trophy size={10} />
+                        </span>
+                      )}
 
                       {intensity === 'easy' && <span className="shrink-0 text-[10px] text-green-500 ml-1">Makkelijk</span>}
                       {intensity === 'solid' && <span className="shrink-0 text-[10px] text-orange-400 ml-1">{isWarRoom ? 'success' : 'Goed'}</span>}
@@ -220,8 +336,8 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                   </div>
 
                   <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                    <button onClick={(e) => onEdit(log)} className="w-9 h-9 bg-white/5 hover:bg-white/10 border border-white/5 rounded-xl flex items-center justify-center transition-all active:scale-95">
-                      <Pencil size={14} className="text-neutral-400" />
+                    <button onClick={(e) => startInlineEdit(log, e)} className={`w-9 h-9 border rounded-xl flex items-center justify-center transition-all active:scale-95 ${editingId === String(log.id) ? 'bg-primary/20 border-primary/40 text-primary' : 'bg-white/5 hover:bg-white/10 border-white/5 text-neutral-400'}`}>
+                      <Pencil size={14} />
                     </button>
                     <button onClick={(e) => handleDelete(log.id, log.oefening_naam, e)} className="w-9 h-9 bg-red-500/10 hover:bg-red-500/20 border border-red-500/10 text-red-500 rounded-xl flex items-center justify-center transition-all active:scale-95 z-30 relative">
                       <Trash2 size={14} />
@@ -259,6 +375,51 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                         </div>
                       )}
 
+                      {editingId === String(log.id) ? (
+                        <div className="space-y-3 relative z-10 border-t border-white/5 pt-4" onClick={e => e.stopPropagation()}>
+                          <p className="text-[9px] font-black text-primary uppercase tracking-widest">Sets bewerken</p>
+                          <Reorder.Group axis="y" values={editSets} onReorder={setEditSets} className="space-y-2">
+                            {editSets.map((s, i) => (
+                              <SetRow
+                                key={s.id}
+                                index={i}
+                                set={s}
+                                ghost={null}
+                                onChange={(updated: any) => updateEditSet(s.id, updated)}
+                                onRemove={() => removeEditSet(s.id)}
+                                showRemove={editSets.length > 1}
+                              />
+                            ))}
+                          </Reorder.Group>
+                          <button
+                            type="button"
+                            onClick={addEditSet}
+                            className="w-full py-2.5 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-neutral-500 hover:text-primary hover:border-primary/30 transition-all"
+                          >
+                            + Set
+                          </button>
+                          <input
+                            type="text"
+                            value={editNote}
+                            onChange={e => setEditNote(e.target.value)}
+                            placeholder="Notitie (optioneel)..."
+                            className={THEME.input + ' py-2.5 text-[10px] uppercase tracking-widest'}
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              onClick={cancelInlineEdit}
+                              className="flex-1 py-2.5 rounded-xl bg-white/5 text-neutral-400 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 hover:text-white transition-all active:scale-95"
+                            ><X size={12} /> Annuleer</button>
+                            <button
+                              onClick={() => saveInlineEdit(log)}
+                              disabled={isSavingEdit}
+                              className={THEME.btnPrimary + ' flex-1 py-2.5 text-[10px] flex items-center justify-center gap-1.5 uppercase tracking-widest font-black'}
+                            >
+                              {isSavingEdit ? 'Opslaan...' : <><Check size={12} /> Opslaan</>}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
                       <div className="space-y-1 relative z-10 border-t border-white/5 pt-3">
                         {log.sets_data?.map((s: SetData, i: number) => {
                           let setBadge = null;
@@ -306,6 +467,7 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
                           )
                         })}
                       </div>
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -315,5 +477,6 @@ export default function LogList({ selectedDate, refreshTrigger, onEdit, autoEdit
         )
       })}
     </div>
+    </>
   )
 }
