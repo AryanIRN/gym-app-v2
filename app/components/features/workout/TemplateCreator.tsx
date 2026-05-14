@@ -3,15 +3,16 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { THEME } from '@/lib/theme'
 import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion'
-import { 
-  GripVertical, 
-  Plus, 
-  Search, 
-  Trash2, 
-  Save, 
+import {
+  GripVertical,
+  Plus,
+  Search,
+  Trash2,
+  Save,
   LayoutList,
   ChevronDown
 } from 'lucide-react'
+import NewExerciseModal from './NewExerciseModal'
 
 interface TemplateCreatorProps {
   onSave: () => void
@@ -30,6 +31,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
   const [search, setSearch] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [foutmelding, setFoutmelding] = useState<string | null>(null)
+  const [showNewExerciseModal, setShowNewExerciseModal] = useState(false)
 
   useEffect(() => {
     const load = async () => {
@@ -160,15 +162,24 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         
         <div className="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto border border-white/5 rounded-xl bg-black/20 p-1.5 no-scrollbar">
           {filtered.slice(0, 15).map(o => (
-            <button 
-              key={o.id} 
-              onClick={() => voegToe(o)} 
+            <button
+              key={o.id}
+              onClick={() => voegToe(o)}
               className="w-full p-2.5 text-left rounded-lg text-[10px] font-bold hover:bg-white/5 flex justify-between items-center text-neutral-400 hover:text-white transition-all group"
             >
               <span className="uppercase">{o.naam}</span>
               <Plus size={14} className="text-primary" />
             </button>
           ))}
+          {filtered.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setShowNewExerciseModal(true)}
+              className="w-full p-2.5 text-left rounded-lg text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 transition-all"
+            >
+              + Maak nieuwe oefening{search ? `: "${search.toUpperCase()}"` : ''}
+            </button>
+          )}
         </div>
       </div>
 
@@ -214,14 +225,32 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
           )}
         </AnimatePresence>
 
-        <button 
-          onClick={opslaan} 
-          disabled={isSaving} 
+        <button
+          onClick={opslaan}
+          disabled={isSaving}
           className={THEME.btnPrimary + " w-full py-4 flex items-center justify-center gap-2 uppercase font-black tracking-widest text-[10px] active:scale-95 transition-all"}
         >
           {isSaving ? 'Bezig...' : <><Save size={14} /> Schema opslaan</>}
         </button>
       </div>
+
+      <NewExerciseModal
+        isOpen={showNewExerciseModal}
+        initialName={search}
+        existingCategories={categories}
+        currentUser={currentUser}
+        onCancel={() => setShowNewExerciseModal(false)}
+        onCreated={async (ex) => {
+          setShowNewExerciseModal(false)
+          const { data } = await supabase.from('oefeningen').select('*').order('naam')
+          if (data) {
+            setAlleOefeningen(data)
+            setCategories(Array.from(new Set(data.map((o: any) => o.categorie))).filter(Boolean) as string[])
+          }
+          voegToe({ naam: ex.naam, categorie: ex.categorie })
+          setSearch('')
+        }}
+      />
     </div>
   )
 }

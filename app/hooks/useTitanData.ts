@@ -13,6 +13,7 @@ export function useTitanData(currentUser: string | null, supabase: any) {
   const [pendingLogs, setPendingLogs] = useState<any[] | null>(null)
   const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null)
+  const [activeTemplateSession, setActiveTemplateSession] = useState<any | null>(null)
 
   // --- 1. THEME LOADER ---
   useEffect(() => {
@@ -62,6 +63,18 @@ export function useTitanData(currentUser: string | null, supabase: any) {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const startGuidedSession = (template: any) => {
+    setActiveTemplateSession(template)
+    setCurrentView('workout')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const exitGuidedSession = () => {
+    setActiveTemplateSession(null)
+    setCurrentView('workout')
+    triggerRefresh()
+  }
+
   const goToDay = (date: string) => {
     setSelectedDate(date)
     setCurrentView('workout')
@@ -76,10 +89,13 @@ export function useTitanData(currentUser: string | null, supabase: any) {
     pendingLogs, setPendingLogs,
     weeklyGoal, setWeeklyGoal,
     focusedExercise, setFocusedExercise,
-    
+    activeTemplateSession,
+
     // Actions
     triggerRefresh,
     applyTemplate,
+    startGuidedSession,
+    exitGuidedSession,
     goToDay,
     startEditing,
     viewExercise

@@ -8,6 +8,7 @@ import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
 import SessionTimer from '@/app/components/features/workout/SessionTimer'
+import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
 
 // Dynamic imports for the profile sub-views.
 const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
@@ -23,6 +24,7 @@ const UnifiedCalendar = dynamic(() => import('@/app/components/views/dashboard/U
 const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
 const HealthHub = dynamic(() => import('@/app/components/features/profile/HealthHub'))
+const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -53,25 +55,39 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return (
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
           <SessionTimer currentUser={currentUser} onSessionEnd={data.triggerRefresh} />
-          <UnifiedCalendar
-            selectedDate={data.selectedDate}
-            onDateSelect={(d: string) => data.setSelectedDate(d)}
-            refreshTrigger={data.refreshTrigger}
-            weeklyGoal={data.weeklyGoal}
-            currentUser={currentUser}
-          />
-          <ScheduledSession
-            currentUser={currentUser}
-            selectedDate={data.selectedDate}
-            onApply={data.applyTemplate}
-          />
-          <WorkoutForm
-            selectedDate={data.selectedDate}
-            onSaved={data.triggerRefresh}
-            initialLog={data.editingLog}
-            onCancelEdit={() => data.setEditingLog(null)}
-            currentUser={currentUser}
-          />
+          {!data.activeTemplateSession && (
+            <UnifiedCalendar
+              selectedDate={data.selectedDate}
+              onDateSelect={(d: string) => data.setSelectedDate(d)}
+              refreshTrigger={data.refreshTrigger}
+              weeklyGoal={data.weeklyGoal}
+              currentUser={currentUser}
+            />
+          )}
+          {!data.activeTemplateSession && (
+            <ScheduledSession
+              currentUser={currentUser}
+              selectedDate={data.selectedDate}
+              onStart={data.startGuidedSession}
+            />
+          )}
+          {data.activeTemplateSession ? (
+            <GuidedTemplateSession
+              template={data.activeTemplateSession}
+              selectedDate={data.selectedDate}
+              currentUser={currentUser}
+              onExit={data.exitGuidedSession}
+              onLogSaved={data.triggerRefresh}
+            />
+          ) : (
+            <WorkoutForm
+              selectedDate={data.selectedDate}
+              onSaved={data.triggerRefresh}
+              initialLog={data.editingLog}
+              onCancelEdit={() => data.setEditingLog(null)}
+              currentUser={currentUser}
+            />
+          )}
           <div className="pt-2">
             <LogList
               selectedDate={data.selectedDate}
@@ -135,7 +151,15 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return (
         <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
           <SubviewBackBar onBack={goProfile} />
-          <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
+          <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} />
+        </div>
+      )
+
+    case 'profile-exercises':
+      return (
+        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
+          <SubviewBackBar onBack={goProfile} />
+          <ExerciseManager currentUser={currentUser} />
         </div>
       )
 
@@ -189,7 +213,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
         </div>
       )
     case 'library':
-      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onApply={data.applyTemplate} />
+      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} />
 
     case 'chat':
       if (currentUser !== 'Aryan') {

@@ -58,8 +58,20 @@ export function useWorkoutData(currentUser: string) {
       .neq('datum', selectedDate)
       .order('datum', { ascending: false })
       .limit(1)
-      
+
     return data?.[0] || null
+  }, [currentUser])
+
+  const fetchRecentSessions = useCallback(async (exerciseName: string, selectedDate: string, limit = 5) => {
+    const { data } = await supabase
+      .from('logs')
+      .select('sets_data, datum')
+      .eq('oefening_naam', exerciseName)
+      .eq('username', currentUser)
+      .neq('datum', selectedDate)
+      .order('datum', { ascending: false })
+      .limit(limit)
+    return data || []
   }, [currentUser])
 
   const saveLog = async (payload: any, initialLogId?: string) => {
@@ -110,6 +122,7 @@ export function useWorkoutData(currentUser: string) {
     removeLog,
     restoreLog,
     fetchGhostRecord,
+    fetchRecentSessions,
     saveLog,
     fetchTodayExerciseSets,
     fetchAllTimeMax,
