@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
 interface Props {
@@ -253,11 +254,12 @@ export default function PlateCalculator({ targetWeight }: Props) {
         </div>
       )}
 
-      {/* CONFIG SHEET */}
-      {configOpen && (
+      {/* CONFIG SHEET — portaled to <body> so it's a real full-screen sheet and
+          not trapped inside this card (which is position:relative + overflow:hidden). */}
+      {configOpen && typeof document !== 'undefined' && createPortal(
         <>
-          <div className="scrim anim-in" onClick={() => setConfigOpen(false)} />
-          <div className="sheet anim-sheet" onClick={e => e.stopPropagation()}>
+          <div className="scrim anim-in" style={{ position: 'fixed' }} onClick={() => setConfigOpen(false)} />
+          <div className="sheet anim-sheet" style={{ position: 'fixed' }} onClick={e => e.stopPropagation()}>
             <div className="sheet-grab" />
 
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
@@ -339,7 +341,8 @@ export default function PlateCalculator({ targetWeight }: Props) {
               <p className="sub" style={{ marginTop: 10, color: 'var(--text-4)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   )

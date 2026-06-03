@@ -1,5 +1,6 @@
 'use client'
 import { useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
@@ -92,11 +93,11 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
         </span>
       </button>
 
-      {/* SHEET */}
-      {isOpen && (
+      {/* SHEET — portaled to <body> for a true full-screen sheet */}
+      {isOpen && typeof document !== 'undefined' && createPortal(
         <>
-          <div className="scrim anim-in" onClick={() => setIsOpen(false)} />
-          <div className="sheet anim-sheet" onClick={e => e.stopPropagation()}>
+          <div className="scrim anim-in" style={{ position: 'fixed' }} onClick={() => setIsOpen(false)} />
+          <div className="sheet anim-sheet" style={{ position: 'fixed' }} onClick={e => e.stopPropagation()}>
             <div className="sheet-grab" />
 
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
@@ -178,7 +179,8 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
               </button>
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </>
   )
