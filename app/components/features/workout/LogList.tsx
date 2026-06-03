@@ -11,8 +11,16 @@ import SaveSessionAsTemplate from './SaveSessionAsTemplate'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
 import { LogEntry, SetData } from '@/app/types'
+import { todayLocal } from '@/lib/date'
 
 const genId = () => Math.random().toString(36).substring(2, 11)
+
+const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+function shortDate(d: string): string {
+  const p = d.split('-')
+  if (p.length !== 3) return d
+  return `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}`
+}
 
 interface LogListProps {
   selectedDate: string;
@@ -38,6 +46,8 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editSets, setEditSets] = useState<EditableSet[]>([])
   const [editNote, setEditNote] = useState('')
+  const [editNaam, setEditNaam] = useState('')
+  const [editIntensity, setEditIntensity] = useState<'easy' | 'solid' | 'fail' | null>(null)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [prLogIds, setPrLogIds] = useState<Set<string>>(new Set())
   const listRef = useRef<HTMLDivElement>(null)
@@ -48,6 +58,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     const id = String(log.id)
     setExpandedId(id)
     setEditingId(id)
+    setEditNaam(log.oefening_naam)
     setEditSets((log.sets_data || []).map((s: SetData) => ({
       id: genId(),
       gewicht: s.gewicht,
@@ -55,13 +66,22 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
       type: s.type || 'work',
       status: s.status,
     })))
-    setEditNote((log.notitie || '').replace(/\[(EASY|SOLID|FAIL|FAILED)\]/g, '').trim())
+    const note = log.notitie || ''
+    const initInt: 'easy' | 'solid' | 'fail' | null =
+      note.includes('[EASY]') ? 'easy'
+      : note.includes('[SOLID]') ? 'solid'
+      : note.includes('[FAIL]') ? 'fail'
+      : null
+    setEditIntensity(initInt)
+    setEditNote(note.replace(/\[(EASY|SOLID|FAIL|FAILED)\]/g, '').trim())
   }
 
   const cancelInlineEdit = () => {
     setEditingId(null)
     setEditSets([])
     setEditNote('')
+    setEditNaam('')
+    setEditIntensity(null)
   }
 
   const addEditSet = () => {
@@ -89,10 +109,11 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
       }))
       .filter(s => s.gewicht > 0 || s.reps > 0)
 
-    const intensityMatch = (log.notitie || '').match(/\[(EASY|SOLID|FAIL|FAILED)\]/)
-    const finalNote = intensityMatch ? `${intensityMatch[0]} ${editNote}`.trim() : editNote
+    const tag = editIntensity ? `[${editIntensity.toUpperCase()}] ` : ''
+    const finalNote = (tag + editNote).trim()
 
     const { error } = await supabase.from('logs').update({
+      oefening_naam: editNaam.trim() || log.oefening_naam,
       sets_data: cleaned,
       notitie: finalNote,
     }).eq('id', log.id)
@@ -263,7 +284,8 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     overscan: 5,
   })
 
-  const editValid = editSets.some(s => (parseFloat(String(s.gewicht)) || 0) > 0 || (parseFloat(String(s.reps)) || 0) > 0)
+  const editValid = editNaam.trim().length > 0 && editSets.some(s => (parseFloat(String(s.gewicht)) || 0) > 0 || (parseFloat(String(s.reps)) || 0) > 0)
+  const isToday = selectedDate === todayLocal()
 
   return (
     <>
@@ -271,26 +293,25 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
 
       <div className="anim-up d4" style={{ paddingTop: 4 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px 12px' }}>
-          <Eyebrow icon="clock">Vandaag gelogd</Eyebrow>
+          <Eyebrow icon="clock">{isToday ? 'Vandaag gelogd' : `Gelogd · ${shortDate(selectedDate)}`}</Eyebrow>
           <span className="sub" style={{ color: 'var(--text-3)' }}>{processedLogs.length} oefeningen</span>
         </div>
 
         {processedLogs.length === 0 ? (
           <div className="card" style={{ textAlign: 'center', padding: 28 }}>
-            <p className="sub" style={{ color: 'var(--text-3)' }}>Nog niks gelogd vandaag.</p>
+            <p className="sub" style={{ color: 'var(--text-3)' }}>{isToday ? 'Nog niks gelogd vandaag.' : 'Niks gelogd op deze dag.'}</p>
           </div>
         ) : (
           <div ref={listRef} className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
             {virtualizer.getVirtualItems().map((virtualItem) => {
               const log = processedLogs[virtualItem.index];
               const { vol, max } = log.stats;
-              const { cleanText, phaseName, intensity, isWarRoom } = log.noteData;
+              const { cleanText, phaseName, isWarRoom } = log.noteData;
               const strId = String(log.id);
               const isOpen = expandedId === strId;
               const isEditing = editingId === strId;
               const isPR = prLogIds.has(strId);
-              const intMeta = intensity ? INTENSITY_META[intensity] : null;
-              const noteText = (log.notitie || '').replace(/\[(EASY|SOLID|FAIL|FAILED)\]/g, '').trim();
+              const setCount = (log.sets_data || []).filter(s => !s.pending).length;
 
               return (
                 <div
@@ -327,16 +348,10 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                             <span className="eyebrow" style={{ color: 'var(--accent-2)', fontSize: 9, flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{phaseName}</span>
                           )}
                         </div>
-                        <p className="sub num" style={{ color: 'var(--text-3)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{log.summary}</p>
-                        {noteText && !isOpen && (
-                          <p className="sub" style={{ color: 'var(--text-4)', marginTop: 3, fontStyle: 'italic', display: 'flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            <Icon name="pen" size={11} color="var(--text-4)" /> {noteText}
-                          </p>
-                        )}
                       </div>
 
-                      {!isOpen && intMeta && (
-                        <span className="eyebrow" style={{ color: intMeta.color, fontSize: 9, flexShrink: 0 }}>{intMeta.label}</span>
+                      {!isOpen && setCount > 0 && (
+                        <span className="num" style={{ color: 'var(--text-4)', fontSize: 12, flexShrink: 0 }}>{setCount} {setCount === 1 ? 'set' : 'sets'}</span>
                       )}
                       <Icon name="chevD" size={17} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: isOpen ? 'rotate(180deg)' : 'none' }} />
                     </div>
@@ -370,8 +385,9 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                           <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 12, padding: '11px 13px', marginBottom: 14 }}>
                             <Icon name="dumbbell" size={16} color="var(--text-3)" />
                             <input
-                              value={log.oefening_naam}
-                              readOnly
+                              value={editNaam}
+                              onChange={e => setEditNaam(e.target.value)}
+                              placeholder="Naam oefening…"
                               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontWeight: 500, fontFamily: 'var(--font-ui)' }}
                             />
                           </div>
@@ -400,17 +416,22 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                           <div style={{ display: 'flex', gap: 7 }}>
                             {(['easy', 'solid', 'fail'] as const).map(k => {
                               const v = INTENSITY_META[k]
-                              const on = intensity === k
+                              const on = editIntensity === k
                               return (
-                                <div key={k} className="chip" style={{
-                                  flex: 1, justifyContent: 'center',
-                                  background: on ? `color-mix(in oklab, ${v.color} 16%, transparent)` : 'var(--surface-2)',
-                                  color: on ? v.color : 'var(--text-3)',
-                                  border: '1px solid ' + (on ? `color-mix(in oklab, ${v.color} 35%, transparent)` : 'transparent'),
-                                  cursor: 'default',
-                                }}>
+                                <button
+                                  type="button"
+                                  key={k}
+                                  className="chip"
+                                  onClick={() => setEditIntensity(on ? null : k)}
+                                  style={{
+                                    flex: 1, justifyContent: 'center',
+                                    background: on ? `color-mix(in oklab, ${v.color} 16%, transparent)` : 'var(--surface-2)',
+                                    color: on ? v.color : 'var(--text-3)',
+                                    border: '1px solid ' + (on ? `color-mix(in oklab, ${v.color} 35%, transparent)` : 'transparent'),
+                                  }}
+                                >
                                   {v.label}
-                                </div>
+                                </button>
                               )
                             })}
                           </div>
