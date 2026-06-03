@@ -1,9 +1,13 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { Icon } from '@/app/components/ui/titan'
 
 export default function RestTimer() {
   const [seconds, setSeconds] = useState(0)
   const [isActive, setIsActive] = useState(false)
+  // total duration of the current rest — presentation only, used to size the
+  // progress bar (remaining%). Does not affect timer behavior.
+  const [total, setTotal] = useState(0)
   const endTimeRef = useRef<number | null>(null)
 
   // ... (requestNotificationPermission en playBeep functies blijven ongewijzigd) ...
@@ -46,6 +50,7 @@ export default function RestTimer() {
       if (remaining > 0) {
         endTimeRef.current = parseInt(savedEndTime)
         setSeconds(remaining)
+        setTotal(remaining)
         setIsActive(true)
       } else {
         localStorage.removeItem('titan_timer_end')
@@ -70,6 +75,7 @@ export default function RestTimer() {
     endTimeRef.current = endTime
     localStorage.setItem('titan_timer_end', endTime.toString())
     setSeconds(secs)
+    setTotal(secs)
     setIsActive(true)
     // ... (MediaSession stuff kan blijven) ...
   }
@@ -77,13 +83,14 @@ export default function RestTimer() {
   const stopTimer = () => {
     setIsActive(false)
     setSeconds(0)
+    setTotal(0)
     endTimeRef.current = null
     localStorage.removeItem('titan_timer_end')
     // ... (MediaSession cleanup kan blijven) ...
   }
 
   useEffect(() => {
-    let interval: any
+    let interval: ReturnType<typeof setInterval> | undefined
     if (isActive && endTimeRef.current) {
       interval = setInterval(() => {
         const now = Date.now()
@@ -104,33 +111,96 @@ export default function RestTimer() {
   // RENDERING
   if (!isActive) {
     return (
-      <div className="flex gap-2 mb-4">
-        {[60, 90, 120, 180].map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => startTimer(t)}
-            // HIER AANGEPAST: hover:text-primary en hover:border-primary
-            className="flex-1 py-4 bg-neutral-900 border border-white/5 rounded-2xl text-[10px] font-black text-neutral-500 hover:text-primary hover:border-primary/50 transition-all active:scale-95"
-          >
-            {t < 60 ? `${t}s` : `${t / 60}m`}
-          </button>
-        ))}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+        <Icon name="timer" size={15} color="var(--text-3)" />
+        <div style={{ display: 'flex', gap: 6, flex: 1 }}>
+          {[60, 90, 120, 180].map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => startTimer(t)}
+              className="chip"
+              style={{ flex: 1, justifyContent: 'center' }}
+            >
+              <span className="num">{t}</span>s
+            </button>
+          ))}
+        </div>
       </div>
     )
   }
 
+  const remainingPct = total > 0 ? Math.max(0, Math.min(100, (seconds / total) * 100)) : 0
+
   return (
     <div
-      onClick={stopTimer}
-      // HIER AANGEPAST: bg-primary en shadow-primary
-      className="mb-6 p-5 bg-primary rounded-3xl flex items-center justify-between animate-pulse cursor-pointer shadow-lg shadow-primary/20 transition-colors duration-300"
+      style={{
+        position: 'relative',
+        marginBottom: 24,
+        overflow: 'hidden',
+        background: 'var(--surface)',
+        border: '1px solid var(--accent-line)',
+        borderRadius: 18,
+        boxShadow: '0 10px 30px rgba(0,0,0,.4)',
+        padding: '14px 16px',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+      }}
     >
-      <div className="flex items-center gap-3">
-        <div className="w-2 h-2 bg-white rounded-full animate-ping" />
-        <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Rusten...</span>
+      {/* thin top progress bar — width tracks remaining% */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          height: 3,
+          width: `${remainingPct}%`,
+          background: 'var(--accent)',
+          transition: 'width .5s linear',
+        }}
+      />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+        <span
+          style={{
+            width: 8,
+            height: 8,
+            borderRadius: 999,
+            flexShrink: 0,
+            background: 'var(--accent)',
+            animation: 'pulse-dot 1s infinite',
+          }}
+        />
+        <div style={{ minWidth: 0 }}>
+          <p className="eyebrow" style={{ color: 'var(--accent-2)', marginBottom: 2 }}>Rust</p>
+          <span className="num" style={{ fontSize: 26, lineHeight: 1, color: 'var(--text)' }}>
+            {seconds}<span style={{ fontSize: 14, color: 'var(--text-3)', marginLeft: 2 }}>s</span>
+          </span>
+        </div>
       </div>
-      <span className="text-3xl font-black text-white font-mono tracking-tighter">{seconds}<span className="text-sm ml-1">s</span></span>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          style={{ padding: '10px 12px', fontSize: 13 }}
+          onClick={() => startTimer(seconds + 15)}
+        >
+          <Icon name="plus" size={15} />
+          <span className="num">15</span>s
+        </button>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ padding: '10px 14px', fontSize: 13 }}
+          onClick={stopTimer}
+        >
+          <Icon name="x" size={15} />
+          Skip
+        </button>
+      </div>
     </div>
   )
 }

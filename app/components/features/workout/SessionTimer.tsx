@@ -1,11 +1,10 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Play, Square, Pause } from 'lucide-react'
-import { todayLocal, toLocalDateString } from '@/lib/date'
+import { Icon } from '@/app/components/ui/titan'
+import { todayLocal } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
-import { useHealthData } from '@/app/hooks/useHealthData'
 
 interface SessionTimerProps {
   currentUser: string
@@ -49,7 +48,6 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
   const [, setTick] = useState(0)
   const confirm = useConfirm()
   const toast = useToast()
-  const health = useHealthData()
 
   // Restore from storage on mount
   useEffect(() => { setState(loadTimer()) }, [])
@@ -130,22 +128,31 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
     setState(null)
     toast({ message: `Sessie ${formatDuration(seconds)} opgeslagen` })
     onSessionEnd?.()
-
-    // Best-effort write-back to Health Connect (Android only, silent on failure).
-    // This makes the gym session show up in Samsung Health, Google Fit, etc.
-    if (health.available && health.authorized) {
-      health.writeSession(new Date(state.startedAt), new Date(state.pausedAt ?? Date.now())).catch(() => {})
-    }
   }
 
   if (!state) {
     return (
       <button
         onClick={start}
-        className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all active:scale-95"
+        className="anim-up"
+        style={{
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 9,
+          background: 'var(--accent-soft)',
+          border: '1px solid var(--accent-line)',
+          color: 'var(--accent-2)',
+          borderRadius: 14,
+          padding: '13px',
+          cursor: 'pointer',
+          fontFamily: 'var(--font-ui)',
+          fontWeight: 600,
+          fontSize: 14,
+        }}
       >
-        <Play size={14} fill="currentColor" />
-        <span className="text-xs font-bold uppercase tracking-wider">Start sessie timer</span>
+        <Icon name="play" size={15} fill="var(--accent-2)" color="var(--accent-2)" /> Start sessie-timer
       </button>
     )
   }
@@ -153,37 +160,46 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
   const isPaused = state.pausedAt !== null
 
   return (
-    <div className={`flex items-center gap-2 p-3 rounded-xl border transition-all ${
-      isPaused
-        ? 'bg-amber-500/10 border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
-        : 'bg-primary/10 border-primary/30 shadow-[0_0_20px_rgba(var(--primary),0.15)]'
-    }`}>
-      <div className={`w-2 h-2 rounded-full shrink-0 ${isPaused ? 'bg-amber-500' : 'bg-primary animate-pulse'}`} />
-      <span className="font-mono text-lg font-black text-white tabular-nums tracking-tight">
-        {formatDuration(elapsed())}
-      </span>
-      {isPaused && (
-        <span className="text-[9px] font-black text-amber-400 uppercase tracking-[0.25em]">Pauze</span>
-      )}
-      <div className="flex-1" />
+    <div
+      className="anim-up"
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 11,
+        padding: '12px 14px',
+        borderRadius: 14,
+        background: isPaused ? 'var(--gold-soft)' : 'var(--accent-soft)',
+        border: '1px solid ' + (isPaused ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
+      }}
+    >
+      <span
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 99,
+          flexShrink: 0,
+          background: isPaused ? 'var(--gold)' : 'var(--accent)',
+          animation: isPaused ? 'none' : 'pulse-dot 1.2s infinite',
+        }}
+      />
+      <span className="num" style={{ fontSize: 22 }}>{formatDuration(elapsed())}</span>
+      {isPaused && <span className="eyebrow" style={{ color: 'var(--gold)' }}>Pauze</span>}
+      <div style={{ flex: 1 }} />
       <button
+        className="chip"
         onClick={pauseResume}
-        className={`flex items-center gap-1.5 px-3 h-9 rounded-lg border transition-all active:scale-95 ${
-          isPaused
-            ? 'bg-amber-500/20 border-amber-500/40 text-amber-400 hover:bg-amber-500/30'
-            : 'bg-white/5 border-white/10 text-neutral-300 hover:text-white hover:bg-white/10'
-        }`}
+        style={{ background: 'var(--surface-2)', color: 'var(--text-2)' }}
         title={isPaused ? 'Hervat' : 'Pauze'}
       >
-        {isPaused ? <Play size={12} fill="currentColor" /> : <Pause size={12} fill="currentColor" />}
-        <span className="text-[9px] font-black uppercase tracking-widest">{isPaused ? 'Hervat' : 'Pauze'}</span>
+        <Icon name={isPaused ? 'play' : 'pause'} size={13} fill="currentColor" /> {isPaused ? 'Hervat' : 'Pauze'}
       </button>
       <button
+        className="icon-btn"
         onClick={stop}
-        className="w-9 h-9 flex items-center justify-center rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 hover:bg-red-500/20 transition-all active:scale-95"
+        style={{ width: 34, height: 34, background: 'rgba(251,94,94,0.12)', borderColor: 'rgba(251,94,94,0.25)', color: 'var(--red)' }}
         title="Stop & opslaan"
       >
-        <Square size={12} fill="currentColor" />
+        <Icon name="x" size={16} stroke={2.4} />
       </button>
     </div>
   )

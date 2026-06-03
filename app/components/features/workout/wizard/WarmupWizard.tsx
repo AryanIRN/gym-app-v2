@@ -1,5 +1,7 @@
 'use client'
 
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
+
 interface WarmupWizardProps {
   targetWeight: number
   onClose: () => void
@@ -15,41 +17,100 @@ export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProp
   ].filter(s => s.weight < targetWeight && s.weight > 0)
 
   // Filter dubbele gewichten eruit
-  const uniqueSteps = steps.filter((s, i, self) => 
+  const uniqueSteps = steps.filter((s, i, self) =>
       i === self.findIndex((t) => (t.weight === s.weight))
   )
 
   return (
-      <div className="bg-neutral-900 border border-amber-500/30 rounded-2xl p-4 mb-4 animate-in slide-in-from-top-4 duration-300 shadow-xl relative">
-          <button onClick={onClose} className="absolute top-2 right-2 text-neutral-500 hover:text-white transition-colors">✕</button>
-          <div className="flex items-center gap-2 mb-3 border-b border-white/5 pb-2">
-              <span className="text-lg">🔥</span>
+      <div
+          className="card anim-pop"
+          style={{
+              marginBottom: 16,
+              borderColor: 'var(--gold-soft)',
+              background: 'linear-gradient(155deg, rgba(245,180,60,0.08), rgba(245,180,60,0.015) 60%), var(--surface)',
+          }}
+      >
+          {/* header */}
+          <div
+              style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  gap: 12, paddingBottom: 14, marginBottom: 14, borderBottom: '1px solid var(--line)',
+              }}
+          >
               <div>
-                  <h4 className="text-[10px] font-black text-amber-500 uppercase tracking-widest">Warm Up Protocol</h4>
-                  <p className="text-[9px] text-neutral-500 italic">Target: <span className="text-white font-bold">{targetWeight}kg</span></p>
+                  <Eyebrow icon="flame" color="var(--gold)">Opwarmschema</Eyebrow>
+                  <p className="sub" style={{ marginTop: 4, color: 'var(--text-3)' }}>
+                      Doel: <span className="num" style={{ color: 'var(--text)' }}>{targetWeight}</span>
+                      <span style={{ color: 'var(--text-3)' }}> kg</span>
+                  </p>
               </div>
+              <button className="icon-btn" onClick={onClose} aria-label="Sluiten">
+                  <Icon name="x" size={16} />
+              </button>
           </div>
-          <div className="space-y-2">
+
+          {/* warm-up steps */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
               {uniqueSteps.map((s, i) => (
-                  <div key={i} className="flex justify-between items-center group">
-                      <div className="flex flex-col">
-                          <span className="text-[8px] font-black uppercase text-amber-500/60 group-hover:text-amber-500 transition-colors">
-                              {s.label}
-                          </span>
+                  <div
+                      key={i}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12 }}
+                  >
+                      <div
+                          className="set-tag warm"
+                          style={{ cursor: 'default' }}
+                          aria-hidden="true"
+                      >
+                          <span style={{ fontSize: 13 }}>{i + 1}</span>
+                          {s.pct > 0 && (
+                              <span style={{ fontSize: 8.5, fontWeight: 600, opacity: 0.85 }}>
+                                  {Math.round(s.pct * 100)}%
+                              </span>
+                          )}
                       </div>
-                      <div className="flex items-center gap-3">
-                          <span className="text-sm font-black text-white">{s.weight}kg</span>
-                          <span className="text-[10px] font-bold text-neutral-600">x {s.reps}</span>
+
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                          <p
+                              className="eyebrow"
+                              style={{ color: 'var(--gold)', fontSize: 9.5, letterSpacing: '0.12em' }}
+                          >
+                              {s.label}
+                          </p>
+                          <p className="sub" style={{ color: 'var(--text-3)', fontSize: 12 }}>
+                              {s.pct > 0 ? `${Math.round(s.pct * 100)}% · ` : ''}{s.reps} reps
+                          </p>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+                          <span className="num" style={{ fontSize: 20, color: 'var(--text)' }}>{s.weight}</span>
+                          <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
                       </div>
                   </div>
               ))}
-              
-              {/* Visual Transition naar Work Set */}
-              <div className="mt-2 pt-2 border-t border-dashed border-white/10 flex justify-between items-center opacity-50">
-                  <span className="text-[8px] uppercase text-primary font-bold tracking-tighter">Work Set</span>
-                  <div className="flex items-center gap-3">
-                      <span className="text-sm font-black text-white/50">{targetWeight}kg</span>
-                      <span className="text-[10px] font-bold text-neutral-700">x ?</span>
+
+              {/* visuele overgang naar de werkset */}
+              <div
+                  style={{
+                      display: 'flex', alignItems: 'center', gap: 12,
+                      marginTop: 5, paddingTop: 12, borderTop: '1px dashed var(--line-strong)',
+                  }}
+              >
+                  <div
+                      className="set-tag"
+                      style={{ cursor: 'default', opacity: 0.7 }}
+                      aria-hidden="true"
+                  >
+                      <Icon name="target" size={16} color="var(--accent-2)" />
+                  </div>
+                  <p
+                      className="eyebrow"
+                      style={{ flex: 1, color: 'var(--accent-2)', fontSize: 9.5, letterSpacing: '0.12em' }}
+                  >
+                      Werkset
+                  </p>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+                      <span className="num" style={{ fontSize: 20, color: 'var(--text)' }}>{targetWeight}</span>
+                      <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
                   </div>
               </div>
           </div>

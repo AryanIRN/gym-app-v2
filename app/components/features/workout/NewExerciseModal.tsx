@@ -2,8 +2,7 @@
 import { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Plus, X } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 
 interface Props {
   isOpen: boolean
@@ -27,6 +26,8 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
       setError(null)
     }
   }, [isOpen, initialName])
+
+  const isValid = naam.trim().length > 0 && categorie.trim().length > 0
 
   const save = async () => {
     const trimmedName = naam.trim()
@@ -55,73 +56,103 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)' }}
           onClick={onCancel}
         >
           <motion.div
-            initial={{ scale: 0.95, opacity: 0, y: 12 }}
+            initial={{ scale: 0.96, opacity: 0, y: 12 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.95, opacity: 0, y: 12 }}
+            exit={{ scale: 0.96, opacity: 0, y: 12 }}
             transition={{ type: 'spring', duration: 0.25 }}
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-sm bg-surface border border-white/10 rounded-2xl p-5 shadow-2xl space-y-4"
+            className="card"
+            style={{ width: '100%', maxWidth: 380, boxShadow: '0 24px 60px rgba(0,0,0,0.55)' }}
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-xs font-black text-white uppercase tracking-widest">Nieuwe oefening</h3>
-              <button onClick={onCancel} className="text-neutral-500 hover:text-white p-1">
-                <X size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+              <h2 className="h2">Nieuwe oefening</h2>
+              <button
+                type="button"
+                onClick={onCancel}
+                aria-label="Sluiten"
+                className="icon-btn"
+                style={{ width: 32, height: 32 }}
+              >
+                <Icon name="x" size={16} />
               </button>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Naam</label>
+            <div style={{ marginBottom: 18 }}>
+              <p className="eyebrow" style={{ marginBottom: 8 }}>Naam</p>
               <input
                 type="text"
                 value={naam}
                 autoFocus
                 onChange={e => { setNaam(e.target.value.toUpperCase()); setError(null) }}
                 placeholder="BIJV. CABLE FLY"
-                className={THEME.input + ' py-3 text-[11px] font-black uppercase tracking-widest'}
+                style={{
+                  width: '100%', height: 48, padding: '0 14px',
+                  background: 'var(--surface-2)', border: '1px solid var(--line)',
+                  borderRadius: 'var(--r-input)', color: 'var(--text)',
+                  fontFamily: 'var(--font-ui)', fontSize: 15, fontWeight: 600,
+                  letterSpacing: '0.04em', textTransform: 'uppercase', outline: 'none',
+                }}
               />
             </div>
 
-            <div className="space-y-2">
-              <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Categorie</label>
+            <div style={{ marginBottom: error ? 14 : 22 }}>
+              <p className="eyebrow" style={{ marginBottom: 8 }}>Categorie</p>
               {existingCategories.length === 0 ? (
-                <p className="text-[10px] text-red-400 uppercase tracking-widest">Geen categorieën beschikbaar</p>
+                <p className="sub" style={{ color: 'var(--red)' }}>Geen categorieën beschikbaar</p>
               ) : (
-                <div className="flex gap-2 flex-wrap">
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
                   {existingCategories.map(c => (
                     <button
                       key={c}
                       type="button"
                       onClick={() => { setCategorie(c); setError(null) }}
-                      className={`px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${categorie === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
+                      className={'chip' + (categorie === c ? ' on' : '')}
                     >
                       {c}
                     </button>
                   ))}
                 </div>
               )}
+              <input
+                type="text"
+                value={categorie}
+                onChange={e => { setCategorie(e.target.value); setError(null) }}
+                placeholder="Of typ een nieuwe categorie"
+                style={{
+                  width: '100%', height: 44, padding: '0 14px',
+                  background: 'var(--surface-2)', border: '1px solid var(--line)',
+                  borderRadius: 'var(--r-input)', color: 'var(--text)',
+                  fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 500, outline: 'none',
+                }}
+              />
             </div>
 
             {error && (
-              <div className="text-[10px] font-bold text-red-400 uppercase tracking-widest">{error}</div>
+              <p className="sub" style={{ color: 'var(--red)', marginBottom: 16 }}>{error}</p>
             )}
 
-            <div className="flex gap-2 pt-2">
+            <div style={{ display: 'flex', gap: 10 }}>
               <button
+                type="button"
                 onClick={onCancel}
-                className="flex-1 py-3 rounded-xl bg-white/5 border border-white/5 text-neutral-300 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all active:scale-95"
+                className="btn btn-ghost"
+                style={{ flex: 1 }}
               >
                 Annuleer
               </button>
               <button
+                type="button"
                 onClick={save}
-                disabled={isSaving}
-                className={THEME.btnPrimary + ' flex-1 py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black'}
+                disabled={isSaving || !isValid}
+                className="btn btn-primary"
+                style={{ flex: 1, opacity: isSaving || !isValid ? 0.5 : 1 }}
               >
-                {isSaving ? 'Opslaan...' : <><Plus size={12} /> Toevoegen</>}
+                {isSaving ? 'Opslaan…' : <><Icon name="plus" size={16} /> Aanmaken</>}
               </button>
             </div>
           </motion.div>

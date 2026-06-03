@@ -1,16 +1,13 @@
 'use client'
-import { MessageSquare, Dumbbell, User, PenLine } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 
 interface NavProps {
   currentView: string
-  setCurrentView: (view: any) => void
-  editingLog?: any
+  setCurrentView: (view: string) => void
+  editingLog?: unknown
 }
 
-/**
- * Profile-area views all live under one nav button — these are the routes
- * that should highlight the Profile tab as active.
- */
+/** Profile-area views all highlight the single Profile tab. */
 const PROFILE_VIEWS = new Set([
   'profile',
   'profile-stats',
@@ -18,8 +15,8 @@ const PROFILE_VIEWS = new Set([
   'profile-codex',
   'profile-prs',
   'profile-templates',
+  'profile-exercises',
   'profile-leaderboard',
-  'profile-health',
   'settings',
   'road-to-180',
 ])
@@ -32,51 +29,25 @@ export default function TitanBottomNav({ currentView, setCurrentView, editingLog
   const isChat = currentView === 'chat'
 
   return (
-    <nav className="fixed bottom-0 left-0 w-full z-50 bg-chrome/90 backdrop-blur-xl border-t border-white/10 pb-5 pt-3 px-6 shadow-2xl safe-area-pb">
-      <div className="max-w-lg mx-auto flex justify-between items-center">
-
-        <NavButton
-          active={isChat}
-          onClick={() => setCurrentView('chat')}
-          icon={<MessageSquare size={20} />}
-          label="AI"
-        />
-
-        {/* Workout — central CTA */}
-        <button
-          onClick={() => setCurrentView('workout')}
-          className={`-mt-8 w-14 h-14 rounded-full flex items-center justify-center border-4 border-black transition-all ${
-            isWorkout
-              ? (editingLog
-                  ? 'bg-amber-500 text-white scale-105'
-                  : 'bg-primary text-white scale-105')
-              : 'bg-neutral-800 text-neutral-400 hover:text-neutral-200'
-          }`}
-        >
-          {editingLog ? <PenLine size={24} strokeWidth={2.5} /> : <Dumbbell size={24} strokeWidth={2.5} />}
+    <nav className="nav">
+      <div className="nav-inner" style={{ justifyContent: 'space-between', padding: '9px 28px' }}>
+        <button className={'nav-btn ' + (isChat ? 'on' : '')} onClick={() => setCurrentView('chat')} style={{ flex: 'none', width: 64 }}>
+          <Icon name="message" size={22} stroke={isChat ? 2.1 : 1.8} /><span>AI</span>
         </button>
 
-        <NavButton
-          active={isProfile}
-          onClick={() => setCurrentView('profile')}
-          icon={<User size={20} />}
-          label="PROFIEL"
-        />
+        <button className={'fab' + (isWorkout ? '' : ' idle')} onClick={() => setCurrentView('workout')}>
+          <Icon
+            name={editingLog ? 'pen' : 'dumbbell'}
+            size={26}
+            stroke={2.2}
+            color={isWorkout ? 'var(--on-accent)' : 'var(--text-2)'}
+          />
+        </button>
+
+        <button className={'nav-btn ' + (isProfile ? 'on' : '')} onClick={() => setCurrentView('profile')} style={{ flex: 'none', width: 64 }}>
+          <Icon name="user" size={22} stroke={isProfile ? 2.1 : 1.8} /><span>Profiel</span>
+        </button>
       </div>
     </nav>
-  )
-}
-
-function NavButton({ active, onClick, icon, label }: { active: boolean, onClick: () => void, icon: React.ReactNode, label: string }) {
-  return (
-    <button
-      onClick={onClick}
-      className={`flex flex-col items-center gap-1 transition-all w-16 ${active ? 'text-primary' : 'text-neutral-600 hover:text-neutral-400'}`}
-    >
-      <div className={`transition-transform duration-200 ${active ? 'scale-105' : ''}`}>
-        {icon}
-      </div>
-      <span className="text-[9px] font-medium uppercase tracking-wide whitespace-nowrap">{label}</span>
-    </button>
   )
 }

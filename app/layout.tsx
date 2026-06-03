@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Saira_Condensed } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 
@@ -11,6 +11,13 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+// Numeric / display font — all big numbers, the wordmark, set tags.
+const sairaCondensed = Saira_Condensed({
+  variable: "--font-saira",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
 // --- VIEWPORT CONFIG (Voor de echte App-ervaring) ---
@@ -52,11 +59,9 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning={true}
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-neutral-950 text-white selection:bg-blue-500/30`}
+        className={`${geistSans.variable} ${geistMono.variable} ${sairaCondensed.variable} antialiased selection:bg-blue-500/30`}
       >
-        <div className="min-h-screen relative overflow-x-hidden">
-          <Providers>{children}</Providers>
-        </div>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

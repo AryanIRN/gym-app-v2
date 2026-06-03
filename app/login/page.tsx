@@ -2,7 +2,6 @@
 import { useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import { useRouter } from 'next/navigation'
-import { THEME } from '@/lib/theme'
 
 export default function AuthPage() {
   const [email, setEmail] = useState('')
@@ -36,45 +35,142 @@ export default function AuthPage() {
     setLoading(false)
   }
 
+  const inputStyle: React.CSSProperties = {
+    width: '100%',
+    height: 52,
+    padding: '0 16px',
+    background: 'var(--surface-2)',
+    border: '1px solid var(--line)',
+    borderRadius: 'var(--r-input)',
+    color: 'var(--text)',
+    fontFamily: 'var(--font-ui)',
+    fontSize: 15,
+    fontWeight: 500,
+    outline: 'none',
+    transition: 'border-color .2s var(--ease)',
+  }
+
+  const focusOn = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.currentTarget.style.borderColor = 'var(--accent-line)'
+  }
+  const focusOff = (e: React.FocusEvent<HTMLInputElement>) => {
+    e.currentTarget.style.borderColor = 'var(--line)'
+  }
+
   return (
-    <div className={`min-h-screen ${THEME.bg} flex items-center justify-center p-4`}>
-      <div className={`${THEME.card} ${THEME.surface} w-full max-w-sm space-y-6 border border-white/5 p-8`}>
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-black tracking-[0.3em] text-white">TITAN <span className="text-blue-500">CORE</span></h1>
-          <p className="text-[10px] text-neutral-500 uppercase font-bold tracking-widest">
+    <div
+      style={{
+        minHeight: '100dvh',
+        background: 'var(--bg)',
+        color: 'var(--text)',
+        fontFamily: 'var(--font-ui)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 20,
+        WebkitFontSmoothing: 'antialiased',
+      }}
+    >
+      <div style={{ width: '100%', maxWidth: 380 }}>
+        {/* ── wordmark ─────────────────────────────────────────── */}
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 10,
+            marginBottom: 28,
+            textAlign: 'center',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span
+              style={{
+                width: 5,
+                height: 30,
+                borderRadius: 3,
+                background: 'var(--accent)',
+                boxShadow: '0 0 14px var(--accent-glow)',
+              }}
+            />
+            <span
+              className="num"
+              style={{
+                fontSize: 34,
+                letterSpacing: '0.22em',
+                textTransform: 'uppercase',
+                color: 'var(--text)',
+                lineHeight: 1,
+              }}
+            >
+              Titan
+            </span>
+          </div>
+          <p className="eyebrow">
             {mode === 'login' ? 'Welkom terug, Atleet' : 'Maak je account aan'}
           </p>
         </div>
 
-        <form onSubmit={handleAuth} className="space-y-4">
-          <input
-            type="email"
-            placeholder="E-MAILADRES"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className={THEME.input}
-            required
-          />
-          <input
-            type="password"
-            placeholder="WACHTWOORD"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={THEME.input}
-            required
-          />
-          <button
-            type="submit"
-            disabled={loading}
-            className={`${THEME.btnPrimary} w-full py-4 text-xs`}
-          >
-            {loading ? 'BEZIG...' : (mode === 'login' ? 'INLOGGEN' : 'REGISTREREN')}
-          </button>
-        </form>
+        {/* ── form card ────────────────────────────────────────── */}
+        <div className="card" style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+          <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div>
+              <p className="eyebrow" style={{ marginBottom: 8 }}>E-mailadres</p>
+              <input
+                type="email"
+                placeholder="naam@email.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onFocus={focusOn}
+                onBlur={focusOff}
+                style={inputStyle}
+                required
+              />
+            </div>
 
+            <div>
+              <p className="eyebrow" style={{ marginBottom: 8 }}>Wachtwoord</p>
+              <input
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onFocus={focusOn}
+                onBlur={focusOff}
+                style={inputStyle}
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn btn-primary btn-block btn-lg"
+              style={{ marginTop: 6, opacity: loading ? 0.6 : 1 }}
+            >
+              {loading ? 'Bezig…' : (mode === 'login' ? 'Inloggen' : 'Registreren')}
+            </button>
+          </form>
+        </div>
+
+        {/* ── mode toggle ──────────────────────────────────────── */}
         <button
+          type="button"
           onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-          className="w-full text-[10px] text-neutral-500 hover:text-white uppercase font-black tracking-widest transition-colors"
+          style={{
+            width: '100%',
+            marginTop: 18,
+            background: 'none',
+            border: 'none',
+            cursor: 'pointer',
+            color: 'var(--text-3)',
+            fontFamily: 'var(--font-ui)',
+            fontSize: 13,
+            fontWeight: 600,
+            transition: 'color .2s var(--ease)',
+          }}
+          onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text)' }}
+          onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-3)' }}
         >
           {mode === 'login' ? 'Nog geen account? Registreer' : 'Al een account? Log in'}
         </button>

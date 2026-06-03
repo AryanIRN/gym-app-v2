@@ -12,7 +12,6 @@
     "@capacitor/android": "^8.1.0",
     "@capacitor/cli": "^8.1.0",
     "@capacitor/core": "^8.1.0",
-    "@capgo/capacitor-health": "^8.4.2",
     "@google/generative-ai": "^0.24.1",
     "@supabase/auth-helpers-nextjs": "^0.15.0",
     "@supabase/ssr": "^0.8.0",
@@ -28,7 +27,6 @@
     "lucide-react": "^1.0.1",
     "modern-screenshot": "^4.6.8",
     "next": "^16.1.6",
-    "next-pwa": "^5.6.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "recharts": "^3.7.0"

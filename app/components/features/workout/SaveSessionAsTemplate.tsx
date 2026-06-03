@@ -1,14 +1,13 @@
 'use client'
 import { useState, useMemo } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Save, X } from 'lucide-react'
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
+import { LogEntry } from '@/app/types'
 
 interface Props {
   currentUser: string
-  logs: any[]
+  logs: LogEntry[]
 }
 
 export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
@@ -21,7 +20,7 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
   // Unique exercises in chronological order (logs come newest-first from useWorkoutData).
   const uniqueExercises = useMemo(() => {
     const seen = new Set<string>()
-    const list: any[] = []
+    const list: LogEntry[] = []
     for (let i = logs.length - 1; i >= 0; i--) {
       const log = logs[i]
       if (seen.has(log.oefening_naam)) continue
@@ -73,86 +72,114 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
 
   return (
     <>
+      {/* TRIGGER */}
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white/[0.02] border border-dashed border-white/10 text-neutral-500 hover:text-primary hover:border-primary/30 hover:bg-primary/5 transition-all active:scale-[0.98] mb-3"
+        className="btn btn-ghost btn-block"
+        style={{
+          borderRadius: 'var(--r-input)',
+          border: '1px dashed var(--line-strong)',
+          background: 'transparent',
+          color: 'var(--text-3)',
+          fontSize: 13,
+          marginBottom: 12,
+        }}
       >
-        <Save size={12} />
-        <span className="text-[10px] font-black uppercase tracking-widest">
-          Sla deze sessie op als schema ({uniqueExercises.length} oef.)
+        <Icon name="layers" size={15} />
+        <span>
+          Sla deze sessie op als schema (<span className="num">{uniqueExercises.length}</span> oef.)
         </span>
       </button>
 
-      <AnimatePresence>
-        {isOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-            onClick={() => setIsOpen(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 12 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 12 }}
-              transition={{ type: 'spring', duration: 0.25 }}
-              onClick={e => e.stopPropagation()}
-              className="w-full max-w-sm bg-surface border border-white/10 rounded-2xl p-5 shadow-2xl space-y-4"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="text-xs font-black text-white uppercase tracking-widest">Schema opslaan</h3>
-                <button onClick={() => setIsOpen(false)} className="text-neutral-500 hover:text-white p-1">
-                  <X size={16} />
-                </button>
-              </div>
+      {/* SHEET */}
+      {isOpen && (
+        <>
+          <div className="scrim anim-in" onClick={() => setIsOpen(false)} />
+          <div className="sheet anim-sheet" onClick={e => e.stopPropagation()}>
+            <div className="sheet-grab" />
 
-              <div className="space-y-2">
-                <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Naam</label>
-                <input
-                  type="text"
-                  value={name}
-                  autoFocus
-                  onChange={e => { setName(e.target.value.toUpperCase()); setError(null) }}
-                  placeholder="BIJV. PUSH DAY"
-                  className={THEME.input + ' py-3 text-[11px] font-black uppercase tracking-widest'}
-                />
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
+              <div>
+                <Eyebrow icon="layers">Sessie opslaan</Eyebrow>
+                <h2 className="h2" style={{ marginTop: 6 }}>Schema opslaan</h2>
               </div>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="icon-btn"
+                title="Sluit"
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </div>
 
-              <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 space-y-1.5">
-                <p className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Oefeningen ({uniqueExercises.length})</p>
+            {/* NAME INPUT */}
+            <div style={{ marginBottom: 18 }}>
+              <p className="stat-label" style={{ marginBottom: 9 }}>Naam</p>
+              <input
+                type="text"
+                value={name}
+                autoFocus
+                onChange={e => { setName(e.target.value.toUpperCase()); setError(null) }}
+                placeholder="BIJV. PUSH DAY"
+                style={{
+                  width: '100%', height: 48, padding: '0 14px',
+                  borderRadius: 'var(--r-input)', outline: 'none',
+                  background: 'var(--surface-2)',
+                  border: `1px solid ${error ? 'var(--red)' : 'var(--line)'}`,
+                  color: 'var(--text)', fontFamily: 'var(--font-ui)',
+                  fontSize: 15, fontWeight: 600, letterSpacing: '0.02em',
+                }}
+              />
+              {error && (
+                <p className="sub" style={{ marginTop: 8, color: 'var(--red)', fontWeight: 600 }}>{error}</p>
+              )}
+            </div>
+
+            {/* EXERCISE CHIPS */}
+            <div style={{ marginBottom: 20 }}>
+              <p className="stat-label" style={{ marginBottom: 9 }}>
+                Oefeningen (<span className="num">{uniqueExercises.length}</span>)
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {uniqueExercises.map((ex, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <span className="text-[8px] font-mono text-neutral-700 w-4">{i + 1}</span>
-                    <span className="text-[10px] font-bold text-white uppercase tracking-tight truncate">{ex.oefening_naam}</span>
-                    <span className="text-[8px] text-neutral-600 uppercase tracking-widest ml-auto shrink-0">{ex.categorie}</span>
+                  <div
+                    key={i}
+                    className="chip"
+                    style={{ cursor: 'default', color: 'var(--text-2)', maxWidth: '100%' }}
+                    title={ex.categorie}
+                  >
+                    <span className="num" style={{ fontSize: 11, color: 'var(--text-4)' }}>{i + 1}</span>
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ex.oefening_naam}</span>
                   </div>
                 ))}
               </div>
+            </div>
 
-              {error && (
-                <div className="text-[10px] font-bold text-red-400 uppercase tracking-widest">{error}</div>
-              )}
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="flex-1 py-3 rounded-xl bg-white/5 border border-white/5 text-neutral-300 text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all active:scale-95"
-                >
-                  Annuleer
-                </button>
-                <button
-                  onClick={save}
-                  disabled={isSaving}
-                  className={THEME.btnPrimary + ' flex-1 py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black'}
-                >
-                  {isSaving ? 'Opslaan...' : <><Save size={12} /> Opslaan</>}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {/* ACTIONS */}
+            <div style={{ display: 'flex', gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setIsOpen(false)}
+                className="btn btn-ghost"
+                style={{ flex: 1 }}
+              >
+                Annuleer
+              </button>
+              <button
+                type="button"
+                onClick={save}
+                disabled={isSaving}
+                className="btn btn-primary"
+                style={{ flex: 1, opacity: isSaving ? 0.6 : 1 }}
+              >
+                {isSaving ? 'Opslaan…' : (<><Icon name="check" size={16} /> Opslaan</>)}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </>
   )
 }

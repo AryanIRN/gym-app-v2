@@ -1,29 +1,40 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Dumbbell, Palette, ChevronDown, Loader2, Target, CalendarClock, Paintbrush, Sun, Moon, X, Timer } from 'lucide-react'
-import { AnimatePresence, motion } from 'framer-motion'
-import PageHeader from '@/app/components/ui/PageHeader'
+import { Icon, Eyebrow, ScreenTitle, SubBack } from '@/app/components/ui/titan'
 
 interface SettingsProps {
   weeklyGoal: number;
   onGoalChange: (val: number) => void;
   currentUser: string;
   triggerRefresh?: () => void;
+  onBack: () => void;
 }
 
-// Color = primary/accent only (independent of light/dark mode)
-const COLORS = [
-  { id: 'inkwash', name: 'Mono',     swatch: '#a1a1aa' },
-  { id: 'titan',   name: 'Blauw',    swatch: '#2563eb' },
-  { id: 'ares',    name: 'Rood',     swatch: '#dc2626' },
-  { id: 'hulk',    name: 'Groen',    swatch: '#16a34a' },
-  { id: 'solar',   name: 'Oranje',   swatch: '#f97316' },
-  { id: 'neon',    name: 'Cyaan',    swatch: '#06b6d4' },
-  { id: 'venom',   name: 'Paars',    swatch: '#7c3aed' },
-  { id: 'miami',   name: 'Roze',     swatch: '#db2777' },
-  { id: 'custom',  name: 'Custom',   swatch: 'gradient' },
+/* Accent → [data-accent] value. Electric is the default ('' removes the attr). */
+const ACCENTS: { name: string; hex: string; attr: string }[] = [
+  { name: 'Electric', hex: '#4F7CFF', attr: '' },
+  { name: 'Volt', hex: '#B6F23D', attr: 'volt' },
+  { name: 'Ember', hex: '#FF7A38', attr: 'ember' },
+  { name: 'Magma', hex: '#FF4D4D', attr: 'magma' },
+]
+
+type Mode = 'dark' | 'light'
+type Density = 'compact' | 'cozy' | 'airy'
+
+const MODES: { id: Mode; label: string }[] = [
+  { id: 'dark', label: 'Donker' },
+  { id: 'light', label: 'Licht' },
+]
+const DENSITIES: Density[] = ['compact', 'cozy', 'airy']
+
+const REST_OPTIONS: { val: number; label: string }[] = [
+  { val: 0, label: 'Uit' },
+  { val: 60, label: '60s' },
+  { val: 90, label: '90s' },
+  { val: 120, label: '2m' },
+  { val: 180, label: '3m' },
+  { val: 240, label: '4m' },
 ]
 
 const DAYS = [
@@ -36,106 +47,92 @@ const DAYS = [
   { id: 7, name: 'Zondag' },
 ]
 
-export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh }: SettingsProps) {
-  const [activeTab, setActiveTab] = useState<'training' | 'app'>('training')
-  const [currentTheme, setCurrentTheme] = useState('titan')
-  const [currentMode, setCurrentMode] = useState<'light' | 'dark'>('dark')
-  const [customColor, setCustomColor] = useState('#2563eb')
+interface Template { id: string | number; naam: string }
+interface BlueprintRow { username: string; day_of_week: number; template_id: string }
 
-  // Blueprint State
-  const [templates, setTemplates] = useState<any[]>([])
-  const [blueprint, setBlueprint] = useState<any[]>([])
+export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh, onBack }: SettingsProps) {
+  // --- THEME (v2 system) ---
+  const [accent, setAccent] = useState<string>('')      // '' = Electric (default)
+  const [mode, setMode] = useState<Mode>('dark')
+  const [density, setDensity] = useState<Density>('cozy')
+
+  // --- TRAINING ---
+  const [restSeconds, setRestSeconds] = useState<number>(0)
+  const [templates, setTemplates] = useState<Template[]>([])
+  const [blueprint, setBlueprint] = useState<BlueprintRow[]>([])
   const [loadingBlueprint, setLoadingBlueprint] = useState(true)
   const [savingDays, setSavingDays] = useState<Set<number>>(new Set())
   const [expandedDay, setExpandedDay] = useState<number | null>(null)
-  const [restSeconds, setRestSeconds] = useState<number>(0)
 
+  // Read persisted theme + rest preference on mount.
   useEffect(() => {
-    const saved = localStorage.getItem('titan_theme') || 'titan'
-    const savedMode = (localStorage.getItem('titan_mode') as 'light' | 'dark') || 'dark'
-    const savedCustom = localStorage.getItem('titan_custom_color') || '#2563eb'
-
-    setCurrentTheme(saved)
-    setCurrentMode(savedMode)
-    setCustomColor(savedCustom)
-    document.documentElement.setAttribute('data-theme', saved)
-    document.documentElement.setAttribute('data-mode', savedMode)
-
-    if (saved === 'custom') {
-      applyCustomColor(savedCustom)
-    }
+    const savedAccent = localStorage.getItem('titan_accent') || ''
+    const savedMode = (localStorage.getItem('titan_mode') as Mode) || 'dark'
+    const savedDensity = (localStorage.getItem('titan_density') as Density) || 'cozy'
+    setAccent(savedAccent)
+    setMode(savedMode === 'light' ? 'light' : 'dark')
+    setDensity(savedDensity)
 
     const savedRest = parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10)
     setRestSeconds(isNaN(savedRest) ? 0 : savedRest)
   }, [])
 
+  // --- THEME WRITES (persist + apply live on <html>) ---
+  const changeAccent = (val: string) => {
+    setAccent(val)
+    localStorage.setItem('titan_accent', val)
+    const root = document.documentElement
+    if (val) root.setAttribute('data-accent', val)
+    else root.removeAttribute('data-accent')
+  }
+
+  const changeMode = (val: Mode) => {
+    setMode(val)
+    localStorage.setItem('titan_mode', val)
+    document.documentElement.setAttribute('data-mode', val)
+  }
+
+  const changeDensity = (val: Density) => {
+    setDensity(val)
+    localStorage.setItem('titan_density', val)
+    document.documentElement.setAttribute('data-density', val)
+  }
+
+  // --- REST PREFERENCE ---
   const updateRestSeconds = (val: number) => {
     setRestSeconds(val)
     localStorage.setItem('titan_rest_seconds', String(val))
   }
 
-  const changeMode = (mode: 'light' | 'dark') => {
-    setCurrentMode(mode)
-    localStorage.setItem('titan_mode', mode)
-    document.documentElement.setAttribute('data-mode', mode)
+  // --- WEEKLY GOAL (Supabase: user_bio.weekly_goal) ---
+  const updateGoal = async (val: number) => {
+    const clamped = Math.max(1, Math.min(7, val))
+    onGoalChange(clamped)
+    if (currentUser) {
+      await supabase
+        .from('user_bio')
+        .update({ weekly_goal: clamped })
+        .eq('username', currentUser)
+    }
   }
 
-  const applyCustomColor = (color: string) => {
-    document.documentElement.style.setProperty('--primary', color)
-    document.documentElement.style.setProperty('--accent', color) // Voor nu hetzelfde
-  }
-
+  // --- BLUEPRINT (Supabase: recurring_schedule) ---
   useEffect(() => {
     const fetchBlueprintData = async () => {
       if (!currentUser) return
       setLoadingBlueprint(true)
 
-      // Haal templates op
       const { data: t } = await supabase.from('templates').select('*').eq('username', currentUser).order('naam')
-      if (t) setTemplates(t)
+      if (t) setTemplates(t as Template[])
 
-      // Haal het wekelijkse schema op
       const { data: b } = await supabase.from('recurring_schedule').select('*').eq('username', currentUser)
       // Normaliseer template_id altijd naar String zodat vergelijkingen altijd werken
-      if (b) setBlueprint(b.map(r => ({ ...r, template_id: String(r.template_id) })))
+      if (b) setBlueprint((b as BlueprintRow[]).map(r => ({ ...r, template_id: String(r.template_id) })))
 
       setLoadingBlueprint(false)
     }
     fetchBlueprintData()
   }, [currentUser])
-
-  const changeTheme = (themeId: string) => {
-    setCurrentTheme(themeId)
-    localStorage.setItem('titan_theme', themeId)
-    document.documentElement.setAttribute('data-theme', themeId)
-    
-    if (themeId === 'custom') {
-      applyCustomColor(customColor)
-    } else {
-      // Reset inline styles if switching back to a preset
-      document.documentElement.style.removeProperty('--primary')
-      document.documentElement.style.removeProperty('--accent')
-    }
-  }
-
-  const handleCustomColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newColor = e.target.value
-    setCustomColor(newColor)
-    localStorage.setItem('titan_custom_color', newColor)
-    if (currentTheme === 'custom') {
-      applyCustomColor(newColor)
-    }
-  }
-
-  const updateGoal = async (val: number) => {
-    onGoalChange(val)
-    if (currentUser) {
-      await supabase
-        .from('user_bio')
-        .update({ weekly_goal: val })
-        .eq('username', currentUser)
-    }
-  }
 
   const setBlueprintDay = async (dayOfWeek: number, templateId: string) => {
     setSavingDays(prev => new Set(prev).add(dayOfWeek))
@@ -145,7 +142,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
     // Optimistische update
     const otherDays = blueprint.filter(b => b.day_of_week !== dayOfWeek)
-    const newBlueprint = templateId !== 'rest'
+    const newBlueprint: BlueprintRow[] = templateId !== 'rest'
       ? [...otherDays, { username: currentUser, day_of_week: dayOfWeek, template_id: String(templateId) }]
       : otherDays
     setBlueprint(newBlueprint)
@@ -163,14 +160,14 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         const { error: insertError } = await supabase.from('recurring_schedule').insert({
           username: currentUser,
           day_of_week: dayOfWeek,
-          template_id: templateId
+          template_id: templateId,
         })
         if (insertError) throw insertError
       }
 
       if (triggerRefresh) triggerRefresh()
     } catch (err) {
-      console.error("Fout bij opslaan blueprint:", err)
+      console.error('Fout bij opslaan blueprint:', err)
       setBlueprint(previousBlueprint) // rollback
     } finally {
       setSavingDays(prev => { const next = new Set(prev); next.delete(dayOfWeek); return next })
@@ -178,292 +175,195 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500 pb-20 px-2">
-      <div className="mt-4">
-        <PageHeader
-          title="Control"
-          accent="Center"
-          subtitle="Systeem Configuratie"
-          highlight={currentUser}
-        />
+    <div className="page stack">
+      <SubBack onBack={onBack} />
+      <ScreenTitle eyebrow="Profiel" title="Instellingen" />
+
+      {/* profile card */}
+      <div className="card anim-up d1" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div
+          className="avatar"
+          style={{ width: 54, height: 54, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+        >
+          {(currentUser || '?')[0].toUpperCase()}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: 19, fontWeight: 700, letterSpacing: '-0.02em' }}>{currentUser}</p>
+          <p className="sub" style={{ color: 'var(--text-3)' }}>{weeklyGoal} sessies / week</p>
+        </div>
       </div>
 
-      {/* TABS NAVIGATION */}
-      <div className="flex p-1 bg-neutral-900/80 rounded-2xl border border-white/5 backdrop-blur-md">
-        <button
-          onClick={() => setActiveTab('training')}
-          className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeTab === 'training'
-            ? 'bg-primary text-white shadow-lg shadow-primary/20'
-            : 'text-neutral-500 hover:text-neutral-300'
-            }`}
-        >
-          <Dumbbell size={14} /> Training
-        </button>
-        <button
-          onClick={() => setActiveTab('app')}
-          className={`flex-1 py-3 text-[9px] font-black uppercase tracking-widest rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeTab === 'app'
-            ? 'bg-white text-black shadow-lg'
-            : 'text-neutral-500 hover:text-neutral-300'
-            }`}
-        >
-          <Palette size={14} /> App
-        </button>
-      </div>
-
-      {/* --- TRAINING TAB --- */}
-      {activeTab === 'training' && (
-        <div className="space-y-6 animate-in slide-in-from-left-4 duration-300">
-          {/* WEEKLY GOAL */}
-          <div className={`${THEME.surface} ${THEME.card} p-6`}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                <Target size={16} />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Week Doel</h4>
-                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Sessies per week</p>
-              </div>
-            </div>
-
-            <div className="bg-black/20 py-4 rounded-xl border border-white/5">
-              <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar snap-x">
-                {[1, 2, 3, 4, 5, 6, 7].map((num) => (
-                  <button
-                    key={num}
-                    onClick={() => updateGoal(num)}
-                    className={`flex-shrink-0 w-12 h-12 rounded-xl font-mono font-black transition-all snap-center flex items-center justify-center text-lg ${weeklyGoal === num
-                      ? 'bg-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.4)] scale-105'
-                      : 'bg-neutral-800 border border-white/5 text-neutral-500 hover:bg-neutral-700'
-                      }`}
-                  >
-                    {num}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* REST TIMER */}
-          <div className={`${THEME.surface} ${THEME.card} p-6`}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
-                <Timer size={16} />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Rust tussen oefeningen</h4>
-                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Auto-start in geleide sessie</p>
-              </div>
-            </div>
-
-            <div className="flex gap-2 flex-wrap">
-              {[
-                { val: 0, label: 'Uit' },
-                { val: 60, label: '60s' },
-                { val: 90, label: '90s' },
-                { val: 120, label: '2m' },
-                { val: 180, label: '3m' },
-                { val: 240, label: '4m' },
-              ].map(opt => (
-                <button
-                  key={opt.val}
-                  onClick={() => updateRestSeconds(opt.val)}
-                  className={`px-4 py-2.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${restSeconds === opt.val ? 'bg-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.3)]' : 'bg-neutral-800 border border-white/5 text-neutral-500 hover:bg-neutral-700'}`}
+      {/* accent + mode + density */}
+      <div className="card anim-up d2">
+        <Eyebrow icon="sparkles">Accentkleur</Eyebrow>
+        <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
+          {ACCENTS.map(a => {
+            const on = a.attr === accent
+            return (
+              <button
+                key={a.name}
+                onClick={() => changeAccent(a.attr)}
+                style={{ flex: 1, textAlign: 'center', background: 'none', border: 'none', cursor: 'pointer' }}
+              >
+                <div
+                  style={{
+                    width: 44, height: 44, borderRadius: 14, margin: '0 auto', background: a.hex,
+                    boxShadow: on ? `0 0 0 2.5px var(--bg), 0 0 0 4.5px ${a.hex}` : 'none',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
                 >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            {restSeconds > 0 && (
-              <p className="text-[9px] text-neutral-600 uppercase tracking-widest mt-3">
-                Na "Volgende →" start de timer automatisch met {restSeconds}s
-              </p>
-            )}
+                  {on && <Icon name="check" size={20} color={a.name === 'Volt' ? '#0B0B0D' : '#fff'} stroke={3} />}
+                </div>
+                <p className="sub" style={{ fontSize: 11, marginTop: 7, color: on ? 'var(--text)' : 'var(--text-3)', fontWeight: on ? 600 : 400 }}>
+                  {a.name}
+                </p>
+              </button>
+            )
+          })}
+        </div>
+
+        <div style={{ marginTop: 16 }}>
+          <p className="stat-label" style={{ marginBottom: 9 }}>Modus</p>
+          <div className="seg">
+            {MODES.map(m => (
+              <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => changeMode(m.id)}>
+                {m.label}
+              </button>
+            ))}
           </div>
+        </div>
 
-          {/* WEKELIJKSE BLUEPRINT */}
-          <div className={`${THEME.surface} ${THEME.card} p-6`}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-500">
-                <CalendarClock size={16} />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Wekelijkse Blueprint</h4>
-                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Je standaard schema</p>
-              </div>
-            </div>
+        <div style={{ marginTop: 16 }}>
+          <p className="stat-label" style={{ marginBottom: 9 }}>Dichtheid</p>
+          <div className="seg">
+            {DENSITIES.map(d => (
+              <button key={d} className={density === d ? 'on' : ''} onClick={() => changeDensity(d)} style={{ textTransform: 'capitalize' }}>
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
 
-            {loadingBlueprint ? (
-              <div className="py-8 flex flex-col items-center gap-2">
-                <Loader2 className="animate-spin text-primary" size={20} />
-                <span className="text-[8px] text-neutral-500 uppercase tracking-widest">Laden...</span>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {DAYS.map(day => {
-                  const assignment = blueprint.find(b => b.day_of_week === day.id);
-                  const assignedTemplate = assignment ? templates.find(t => String(t.id) === String(assignment.template_id)) : null
-                  const isSaving = savingDays.has(day.id);
-                  const isExpanded = expandedDay === day.id
+      {/* weekly goal */}
+      <div className="card anim-up d3">
+        <Eyebrow icon="target">Wekelijks doel</Eyebrow>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 }}>
+          <p className="sub" style={{ color: 'var(--text-2)' }}>Sessies per week</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+            <button className="icon-btn" onClick={() => updateGoal(weeklyGoal - 1)} disabled={weeklyGoal <= 1}>
+              <Icon name="minus" size={18} />
+            </button>
+            <span className="num" style={{ fontSize: 30, width: 30, textAlign: 'center' }}>{weeklyGoal}</span>
+            <button
+              className="icon-btn"
+              onClick={() => updateGoal(weeklyGoal + 1)}
+              disabled={weeklyGoal >= 7}
+              style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+            >
+              <Icon name="plus" size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
 
-                  const pick = async (val: string) => {
-                    setExpandedDay(null)
-                    await setBlueprintDay(day.id, val)
-                  }
+      {/* rest timer preference */}
+      <div className="card anim-up d4">
+        <Eyebrow icon="timer">Rust tussen oefeningen</Eyebrow>
+        <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Auto-start in geleide sessie</p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+          {REST_OPTIONS.map(opt => {
+            const on = restSeconds === opt.val
+            return (
+              <button
+                key={opt.val}
+                onClick={() => updateRestSeconds(opt.val)}
+                className={'chip' + (on ? ' on' : '')}
+                style={{ cursor: 'pointer' }}
+              >
+                {opt.label}
+              </button>
+            )
+          })}
+        </div>
+        {restSeconds > 0 && (
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 12 }}>
+            Na &quot;Volgende →&quot; start de timer automatisch met <span className="num">{restSeconds}</span>s.
+          </p>
+        )}
+      </div>
 
-                  return (
-                    <div key={day.id} className="rounded-xl bg-black/40 border border-white/5 overflow-hidden">
-                      <button
-                        onClick={() => setExpandedDay(isExpanded ? null : day.id)}
-                        disabled={isSaving}
-                        className="w-full flex items-center justify-between p-3 gap-3 hover:bg-white/[0.02] transition-colors"
-                      >
-                        <span className="text-[10px] font-black text-neutral-400 uppercase tracking-widest w-20 text-left">
-                          {day.name}
-                        </span>
-                        <div className="flex-1 text-left min-w-0">
-                          {assignedTemplate ? (
-                            <span className="text-[11px] font-bold text-white uppercase tracking-tight truncate">{assignedTemplate.naam}</span>
-                          ) : (
-                            <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest italic">Rustdag</span>
-                          )}
-                        </div>
-                        <div className="text-neutral-500 shrink-0">
-                          {isSaving ? <Loader2 size={12} className="animate-spin" /> : <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />}
-                        </div>
+      {/* weekly blueprint */}
+      <div className="card anim-up d5">
+        <Eyebrow icon="calendar">Wekelijkse blueprint</Eyebrow>
+        <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Je standaard schema</p>
+
+        {loadingBlueprint ? (
+          <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '20px 0' }}>Laden…</p>
+        ) : (
+          <div style={{ marginTop: 12 }}>
+            {DAYS.map((day, idx) => {
+              const assignment = blueprint.find(b => b.day_of_week === day.id)
+              const assignedTemplate = assignment ? templates.find(t => String(t.id) === String(assignment.template_id)) : null
+              const isSaving = savingDays.has(day.id)
+              const isExpanded = expandedDay === day.id
+
+              const pick = async (val: string) => {
+                setExpandedDay(null)
+                await setBlueprintDay(day.id, val)
+              }
+
+              return (
+                <div key={day.id}>
+                  {idx > 0 && <div className="hr" />}
+                  <button
+                    onClick={() => setExpandedDay(isExpanded ? null : day.id)}
+                    disabled={isSaving}
+                    style={{
+                      width: '100%', display: 'flex', alignItems: 'center', gap: 13, padding: '13px 0',
+                      background: 'none', border: 'none', cursor: isSaving ? 'default' : 'pointer', textAlign: 'left',
+                      fontFamily: 'var(--font-ui)',
+                    }}
+                  >
+                    <span className="stat-label" style={{ width: 78, flexShrink: 0 }}>{day.name}</span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      {assignedTemplate ? (
+                        <span style={{ fontSize: 15, fontWeight: 500, color: 'var(--text)' }}>{assignedTemplate.naam}</span>
+                      ) : (
+                        <span className="sub" style={{ color: 'var(--text-3)', fontStyle: 'italic' }}>Rustdag</span>
+                      )}
+                    </span>
+                    <span style={{ color: 'var(--text-3)', flexShrink: 0, display: 'flex' }}>
+                      <Icon name="chevD" size={16} style={{ transition: 'transform .2s var(--ease)', transform: isExpanded ? 'rotate(180deg)' : 'none' }} />
+                    </span>
+                  </button>
+
+                  {isExpanded && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, padding: '4px 0 14px' }}>
+                      <button onClick={() => pick('rest')} className={'chip' + (!assignment ? ' on' : '')} style={{ cursor: 'pointer' }}>
+                        <Icon name="x" size={13} /> Rustdag
                       </button>
-
-                      <AnimatePresence initial={false}>
-                        {isExpanded && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            exit={{ height: 0, opacity: 0 }}
-                            transition={{ duration: 0.2 }}
-                            className="overflow-hidden border-t border-white/5"
-                          >
-                            <div className="p-2 flex flex-wrap gap-1.5">
-                              <button
-                                onClick={() => pick('rest')}
-                                className={`px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 ${!assignment ? 'bg-neutral-700 text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
-                              >
-                                <X size={10} /> Rustdag
-                              </button>
-                              {templates.map(t => {
-                                const isActive = assignment && String(assignment.template_id) === String(t.id)
-                                return (
-                                  <button
-                                    key={t.id}
-                                    onClick={() => pick(String(t.id))}
-                                    className={`px-3 py-2 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${isActive ? 'bg-primary text-white' : 'bg-white/5 text-neutral-400 hover:text-white hover:bg-white/10'}`}
-                                  >
-                                    {t.naam}
-                                  </button>
-                                )
-                              })}
-                              {templates.length === 0 && (
-                                <p className="text-[9px] text-neutral-600 uppercase tracking-widest italic px-2 py-2">Geen schema's — maak er eerst eentje</p>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                      {templates.map(t => {
+                        const isActive = !!assignment && String(assignment.template_id) === String(t.id)
+                        return (
+                          <button key={t.id} onClick={() => pick(String(t.id))} className={'chip' + (isActive ? ' on' : '')} style={{ cursor: 'pointer' }}>
+                            {t.naam}
+                          </button>
+                        )
+                      })}
+                      {templates.length === 0 && (
+                        <p className="sub" style={{ color: 'var(--text-3)', fontStyle: 'italic' }}>Geen schema&apos;s — maak er eerst eentje.</p>
+                      )}
                     </div>
-                  )
-                })}
-              </div>
-            )}
+                  )}
+                </div>
+              )
+            })}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* --- APP TAB (MODE + COLOR) --- */}
-      {activeTab === 'app' && (
-        <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
-          {/* MODE — Light / Dark */}
-          <div className={`${THEME.surface} ${THEME.card} p-6`}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500">
-                {currentMode === 'light' ? <Sun size={16} /> : <Moon size={16} />}
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Modus</h4>
-                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Licht of donker</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={() => changeMode('light')}
-                className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${currentMode === 'light'
-                  ? 'bg-white text-black border-white shadow-lg'
-                  : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                }`}
-              >
-                <Sun size={18} />
-                <span className="text-xs font-black uppercase tracking-wider">Licht</span>
-              </button>
-              <button
-                onClick={() => changeMode('dark')}
-                className={`p-4 rounded-xl border transition-all flex items-center gap-3 ${currentMode === 'dark'
-                  ? 'bg-black text-white border-white/20 shadow-lg'
-                  : 'bg-neutral-900/50 border-white/5 text-neutral-500 hover:bg-neutral-800'
-                }`}
-              >
-                <Moon size={18} />
-                <span className="text-xs font-black uppercase tracking-wider">Donker</span>
-              </button>
-            </div>
-          </div>
-
-          {/* COLOR */}
-          <div className={`${THEME.surface} ${THEME.card} p-6`}>
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-8 h-8 rounded-lg bg-pink-500/10 flex items-center justify-center text-pink-500">
-                <Paintbrush size={16} />
-              </div>
-              <div>
-                <h4 className="text-sm font-bold text-white uppercase tracking-tight">Accent Kleur</h4>
-                <p className="text-[9px] text-neutral-500 uppercase font-bold tracking-widest">Kies je tint</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2">
-              {COLORS.map((c) => {
-                const isActive = currentTheme === c.id
-                const isCustom = c.id === 'custom'
-                return (
-                  <div key={c.id} className="relative">
-                    <button
-                      onClick={() => changeTheme(c.id)}
-                      className={`w-full p-3 rounded-xl border transition-all flex flex-col items-center gap-2 ${isActive
-                        ? 'bg-primary/20 border-primary shadow-lg shadow-primary/10'
-                        : 'bg-neutral-900/50 border-white/5 hover:bg-neutral-800'
-                      }`}
-                    >
-                      <div
-                        className="w-7 h-7 rounded-full shadow-md border border-white/10 relative overflow-hidden"
-                        style={isCustom
-                          ? { background: customColor }
-                          : { background: c.swatch }}
-                      >
-                        {isCustom && (
-                          <input
-                            type="color"
-                            value={customColor}
-                            onChange={handleCustomColorChange}
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          />
-                        )}
-                      </div>
-                      <span className="text-[9px] font-black uppercase tracking-wider">{c.name}</span>
-                    </button>
-                  </div>
-                )
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      <p className="sub anim-up d6" style={{ textAlign: 'center', color: 'var(--text-4)', fontSize: 11 }}>TITAN · v2.0</p>
     </div>
   )
 }

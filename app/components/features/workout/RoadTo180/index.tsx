@@ -2,11 +2,18 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { PHASE_INFO, TARGET_GOAL, TARGET_DATE, getPhaseForDate, PhaseId } from './constants'
-import { TimerPill, StepCard, ProgressCard, TacticalHeader } from './Components'
+import { TimerPill, StepCard, ProgressCard, TacticalHeader, ClimbCard, RoadStep } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Loader2 } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 import { todayLocal } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+
+interface SetData {
+  gewicht?: string | number
+  reps?: string | number
+  type?: string
+  status?: string
+}
 
 export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const [currentPR, setCurrentPR] = useState(0)
@@ -22,7 +29,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
 
   const switchPhase = async (f: number) => {
     const ok = await confirm({ title: `Switch naar Fase ${f}?`, message: 'Voortgang in deze fase wordt gereset.', confirmLabel: 'Switch' })
-    if (ok) { setCurrentPhase(f as any); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
+    if (ok) { setCurrentPhase(f as PhaseId); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
   }
   const [stepNotes, setStepNotes] = useState<Record<number, string>>({})
   const [prAttempts, setPrAttempts] = useState<Record<number, boolean>>({})
@@ -50,13 +57,13 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
           if (isNoteFailed) return [];
 
           return (log.sets_data || [])
-            .filter((s: any) => {
-              const weight = parseFloat(s.gewicht)
+            .filter((s: SetData) => {
+              const weight = parseFloat(String(s.gewicht))
               const isRelevant = s.type === 'pr' || weight > 140
               const isStatusSuccess = s.status !== 'fail' && s.status !== 'failed'
               return isRelevant && isStatusSuccess && !isNaN(weight)
             })
-            .map((s: any) => parseFloat(s.gewicht))
+            .map((s: SetData) => parseFloat(String(s.gewicht)))
         })
         const maxWeight = allSuccessfulWeights.length > 0 ? Math.max(...allSuccessfulWeights) : 100
         setCurrentPR(maxWeight)
@@ -118,8 +125,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     }).filter(s => s.status !== 'skipped')
 
     const hasAnyPR = Object.values(prAttempts).some(v => v)
-    const prStatus = hasAnyPR ? 'solid' : 'none' // Simplificatie voor de hoofdbadge
-    
+
     // We pakken de de status van de eerste PR attempt die we vinden voor de notitie
     const firstPRIdx = activeSteps.findIndex((s, i) => prAttempts[i])
     const finalPRStatus = firstPRIdx !== -1 ? (stepNotes[firstPRIdx] || 'solid') : 'solid'
@@ -136,9 +142,9 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     setLoading(false)
   }
 
-  const activeSteps = useMemo(() => {
-    const steps = []
-    
+  const activeSteps = useMemo<RoadStep[]>(() => {
+    const steps: RoadStep[] = []
+
     if (isDeload) {
         steps.push(
             { type: 'warmup', title: "Activatie", work: "20kg x 20", desc: "Bloedtoevoer naar de polsen.", objective: "MOBILITY" },
@@ -179,8 +185,17 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     return steps
   }, [isBossPhase, isDeload, ph])
 
+  // "De klim" — top single per fase, used purely for the bar-chart card.
+  const ladder = useMemo(() =>
+    ([1, 2, 3, 4, 5] as PhaseId[]).map(id => ({
+      label: id === 5 ? 'BOSS' : id === 4 ? 'DLOAD' : `F${id}`,
+      weight: PHASE_INFO[id].topSingle,
+      active: id === currentPhase,
+    })),
+  [currentPhase])
+
   return (
-    <div className="space-y-6 pb-52 relative min-h-screen">
+    <div className="page stack" data-roadwar>
       <TacticalHeader 
         name={ph.name}
         weeks={ph.weeks}
@@ -190,49 +205,68 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
         onBack={onBack}
       />
 
-      <div className="flex p-1 bg-neutral-900/50 rounded-2xl border border-white/5 mx-1">
+      {/* phase selector */}
+      <div className="seg anim-up" style={{ gap: 4 }}>
         {[1, 2, 3, 4, 5].map((f) => {
           const isCurrent = currentPhase === f
           const isAuto = autoPhase === f
+          const tint = f === 5 ? 'var(--gold)' : f === 4 ? 'var(--green)' : 'var(--accent)'
           return (
             <button
               key={f}
               onClick={() => switchPhase(f)}
-              className={`relative flex-1 py-3 text-[9px] font-black rounded-xl transition-all ${
-                isCurrent
-                  ? (f === 5 ? 'bg-orange-600 text-white shadow-lg' : f === 4 ? 'bg-green-600 text-white' : 'bg-primary text-white shadow-lg shadow-primary/20')
-                  : 'text-neutral-600 hover:text-neutral-400'
-              }`}
+              className={isCurrent ? 'on' : ''}
+              style={{
+                position: 'relative', fontSize: 10, letterSpacing: '0.06em', fontWeight: 800,
+                textTransform: 'uppercase',
+                background: isCurrent ? tint : undefined,
+                color: isCurrent ? (f === 5 ? '#1A0C04' : 'var(--on-accent)') : undefined,
+              }}
             >
               {f === 5 ? 'BOSS' : f === 4 ? 'DLOAD' : `F${f}`}
               {isAuto && (
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-amber-400 rounded-full shadow-[0_0_6px_rgba(251,191,36,0.6)]" title="Huidige fase volgens kalender" />
+                <span
+                  title="Huidige fase volgens kalender"
+                  style={{
+                    position: 'absolute', top: 4, right: 5, width: 6, height: 6, borderRadius: 999,
+                    background: 'var(--gold)', boxShadow: '0 0 6px var(--gold-glow)',
+                  }}
+                />
               )}
             </button>
           )
         })}
       </div>
       {currentPhase !== autoPhase && (
-        <div className="mx-1 -mt-2 flex items-center justify-between bg-amber-500/5 border border-amber-500/20 rounded-xl px-3 py-2">
-          <span className="text-[10px] text-amber-400">
+        <div
+          className="card anim-up"
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+            padding: '11px 14px', background: 'var(--gold-soft)', borderColor: 'rgba(245,180,60,0.25)',
+          }}
+        >
+          <span className="sub" style={{ color: 'var(--gold)' }}>
             Je kijkt naar Fase {currentPhase}, vandaag is Fase {autoPhase}.
           </span>
           <button
             onClick={() => { setCurrentPhase(autoPhase); setCompletedSteps([]); setActiveStep(0); setTimer(null) }}
-            className="text-[10px] font-black text-amber-400 hover:text-amber-300 uppercase tracking-wider"
+            className="chip"
+            style={{ background: 'transparent', color: 'var(--gold)', padding: '4px 2px', flexShrink: 0 }}
           >
-            Spring naar nu →
+            Spring naar nu <Icon name="arrowR" size={14} color="var(--gold)" />
           </button>
         </div>
       )}
 
       <ProgressCard currentPR={currentPR} goal={TARGET_GOAL} isBoss={isBossPhase} isDeload={isDeload} />
 
-      <div className="space-y-4 px-1">
+      <ClimbCard ladder={ladder} goal={TARGET_GOAL} />
+
+      <div className="stack">
         <AnimatePresence mode="popLayout">
           {activeSteps.map((step, idx) => (
-            <StepCard 
-              key={idx} idx={idx}
+            <StepCard
+              key={idx}
               isActive={activeStep === idx}
               isDone={completedSteps.includes(idx)}
               step={step} isBoss={isBossPhase}
@@ -257,32 +291,39 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
         )}
       </AnimatePresence>
 
-{/* --- ACTION BUTTON --- */}
+      {/* --- ACTION BUTTON --- */}
       {completedSteps.length >= activeSteps.length - 1 && (
-        <motion.div 
-          initial={{ opacity: 0, y: 20 }} 
-          animate={{ opacity: 1, y: 0 }} 
-          className="px-1 pt-4 pb-12" // Padding toegevoegd voor ademruimte boven de nav
-        >
-          <button 
-            onClick={handleFinish} 
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ paddingTop: 4 }}>
+          <button
+            onClick={handleFinish}
             disabled={loading}
-            className={`w-full py-5 rounded-[2rem] font-black uppercase text-[11px] tracking-[0.3em] shadow-2xl transition-all active:scale-95 border border-white/10 flex items-center justify-center min-h-[64px] ${
-              isBossPhase 
-                ? 'bg-orange-600 text-white shadow-orange-900/40' 
-                : 'bg-primary text-white shadow-primary/20'
-            }`}
+            className="btn btn-block btn-lg"
+            style={{
+              minHeight: 60,
+              background: isBossPhase ? 'var(--gold)' : 'var(--accent)',
+              color: isBossPhase ? '#1A0C04' : 'var(--on-accent)',
+              textTransform: 'uppercase', letterSpacing: '0.18em', fontSize: 12, fontWeight: 800,
+              opacity: loading ? 0.7 : 1,
+            }}
           >
             {loading ? (
-              <Loader2 className="animate-spin" size={20} />
+              <span
+                style={{
+                  width: 20, height: 20, borderRadius: 999,
+                  border: '2.5px solid rgba(0,0,0,0.25)', borderTopColor: 'currentColor',
+                  animation: 'spin 0.7s linear infinite',
+                }}
+              />
             ) : isBossPhase ? (
-              'CONFIRM 180KG ASCENSION'
+              'Confirm 180kg ascension'
             ) : (
-              'LOG SESSION COMPLETE'
+              'Log session complete'
             )}
           </button>
         </motion.div>
       )}
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }

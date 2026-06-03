@@ -1,9 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Flame, TrendingUp, TrendingDown, Trophy, Activity } from 'lucide-react'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
+import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
+import { SetData } from '@/app/types'
 
 interface WeeklyRecapProps {
   currentUser: string
@@ -38,7 +39,7 @@ function addDays(d: Date, n: number): Date {
 }
 
 /** Sum (weight*reps) across all non-warmup sets in a log row. */
-function logVolume(sets: any[]): number {
+function logVolume(sets: SetData[] | null): number {
   if (!Array.isArray(sets)) return 0
   return sets.reduce((acc, s) => {
     if (s.type === 'warmup' || s.type === 'opwarmset') return acc
@@ -49,7 +50,7 @@ function logVolume(sets: any[]): number {
 }
 
 /** Count non-warmup sets that actually contain reps. */
-function workSetCount(sets: any[]): number {
+function workSetCount(sets: SetData[] | null): number {
   if (!Array.isArray(sets)) return 0
   return sets.filter(s => {
     if (s.type === 'warmup' || s.type === 'opwarmset') return false
@@ -57,11 +58,11 @@ function workSetCount(sets: any[]): number {
   }).length
 }
 
-function maxWeight(sets: any[]): number {
+function maxWeight(sets: SetData[] | null): number {
   if (!Array.isArray(sets)) return 0
   let m = 0
   for (const s of sets) {
-    if (s.type === 'warmup' || s.type === 'opwarmset') continue
+    if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') continue
     const w = parseFloat(String(s.gewicht)) || 0
     if (w > m) m = w
   }
@@ -162,59 +163,72 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
   const volumeDelta = thisWeek.volume - lastWeek.volume
   const volumePct = lastWeek.volume > 0 ? Math.round((volumeDelta / lastWeek.volume) * 100) : 0
 
-  const renderDelta = (delta: number, suffix = '') => {
-    if (delta === 0) return <span className="text-neutral-600">→ gelijk</span>
-    if (delta > 0) return (
-      <span className="text-green-400 flex items-center gap-0.5">
-        <TrendingUp size={10} /> +{delta}{suffix}
-      </span>
-    )
-    return (
-      <span className="text-red-400 flex items-center gap-0.5">
-        <TrendingDown size={10} /> {delta}{suffix}
-      </span>
-    )
-  }
-
   return (
-    <div className="bg-neutral-900/50 border border-white/[0.06] rounded-2xl p-4 mb-4 relative overflow-hidden">
-      {/* Streak corner */}
+    <div className="card anim-up" style={{ marginBottom: 16 }}>
+      {/* Streak corner — gold/orange flame badge */}
       {streak > 0 && (
-        <div className="absolute top-0 right-0 px-3 py-1.5 rounded-bl-xl bg-orange-500/10 border-b border-l border-orange-500/30 flex items-center gap-1.5">
-          <Flame size={12} className="text-orange-500" />
-          <span className="text-[10px] font-black text-orange-500 uppercase tracking-wider">
+        <div
+          style={{
+            position: 'absolute', top: 0, right: 0,
+            display: 'flex', alignItems: 'center', gap: 6,
+            padding: '7px 12px',
+            borderRadius: '0 var(--r-card) 0 var(--r-card)',
+            background: 'var(--gold-soft)',
+            borderBottom: '1px solid var(--gold-soft)',
+            borderLeft: '1px solid var(--gold-soft)',
+          }}
+        >
+          <Icon name="flame" size={12} color="var(--gold)" fill="var(--gold-soft)" />
+          <span
+            className="num"
+            style={{ fontSize: 11, color: 'var(--gold)', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+          >
             {streak} {streak === 1 ? 'week' : 'weken'}
           </span>
         </div>
       )}
 
-      <div className="flex items-center gap-2 mb-4 mt-1">
-        <Activity size={12} className="text-primary" />
-        <h3 className="text-[9px] font-black text-neutral-500 uppercase tracking-[0.2em]">Deze week</h3>
+      <div style={{ marginBottom: 18 }}>
+        <Eyebrow icon="flame">Deze week</Eyebrow>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
+        {/* Sets */}
         <div>
-          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">Sets</p>
-          <p className="text-2xl font-black text-white leading-none mt-1">
+          <p className="stat-label">Sets</p>
+          <p className="num" style={{ fontSize: 34, lineHeight: 1, marginTop: 6, color: 'var(--text)' }}>
             {thisWeek.sets}
           </p>
-          <p className="text-[9px] mt-1">{renderDelta(setsDelta)}</p>
+          <p style={{ marginTop: 6 }}><Delta value={setsDelta} /></p>
         </div>
+
+        {/* Volume — tons */}
         <div>
-          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">Volume</p>
-          <p className="text-2xl font-black text-white leading-none mt-1">
-            {(thisWeek.volume / 1000).toFixed(1)}<span className="text-xs text-neutral-600 font-normal">t</span>
+          <p className="stat-label">Volume</p>
+          <p className="num" style={{ fontSize: 34, lineHeight: 1, marginTop: 6, color: 'var(--text)' }}>
+            {(thisWeek.volume / 1000).toFixed(1)}
+            <span className="num" style={{ fontSize: 16, color: 'var(--text-3)' }}>t</span>
           </p>
-          <p className="text-[9px] mt-1">{renderDelta(volumePct, '%')}</p>
+          <p style={{ marginTop: 6 }}><Delta value={volumePct} suffix="%" /></p>
         </div>
+
+        {/* PR's — gold */}
         <div>
-          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-wider">PR's</p>
-          <p className="text-2xl font-black leading-none mt-1 flex items-baseline gap-1">
-            <span className={thisWeek.prs > 0 ? 'text-amber-400' : 'text-white'}>{thisWeek.prs}</span>
-            {thisWeek.prs > 0 && <Trophy size={12} className="text-amber-400" />}
+          <p className="stat-label">PR&apos;s</p>
+          <p
+            className="num"
+            style={{
+              fontSize: 34, lineHeight: 1, marginTop: 6,
+              display: 'flex', alignItems: 'baseline', gap: 5,
+              color: thisWeek.prs > 0 ? 'var(--gold)' : 'var(--text)',
+            }}
+          >
+            {thisWeek.prs}
+            {thisWeek.prs > 0 && <Icon name="trophy" size={13} color="var(--gold)" />}
           </p>
-          <p className="text-[9px] text-neutral-600 mt-1">{thisWeek.prs > 0 ? 'nieuwe records' : 'nog geen'}</p>
+          <p className="sub" style={{ marginTop: 6, fontSize: 11, color: thisWeek.prs > 0 ? 'var(--gold)' : 'var(--text-3)' }}>
+            {thisWeek.prs > 0 ? 'nieuwe records' : 'nog geen'}
+          </p>
         </div>
       </div>
     </div>

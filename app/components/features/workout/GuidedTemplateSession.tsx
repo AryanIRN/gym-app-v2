@@ -2,23 +2,34 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Reorder } from 'framer-motion'
 import confetti from 'canvas-confetti'
-import { THEME } from '@/lib/theme'
 import { isBarbellExercise } from '@/lib/exercises'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
-import { SetRow } from './SetRow'
-import GhostOverlay from './GhostOverlay'
+import { Icon, Ring } from '@/app/components/ui/titan'
+import { SetRow, type EditableSet } from './SetRow'
 import { IntensitySelector } from './IntensitySelector'
 import WarmupWizard from './wizard/WarmupWizard'
 import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer from './RestTimer'
 import ExerciseHistory from './ExerciseHistory'
-import { X, Check, Trophy } from 'lucide-react'
+
+interface TemplateExercise {
+  id?: number
+  oefening_naam: string
+  categorie?: string | null
+  volgorde: number
+}
+
+interface Template {
+  id?: number
+  naam: string
+  template_oefeningen?: TemplateExercise[]
+}
 
 interface Props {
-  template: any
+  template: Template
   selectedDate: string
   currentUser: string
   onExit: () => void
@@ -27,26 +38,44 @@ interface Props {
 
 const genId = () => Math.random().toString(36).substring(2, 11)
 
+type CleanSet = { gewicht: number; reps: number; type: string; status?: string }
+
+// Ghost record returned by fetchGhostRecord (previous session).
+interface GhostRecord {
+  sets_data?: { gewicht: number; reps: number; type?: string; status?: string }[]
+  notitie?: string
+  datum?: string
+}
+
+function fmtClock(s: number) {
+  const m = Math.floor(s / 60)
+  const ss = s % 60
+  return `${m}:${ss < 10 ? '0' : ''}${ss}`
+}
+
 export default function GuidedTemplateSession({ template, selectedDate, currentUser, onExit, onLogSaved }: Props) {
   const { fetchGhostRecord, saveLog, fetchTodayExerciseSets, fetchAllTimeMax } = useWorkoutData(currentUser)
   const toast = useToast()
   const confirm = useConfirm()
 
   const exercises = useMemo(
-    () => [...(template.template_oefeningen || [])].sort((a: any, b: any) => a.volgorde - b.volgorde),
+    () => [...(template.template_oefeningen || [])].sort((a, b) => a.volgorde - b.volgorde),
     [template]
   )
 
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [sets, setSets] = useState<any[]>([{ id: genId(), gewicht: '', reps: '', type: 'work' }])
+  const [sets, setSets] = useState<EditableSet[]>([{ id: genId(), gewicht: '', reps: '', type: 'work' }])
   const [note, setNote] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
-  const [ghost, setGhost] = useState<any>(null)
+  const [ghost, setGhost] = useState<GhostRecord | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string>('')
   const [showPRCard, setShowPRCard] = useState<{ exercise: string; weight: number; reps: number } | null>(null)
+  const [showFinishSheet, setShowFinishSheet] = useState(false)
+  const [minimized, setMinimized] = useState(false)
+  const [elapsed, setElapsed] = useState(0)
   const [sessionStats, setSessionStats] = useState<{
     exercisesDone: number
     totalSets: number
@@ -56,6 +85,13 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   const currentExercise = exercises[currentIndex]
 
+  // session elapsed clock (presentation only)
+  useEffect(() => {
+    if (completed) return
+    const id = setInterval(() => setElapsed(e => e + 1), 1000)
+    return () => clearInterval(id)
+  }, [completed])
+
   useEffect(() => {
     if (!currentExercise) return
     setSets([{ id: genId(), gewicht: '', reps: '', type: 'work' }])
@@ -64,13 +100,13 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     setGhost(null)
     setShowWarmupWizard(false)
     setWarmupTarget('')
-    fetchGhostRecord(currentExercise.oefening_naam, selectedDate).then((g: any) => {
+    fetchGhostRecord(currentExercise.oefening_naam, selectedDate).then((g: GhostRecord | null) => {
       setGhost(g)
       if (g?.sets_data) {
         const maxGhost = Math.max(
           ...g.sets_data
-            .filter((s: any) => s.type !== 'warmup' && s.type !== 'opwarmset')
-            .map((s: any) => s.gewicht || 0)
+            .filter((s) => s.type !== 'warmup' && s.type !== 'opwarmset')
+            .map((s) => s.gewicht || 0)
         )
         if (maxGhost > 0) setWarmupTarget(String(maxGhost))
       }
@@ -87,20 +123,101 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     return max
   }, [sets])
 
+  // live "done" count for the exercise ring (work/warmup rows that have both kg & reps)
+  const filledSetCount = useMemo(
+    () => sets.filter(s => {
+      const w = parseFloat(s.gewicht as string)
+      const r = parseFloat(s.reps as string)
+      return w > 0 && r > 0
+    }).length,
+    [sets]
+  )
+
+  // previous-session top working weight (ghost)
+  const ghostTop = useMemo(() => {
+    if (!ghost?.sets_data) return null
+    let max = 0
+    let reps = 0
+    for (const s of ghost.sets_data) {
+      if (s.type === 'warmup' || s.type === 'opwarmset') continue
+      if ((s.gewicht || 0) > max) { max = s.gewicht; reps = s.reps }
+    }
+    return max > 0 ? { gewicht: max, reps } : null
+  }, [ghost])
+
   const showPlateCalc = currentExercise ? isBarbellExercise(currentExercise.oefening_naam) : false
 
   const addSet = () => setSets([...sets, { id: genId(), gewicht: '', reps: '', type: 'work' }])
-  const updateSet = (id: string, updated: any) => setSets(sets.map(s => s.id === id ? updated : s))
+  const updateSet = (id: string, updated: EditableSet) => setSets(sets.map(s => s.id === id ? updated : s))
   const removeSet = (id: string) => setSets(sets.filter(s => s.id !== id))
 
-  const cleanSets = (raw: any[]) =>
+  const cleanSets = (raw: EditableSet[]): CleanSet[] =>
     raw
       .map(s => ({
-        gewicht: parseFloat(s.gewicht as any) || 0,
-        reps: parseFloat(s.reps as any) || 0,
+        gewicht: parseFloat(String(s.gewicht)) || 0,
+        reps: parseFloat(String(s.reps)) || 0,
         type: s.type || 'work',
+        ...(s.status ? { status: s.status } : {}),
       }))
       .filter(s => s.gewicht > 0 || s.reps > 0)
+
+  // Persist the current exercise's draft. Returns true on success (or empty), false on failed save.
+  const saveCurrentExercise = async (cleaned: CleanSet[]) => {
+    if (cleaned.length === 0) return true
+    setIsSaving(true)
+    const finalNote = intensity ? `[${intensity.toUpperCase()}] ${note}` : note
+
+    const [todayLogs, allTimeMax] = await Promise.all([
+      fetchTodayExerciseSets(currentExercise.oefening_naam, selectedDate),
+      fetchAllTimeMax(currentExercise.oefening_naam),
+    ])
+    let maxToday = 0
+    todayLogs.forEach((log: { sets_data: { gewicht: number; type?: string; status?: string }[] }) =>
+      log.sets_data.forEach((s: { gewicht: number; type?: string; status?: string }) => {
+        if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed') maxToday = s.gewicht
+      })
+    )
+
+    const { error } = await saveLog({
+      oefening_naam: currentExercise.oefening_naam,
+      categorie: currentExercise.categorie,
+      datum: selectedDate,
+      username: currentUser,
+      sets_data: cleaned,
+      notitie: finalNote,
+    })
+    setIsSaving(false)
+    if (error) {
+      toast({ message: 'Opslaan mislukt — probeer opnieuw' })
+      return false
+    }
+    onLogSaved?.()
+
+    const workSets = cleaned.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
+    const sessionVolume = workSets.reduce((sum, s) => sum + s.gewicht * s.reps, 0)
+    let prJustSet: { exercise: string; weight: number; reps: number } | null = null
+
+    if (workSets.length > 0) {
+      const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
+      if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+        prJustSet = {
+          exercise: currentExercise.oefening_naam,
+          weight: currentMax,
+          reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0,
+        }
+        setShowPRCard(prJustSet)
+      }
+    }
+
+    setSessionStats(prev => ({
+      exercisesDone: prev.exercisesDone + 1,
+      totalSets: prev.totalSets + cleaned.length,
+      totalVolume: prev.totalVolume + sessionVolume,
+      prs: prJustSet ? [...prev.prs, prJustSet] : prev.prs,
+    }))
+    return true
+  }
 
   const goNext = async () => {
     if (!currentExercise || isSaving) return
@@ -119,58 +236,8 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     }
 
     if (cleaned.length > 0) {
-      setIsSaving(true)
-      const finalNote = intensity ? `[${intensity.toUpperCase()}] ${note}` : note
-
-      const [todayLogs, allTimeMax] = await Promise.all([
-        fetchTodayExerciseSets(currentExercise.oefening_naam, selectedDate),
-        fetchAllTimeMax(currentExercise.oefening_naam),
-      ])
-      let maxToday = 0
-      todayLogs.forEach((log: any) =>
-        log.sets_data.forEach((s: any) => {
-          if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset') maxToday = s.gewicht
-        })
-      )
-
-      const { error } = await saveLog({
-        oefening_naam: currentExercise.oefening_naam,
-        categorie: currentExercise.categorie,
-        datum: selectedDate,
-        username: currentUser,
-        sets_data: cleaned,
-        notitie: finalNote,
-      })
-      setIsSaving(false)
-      if (error) {
-        toast({ message: 'Opslaan mislukt — probeer opnieuw' })
-        return
-      }
-      onLogSaved?.()
-
-      const workSets = cleaned.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset')
-      const sessionVolume = workSets.reduce((sum, s) => sum + s.gewicht * s.reps, 0)
-      let prJustSet: { exercise: string; weight: number; reps: number } | null = null
-
-      if (workSets.length > 0) {
-        const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
-        if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
-          confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
-          prJustSet = {
-            exercise: currentExercise.oefening_naam,
-            weight: currentMax,
-            reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0,
-          }
-          setShowPRCard(prJustSet)
-        }
-      }
-
-      setSessionStats(prev => ({
-        exercisesDone: prev.exercisesDone + 1,
-        totalSets: prev.totalSets + cleaned.length,
-        totalVolume: prev.totalVolume + sessionVolume,
-        prs: prJustSet ? [...prev.prs, prJustSet] : prev.prs,
-      }))
+      const ok = await saveCurrentExercise(cleaned)
+      if (!ok) return
 
       const rest = parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10)
       if (rest > 0 && currentIndex + 1 < exercises.length) {
@@ -184,57 +251,68 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   const goPrev = () => { if (currentIndex > 0) setCurrentIndex(currentIndex - 1) }
 
+  // "Klaar" / FinishSheet — save the current draft (if any) then jump to the summary.
+  const finishSession = async () => {
+    if (!currentExercise || isSaving) return
+    const cleaned = cleanSets(sets)
+    const ok = await saveCurrentExercise(cleaned)
+    if (!ok) return
+    setShowFinishSheet(false)
+    setCompleted(true)
+  }
+
+  /* ─────────────────────────  COMPLETED SUMMARY  ───────────────────────── */
   if (completed) {
     const totalVolumeRounded = Math.round(sessionStats.totalVolume)
     return (
-      <div className="space-y-5 pb-20 animate-in fade-in zoom-in-95 duration-500">
-        <div className="text-center space-y-2 pt-4">
-          <div className="text-primary text-6xl leading-none">✓</div>
-          <h2 className="text-lg font-black text-white uppercase tracking-wider">Workout voltooid</h2>
-          <p className="text-[10px] text-neutral-500 uppercase tracking-widest">{template.naam}</p>
-        </div>
+      <div className="overlay anim-in" style={{ background: 'var(--bg)' }}>
+        <div className="scroll" style={{ padding: '64px 20px 40px' }}>
+          <div className="anim-up" style={{ textAlign: 'center', marginBottom: 28 }}>
+            <div style={{
+              width: 84, height: 84, borderRadius: 26, margin: '0 auto 18px',
+              background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              boxShadow: '0 0 44px var(--accent-glow)',
+            }}>
+              <Icon name="check" size={42} color="var(--accent-2)" stroke={2.4} />
+            </div>
+            <p className="eyebrow">{template.naam}</p>
+            <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Workout voltooid</h1>
+          </div>
 
-        <div className="grid grid-cols-3 gap-2 px-2">
-          <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
-            <p className="text-2xl font-black text-white">{sessionStats.exercisesDone}</p>
-            <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mt-1">Oefeningen</p>
+          <div className="anim-up d1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
+            {([
+              ['Oefeningen', String(sessionStats.exercisesDone)],
+              ['Sets', String(sessionStats.totalSets)],
+              ['Volume kg', totalVolumeRounded.toLocaleString('nl-NL')],
+            ] as const).map(([label, value]) => (
+              <div key={label} className="card flat" style={{ textAlign: 'center', padding: 14 }}>
+                <p className="num" style={{ fontSize: 24 }}>{value}</p>
+                <p className="stat-label" style={{ marginTop: 5 }}>{label}</p>
+              </div>
+            ))}
           </div>
-          <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
-            <p className="text-2xl font-black text-white">{sessionStats.totalSets}</p>
-            <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mt-1">Sets</p>
-          </div>
-          <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-center">
-            <p className="text-2xl font-black text-white">{totalVolumeRounded.toLocaleString('nl-NL')}</p>
-            <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mt-1">Volume kg</p>
-          </div>
-        </div>
 
-        {sessionStats.prs.length > 0 && (
-          <div className="px-2">
-            <div className="p-4 bg-amber-500/5 border border-amber-500/20 rounded-2xl space-y-3">
-              <div className="flex items-center gap-2">
-                <Trophy size={14} className="text-amber-400" />
-                <p className="text-[10px] font-black text-amber-400 uppercase tracking-widest">
+          {sessionStats.prs.length > 0 && (
+            <div className="anim-up d2 pr-card" style={{ borderRadius: 'var(--r-card)', padding: 'var(--cardpad)', marginBottom: 18 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
+                <Icon name="trophy" size={15} color="var(--gold)" />
+                <p className="eyebrow" style={{ color: 'var(--gold)' }}>
                   {sessionStats.prs.length} {sessionStats.prs.length === 1 ? 'nieuwe PR' : 'nieuwe PRs'}
                 </p>
               </div>
-              <div className="space-y-1.5">
+              <div className="stack" style={{ '--stack': '8px' } as React.CSSProperties}>
                 {sessionStats.prs.map((pr, i) => (
-                  <div key={i} className="flex justify-between items-center text-[10px]">
-                    <span className="font-bold text-white uppercase tracking-tight truncate pr-2">{pr.exercise}</span>
-                    <span className="font-mono font-black text-amber-400 shrink-0">{pr.weight}kg × {pr.reps}</span>
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                    <span className="sub" style={{ color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pr.exercise}</span>
+                    <span className="num gold" style={{ fontSize: 15, flexShrink: 0 }}>{pr.weight}kg × {pr.reps}</span>
                   </div>
                 ))}
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="px-2 pt-2">
-          <button
-            onClick={onExit}
-            className={THEME.btnPrimary + ' w-full py-4 uppercase tracking-widest font-black text-[10px]'}
-          >
+          <button className="btn btn-primary btn-block btn-lg anim-up d3" onClick={onExit}>
             Klaar
           </button>
         </div>
@@ -244,131 +322,218 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   if (!currentExercise) return null
 
-  const isLast = currentIndex + 1 === exercises.length
-
-  return (
-    <section className="space-y-3 animate-in fade-in duration-300 pb-20">
-      <div className="flex items-center justify-between px-1">
-        <button onClick={onExit} className="text-neutral-600 hover:text-white p-1" aria-label="Sluiten">
-          <X size={20} />
-        </button>
-        <div className="text-center">
-          <p className="text-[9px] font-black text-neutral-600 uppercase tracking-[0.3em]">{template.naam}</p>
-          <p className="text-[10px] text-primary font-black uppercase tracking-widest mt-1">
-            Oefening {currentIndex + 1} / {exercises.length}
-          </p>
-        </div>
-        <div className="w-7" />
-      </div>
-
-      <div className="h-1 bg-white/5 rounded-full overflow-hidden">
+  /* ── MINIMISED → picture-in-picture pill (session keeps running) ── */
+  if (minimized) {
+    return (
+      <div
+        className="anim-up"
+        style={{
+          position: 'fixed', left: 12, right: 12, bottom: 96, zIndex: 90,
+          maxWidth: 480, marginInline: 'auto',
+          display: 'flex', alignItems: 'center', gap: 10,
+          background: 'var(--surface)', border: '1px solid var(--accent-line)',
+          borderRadius: 16, padding: '10px 10px 10px 15px',
+          boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+        }}
+      >
         <div
-          className="h-full bg-primary transition-all duration-500"
-          style={{ width: `${((currentIndex + 1) / exercises.length) * 100}%` }}
-        />
+          onClick={() => setMinimized(false)}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 11, cursor: 'pointer' }}
+        >
+          <span style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--accent)', animation: 'pulse-dot 1.2s infinite', flexShrink: 0 }} />
+          <div style={{ minWidth: 0 }}>
+            <p className="eyebrow" style={{ color: 'var(--accent-2)' }}>Sessie loopt · {fmtClock(elapsed)}</p>
+            <p style={{ fontWeight: 600, fontSize: 14, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {currentExercise.oefening_naam} · {currentIndex + 1}/{exercises.length}
+            </p>
+          </div>
+        </div>
+        <button
+          className="icon-btn"
+          onClick={() => setMinimized(false)}
+          aria-label="Hervat sessie"
+          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)', width: 38, height: 38 }}
+        >
+          <Icon name="chevD" size={18} style={{ transform: 'rotate(180deg)' }} />
+        </button>
+        <button
+          className="icon-btn"
+          aria-label="Sessie afsluiten"
+          onClick={async () => {
+            const ok = await confirm({ title: 'Sessie afsluiten?', message: 'Niet-opgeslagen sets in de huidige oefening gaan verloren.', confirmLabel: 'Afsluiten', destructive: true })
+            if (ok) onExit()
+          }}
+          style={{ color: 'var(--red)', width: 38, height: 38 }}
+        >
+          <Icon name="x" size={16} />
+        </button>
+      </div>
+    )
+  }
+
+  const isLast = currentIndex + 1 === exercises.length
+  const totalRows = sets.length
+  const exPct = totalRows ? (filledSetCount / totalRows) * 100 : 0
+  const overallPct = ((currentIndex + 1) / exercises.length) * 100
+
+  /* ──────────────────────────  LIVE OVERLAY  ──────────────────────────── */
+  return (
+    <div className="overlay anim-up" style={{ animationDuration: '.3s' }}>
+      {/* top bar */}
+      <div style={{ padding: '54px 16px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+        <button className="icon-btn" onClick={() => setMinimized(true)} aria-label="Minimaliseren"><Icon name="chevD" size={20} /></button>
+        <div style={{ textAlign: 'center' }}>
+          <p className="eyebrow">{template.naam}</p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center', marginTop: 2 }}>
+            <Icon name="clock" size={13} color="var(--text-2)" />
+            <span className="num" style={{ fontSize: 17 }}>{fmtClock(elapsed)}</span>
+          </div>
+        </div>
+        <button className="btn btn-primary" style={{ padding: '9px 16px', fontSize: 13.5 }} onClick={() => setShowFinishSheet(true)}>Klaar</button>
       </div>
 
-      <RestTimer />
-
-      {/* PANEL 1: OEFENING */}
-      <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-        <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Oefening</label>
-        <div className="flex gap-2 items-center">
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl font-black text-white uppercase tracking-tight truncate">{currentExercise.oefening_naam}</h2>
-            <p className="text-[9px] font-bold text-neutral-600 uppercase tracking-widest mt-1">{currentExercise.categorie}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowWarmupWizard(!showWarmupWizard)}
-            className={`px-3 py-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500 hover:border-amber-500/50'}`}
-          >🔥</button>
+      {/* overall progress */}
+      <div style={{ padding: '0 16px 12px', flexShrink: 0 }}>
+        <div className="bar"><i style={{ width: overallPct + '%' }} /></div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 7 }}>
+          <span className="sub" style={{ color: 'var(--text-3)', fontSize: 12 }}>Oefening {currentIndex + 1} / {exercises.length}</span>
+          <span className="sub" style={{ color: 'var(--text-3)', fontSize: 12 }}>{filledSetCount}/{totalRows} sets</span>
         </div>
       </div>
 
-      {showWarmupWizard && (
-        <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
-          <div className="flex flex-col gap-2 mb-4">
-            <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Target Weight (kg)</label>
-            <input type="number" autoFocus value={warmupTarget} onChange={e => setWarmupTarget(e.target.value)} placeholder="100" className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1 transition-all" />
+      {/* scroll body */}
+      <div className="scroll" style={{ padding: '4px 16px 200px' }}>
+        {/* exercise header */}
+        <div className="anim-up" style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+            <div style={{ minWidth: 0 }}>
+              <span className="chip on" style={{ marginBottom: 9 }}>{currentExercise.categorie}</span>
+              <h1 className="h1" style={{ fontSize: 28, marginTop: 9 }}>{currentExercise.oefening_naam}</h1>
+            </div>
+            <Ring pct={exPct} size={50} stroke={5}>
+              <span className="num" style={{ fontSize: 14 }}>{filledSetCount}/{totalRows}</span>
+            </Ring>
           </div>
-          {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
+          <div style={{ display: 'flex', gap: 16, marginTop: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+            <button
+              type="button"
+              onClick={() => setShowWarmupWizard(!showWarmupWizard)}
+              className={'chip' + (showWarmupWizard ? ' on' : '')}
+              style={showWarmupWizard
+                ? { background: 'var(--gold-soft)', color: 'var(--gold)', borderColor: 'rgba(245,180,60,0.30)' }
+                : undefined}
+            >
+              <Icon name="flame" size={14} /> Opwarmen
+            </button>
+            <span className="sub">
+              <span className="muted">Vorige keer</span>{' '}
+              <b style={{ color: 'var(--text)' }}>{ghostTop ? `${ghostTop.gewicht}kg × ${ghostTop.reps}` : '—'}</b>
+            </span>
+            {topSetWeight > 0 && (
+              <span className="sub gold" style={{ marginLeft: 'auto' }}><b>Top {topSetWeight}kg</b></span>
+            )}
+          </div>
         </div>
-      )}
 
-      {!showWarmupWizard && (
-        <>
-          <ExerciseHistory currentUser={currentUser} exerciseName={currentExercise.oefening_naam} selectedDate={selectedDate} />
-          <GhostOverlay
-            currentUser={currentUser}
-            ghostSets={ghost?.sets_data || null}
-            ghostNote={ghost?.notitie}
-            ghostDate={ghost?.datum}
+        {showWarmupWizard && (
+          <div className="card anim-up" style={{ marginBottom: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
+              <label className="eyebrow" style={{ color: 'var(--gold)' }}>Doelgewicht (kg)</label>
+              <input
+                type="number"
+                autoFocus
+                value={warmupTarget}
+                onChange={e => setWarmupTarget(e.target.value)}
+                placeholder="100"
+                className="num"
+                style={{
+                  background: 'transparent', border: 'none', borderBottom: '2px solid var(--gold)',
+                  fontSize: 26, color: 'var(--text)', outline: 'none', width: '100%', paddingBottom: 4,
+                }}
+              />
+            </div>
+            {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
+          </div>
+        )}
+
+        {!showWarmupWizard && (
+          <div style={{ marginBottom: 16 }}>
+            <ExerciseHistory currentUser={currentUser} exerciseName={currentExercise.oefening_naam} selectedDate={selectedDate} />
+          </div>
+        )}
+
+        {showPlateCalc && (
+          <div className="anim-up" style={{ marginBottom: 16 }}>
+            <PlateCalculator targetWeight={topSetWeight} />
+          </div>
+        )}
+
+        {/* set rows */}
+        <div className="card" style={{ padding: 14, marginBottom: 16 }}>
+          <p className="eyebrow" style={{ marginBottom: 12 }}>Sets</p>
+          <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
+            {sets.map((s, i) => (
+              <SetRow
+                key={s.id}
+                index={i}
+                set={s}
+                ghost={ghost?.sets_data?.[i] ? { gewicht: ghost.sets_data[i].gewicht, reps: ghost.sets_data[i].reps } : null}
+                onChange={(updated) => updateSet(s.id, updated)}
+                onRemove={() => removeSet(s.id)}
+                showRemove={sets.length > 1}
+              />
+            ))}
+          </Reorder.Group>
+          <button className="btn btn-ghost btn-block" style={{ marginTop: 11, borderRadius: 11, fontSize: 13.5, padding: 11 }} onClick={addSet}>
+            <Icon name="plus" size={16} /> Set toevoegen
+          </button>
+        </div>
+
+        {/* afronding */}
+        <div className="card" style={{ padding: 14, marginBottom: 16 }}>
+          <p className="eyebrow" style={{ marginBottom: 12 }}>Afronding</p>
+          <IntensitySelector value={intensity} onChange={setIntensity} />
+          <input
+            type="text"
+            value={note}
+            onChange={e => setNote(e.target.value)}
+            placeholder="Notitie (optioneel)…"
+            className="set-input"
+            style={{ marginTop: 12, height: 44, textAlign: 'left', padding: '0 14px', fontFamily: 'var(--font-ui)', fontWeight: 500, fontSize: 14 }}
           />
-        </>
-      )}
-
-      {showPlateCalc && (
-        <div className="animate-in fade-in slide-in-from-top-1 duration-200">
-          <PlateCalculator targetWeight={topSetWeight} />
         </div>
-      )}
 
-      {/* PANEL 2: SETS */}
-      <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-        <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Sets</label>
-        <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
-          {sets.map((s, i) => (
-            <SetRow
-              key={s.id}
-              index={i}
-              set={s}
-              ghost={ghost?.sets_data?.[i] ? { gewicht: ghost.sets_data[i].gewicht, reps: ghost.sets_data[i].reps } : null}
-              onChange={(updated: any) => updateSet(s.id, updated)}
-              onRemove={() => removeSet(s.id)}
-              showRemove={sets.length > 1}
-            />
-          ))}
-        </Reorder.Group>
-        <button
-          type="button"
-          onClick={addSet}
-          className="w-full py-3 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-neutral-500 hover:text-primary hover:border-primary/30 transition-all"
-        >
-          + Set
-        </button>
+        {/* exercise nav */}
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button
+            className="btn btn-ghost"
+            disabled={currentIndex === 0}
+            style={{ flex: 1, opacity: currentIndex === 0 ? 0.4 : 1 }}
+            onClick={goPrev}
+          >
+            <Icon name="chevL" size={16} /> Vorige
+          </button>
+          <button
+            className="btn btn-primary"
+            disabled={isSaving}
+            style={{ flex: 1.4 }}
+            onClick={goNext}
+          >
+            {isSaving
+              ? 'Opslaan…'
+              : isLast
+                ? <>Sessie afronden <Icon name="check" size={17} stroke={2.4} /></>
+                : <>Volgende <Icon name="chevR" size={16} /></>}
+          </button>
+        </div>
       </div>
 
-      {/* PANEL 3: AFRONDING */}
-      <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-        <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Afronding</label>
-        <IntensitySelector value={intensity} onChange={setIntensity} />
-        <input
-          type="text"
-          value={note}
-          onChange={e => setNote(e.target.value)}
-          placeholder="Notitie (optioneel)..."
-          className={THEME.input + ' py-3 text-[10px] uppercase tracking-widest'}
-        />
+      {/* rest timer banner (existing component — preserved integration via window event) */}
+      <div style={{ position: 'absolute', left: 16, right: 16, bottom: 20, zIndex: 10 }}>
+        <RestTimer />
       </div>
 
-      <div className="flex gap-2 pt-1">
-        <button
-          onClick={goPrev}
-          disabled={currentIndex === 0}
-          className="flex-1 py-4 rounded-2xl bg-white/5 text-neutral-500 disabled:opacity-30 uppercase font-black tracking-widest text-[10px] active:scale-95 transition-all"
-        >
-          ← Vorige
-        </button>
-        <button
-          onClick={goNext}
-          disabled={isSaving}
-          className={THEME.btnPrimary + ' flex-[2] py-4 uppercase font-black tracking-widest text-[10px] flex items-center justify-center gap-2 active:scale-95'}
-        >
-          {isSaving ? 'Opslaan...' : isLast ? <><Check size={14} /> Voltooi workout</> : <>Volgende →</>}
-        </button>
-      </div>
-
+      {/* PR celebration — wired to the existing PR detection / confetti */}
       {showPRCard && (
         <PRCard
           exercise={showPRCard.exercise}
@@ -378,6 +543,67 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           onClose={() => setShowPRCard(null)}
         />
       )}
-    </section>
+
+      {/* finish sheet */}
+      {showFinishSheet && (
+        <FinishSheet
+          elapsed={elapsed}
+          stats={sessionStats}
+          draftSets={cleanSets(sets)}
+          isSaving={isSaving}
+          onCancel={() => setShowFinishSheet(false)}
+          onFinish={finishSession}
+        />
+      )}
+    </div>
+  )
+}
+
+/* ─────────────────────────────  FINISH SHEET  ──────────────────────────── */
+function FinishSheet({
+  elapsed, stats, draftSets, isSaving, onCancel, onFinish,
+}: {
+  elapsed: number
+  stats: { exercisesDone: number; totalSets: number; totalVolume: number }
+  draftSets: CleanSet[]
+  isSaving: boolean
+  onCancel: () => void
+  onFinish: () => void
+}) {
+  // include the current unsaved draft in the live summary
+  const draftWork = draftSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset')
+  const draftVolume = draftWork.reduce((sum, s) => sum + s.gewicht * s.reps, 0)
+  const totalSets = stats.totalSets + draftSets.length
+  const totalVolume = stats.totalVolume + draftVolume
+
+  return (
+    <>
+      <div className="scrim anim-in" onClick={onCancel} />
+      <div className="sheet anim-sheet">
+        <div className="sheet-grab" />
+        <div style={{ textAlign: 'center', padding: '6px 0 18px' }}>
+          <p className="eyebrow">Sessie afronden</p>
+          <h2 className="h1" style={{ fontSize: 24, marginTop: 6 }}>Sterk werk 💪</h2>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
+          {([
+            ['Tijd', fmtClock(elapsed)],
+            ['Sets', String(totalSets)],
+            ['Volume', (totalVolume / 1000).toFixed(1) + 't'],
+          ] as const).map(([label, value]) => (
+            <div key={label} className="card flat" style={{ textAlign: 'center', padding: 14 }}>
+              <p className="num" style={{ fontSize: 26 }}>{value}</p>
+              <p className="stat-label" style={{ marginTop: 4 }}>{label}</p>
+            </div>
+          ))}
+        </div>
+        <button className="btn btn-primary btn-block btn-lg" disabled={isSaving} onClick={onFinish}>
+          {isSaving ? 'Opslaan…' : 'Opslaan & afronden'}
+        </button>
+        <button className="btn btn-ghost btn-block" style={{ marginTop: 10, background: 'transparent', color: 'var(--text-3)' }} onClick={onCancel}>
+          Terug naar sessie
+        </button>
+      </div>
+    </>
   )
 }

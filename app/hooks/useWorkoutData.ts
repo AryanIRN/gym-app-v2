@@ -42,7 +42,8 @@ export function useWorkoutData(currentUser: string) {
 
   /** Re-insert a previously deleted log (for undo). Returns true on success. */
   const restoreLog = async (log: LogEntry, date: string): Promise<boolean> => {
-    const { id, created_at, ...rest } = log as any
+    // Strip server-managed fields (id/created_at) before re-inserting; they're regenerated.
+    const { id, created_at, ...rest } = log
     const { data, error } = await supabase.from('logs').insert([rest]).select('*').single()
     if (error || !data) return false
     if (log.datum === date) setLogs(curr => [data, ...curr])
@@ -103,8 +104,9 @@ export function useWorkoutData(currentUser: string) {
     if (!data) return 0
     let max = 0
     data.forEach(log => {
-      log.sets_data?.forEach((s: { gewicht: number; type?: string }) => {
-        if (s.type !== 'warmup' && s.type !== 'opwarmset' && (s.gewicht || 0) > max) max = s.gewicht
+      log.sets_data?.forEach((s: { gewicht: number; type?: string; status?: string }) => {
+        // A failed PR attempt never counts toward the all-time max.
+        if (s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed' && (s.gewicht || 0) > max) max = s.gewicht
       })
     })
     return max
