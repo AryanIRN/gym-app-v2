@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { SetData } from '@/app/types'
-import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
 interface Props {
   currentUser: string
@@ -10,106 +10,97 @@ interface Props {
   selectedDate: string
 }
 
-interface SessionTop {
-  datum: string
-  gewicht: number
-  reps: number
-}
-
-interface RecentRow {
-  datum: string
+interface GhostRecord {
   sets_data: SetData[] | null
+  notitie: string | null
+  datum: string
 }
 
-function topWorkSet(sets: SetData[] | null): { gewicht: number; reps: number } {
-  let best = { gewicht: 0, reps: 0 }
-  for (const s of sets || []) {
-    if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') continue
-    const g = parseFloat(String(s.gewicht)) || 0
-    if (g > best.gewicht) best = { gewicht: g, reps: parseFloat(String(s.reps)) || 0 }
-  }
-  return best
+const INTENSITY_TAGS: Record<string, { label: string; color: string }> = {
+  EASY: { label: 'Makkelijk', color: 'var(--green)' },
+  SOLID: { label: 'Goed', color: 'var(--gold)' },
+  FAIL: { label: 'Tot falen', color: 'var(--red)' },
 }
+
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 function formatDate(d: string) {
-  const parts = d.split('-')
-  if (parts.length !== 3) return d
-  return `${parts[2]}/${parts[1]}`
+  const p = d.split('-')
+  if (p.length !== 3) return d
+  return `${parseInt(p[2], 10)} ${MONTHS[parseInt(p[1], 10) - 1] ?? ''}`
 }
 
+const isWarm = (s: SetData) => s.type === 'warmup' || s.type === 'opwarmset'
+
+/**
+ * "Vorige keer" — the FULL set breakdown of the most recent previous session for
+ * this exercise, so you can see exactly what to match/beat (not just the top set).
+ */
 export default function ExerciseHistory({ currentUser, exerciseName, selectedDate }: Props) {
-  const { fetchRecentSessions } = useWorkoutData(currentUser)
-  const [sessions, setSessions] = useState<SessionTop[]>([])
+  const { fetchGhostRecord } = useWorkoutData(currentUser)
+  const [ghost, setGhost] = useState<GhostRecord | null>(null)
 
   useEffect(() => {
-    if (!exerciseName || exerciseName.length < 3) {
-      setSessions([])
-      return
-    }
-    fetchRecentSessions(exerciseName, selectedDate, 5).then((rows: RecentRow[]) => {
-      const mapped = rows
-        .map(r => ({ datum: r.datum, ...topWorkSet(r.sets_data) }))
-        .filter(r => r.gewicht > 0)
-      setSessions(mapped)
-    })
-  }, [exerciseName, selectedDate, fetchRecentSessions])
+    if (!exerciseName || exerciseName.length < 3) { setGhost(null); return }
+    fetchGhostRecord(exerciseName, selectedDate).then(r => setGhost((r as GhostRecord) || null))
+  }, [exerciseName, selectedDate, fetchGhostRecord])
 
-  if (sessions.length < 2) return null
-
-  // Order chronologically (oldest first) so PR detection reads as a running max.
-  const chrono = [...sessions].reverse()
-  const newest = chrono[chrono.length - 1]
-  const second = chrono[chrono.length - 2]
-  // kg gained vs the previous session — drives the <Delta> trend primitive.
-  const deltaKg = Math.round((newest.gewicht - second.gewicht) * 10) / 10
-
-  // A session is a PR when its top set beats every earlier session's top set.
-  const isPR = chrono.map((s, i) => {
-    const earlierMax = Math.max(0, ...chrono.slice(0, i).map(p => p.gewicht))
-    return earlierMax > 0 && s.gewicht > earlierMax
+  const sets = (ghost?.sets_data || []).filter(s => {
+    const g = parseFloat(String(s.gewicht)) || 0
+    const r = parseFloat(String(s.reps)) || 0
+    return g > 0 || r > 0
   })
+  if (!ghost || sets.length === 0) return null
 
-  // Most-recent first for the list (newest session reads at the top).
-  const rows = chrono
-    .map((s, i) => ({ ...s, isPR: isPR[i], isLatest: i === chrono.length - 1 }))
-    .reverse()
+  const note = ghost.notitie || ''
+  const tagKey = ['EASY', 'SOLID', 'FAIL'].find(t => note.includes(`[${t}]`))
+  const tag = tagKey ? INTENSITY_TAGS[tagKey] : null
+  const cleanNote = note.replace(/\[(EASY|SOLID|FAIL|FAILED|WORK|WAR_ROOM|SUCCESS)\]/g, '').trim()
 
   return (
-    <div className="card" style={{ padding: 15 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <Eyebrow icon="trendUp">Laatste sessies</Eyebrow>
-        <Delta value={deltaKg} suffix="kg" />
+    <div className="card flat" style={{ padding: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
+        <Eyebrow icon="clock">Vorige keer</Eyebrow>
+        <span className="num" style={{ fontSize: 12, color: 'var(--text-3)' }}>{formatDate(ghost.datum)}</span>
       </div>
 
-      <div className="stack" style={{ ['--stack' as string]: '8px' }}>
-        {rows.map((s, i) => (
-          <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span
-              className="num muted"
-              style={{ fontSize: 12, width: 42, flexShrink: 0, color: 'var(--text-3)' }}
-            >
-              {formatDate(s.datum)}
-            </span>
-
-            <div style={{ flex: 1, height: 1, background: 'var(--line)' }} />
-
-            {s.isPR && <Icon name="trophy" size={14} color="var(--gold)" />}
-
-            <span
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+        {sets.map((s, i) => {
+          const warm = isWarm(s)
+          const pr = s.type === 'pr'
+          const failed = s.status === 'failed'
+          return (
+            <div
+              key={i}
               style={{
-                fontSize: 13,
-                whiteSpace: 'nowrap',
-                color: s.isPR ? 'var(--gold)' : s.isLatest ? 'var(--text)' : 'var(--text-2)',
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                padding: '6px 11px', borderRadius: 999,
+                background: warm ? 'var(--gold-soft)' : 'var(--surface-2)',
+                border: '1px solid ' + (warm ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
               }}
             >
-              <span className="num">{s.gewicht}</span>
-              <span style={{ color: 'var(--text-3)' }}>kg</span>
-              {' × '}
-              <span className="num">{s.reps}</span>
-            </span>
-          </div>
-        ))}
+              {warm && <Icon name="flame" size={11} color="var(--gold)" />}
+              {pr && <Icon name="trophy" size={11} color={failed ? 'var(--red)' : 'var(--gold)'} />}
+              <span className="num" style={{ fontSize: 13.5, color: warm ? 'var(--gold)' : 'var(--text)' }}>{s.gewicht}</span>
+              {pr ? (
+                <span className="num" style={{ fontSize: 13, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
+              ) : (
+                <>
+                  <span style={{ fontSize: 11, color: 'var(--text-4)' }}>×</span>
+                  <span className="num" style={{ fontSize: 13.5, color: warm ? 'var(--gold)' : 'var(--text)' }}>{s.reps}</span>
+                </>
+              )}
+            </div>
+          )
+        })}
       </div>
+
+      {(tag || cleanNote) && (
+        <p className="sub" style={{ marginTop: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {tag && <span className="eyebrow" style={{ color: tag.color }}>{tag.label}</span>}
+          {cleanNote && <span style={{ fontStyle: 'italic' }}>{cleanNote}</span>}
+        </p>
+      )}
     </div>
   )
 }
