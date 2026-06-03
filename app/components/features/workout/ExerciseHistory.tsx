@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { SetData } from '@/app/types'
-import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { Eyebrow } from '@/app/components/ui/titan'
 
 interface Props {
   currentUser: string
@@ -64,35 +64,60 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
         <span className="num" style={{ fontSize: 12, color: 'var(--text-3)' }}>{formatDate(ghost.datum)}</span>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-        {sets.map((s, i) => {
-          const warm = isWarm(s)
-          const pr = s.type === 'pr'
-          const failed = s.status === 'failed'
-          return (
-            <div
-              key={i}
-              style={{
-                display: 'inline-flex', alignItems: 'center', gap: 5,
-                padding: '6px 11px', borderRadius: 999,
-                background: warm ? 'var(--gold-soft)' : 'var(--surface-2)',
-                border: '1px solid ' + (warm ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
-              }}
-            >
-              {warm && <Icon name="flame" size={11} color="var(--gold)" />}
-              {pr && <Icon name="trophy" size={11} color={failed ? 'var(--red)' : 'var(--gold)'} />}
-              <span className="num" style={{ fontSize: 13.5, color: warm ? 'var(--gold)' : 'var(--text)' }}>{s.gewicht}</span>
-              {pr ? (
-                <span className="num" style={{ fontSize: 13, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
-              ) : (
-                <>
-                  <span style={{ fontSize: 11, color: 'var(--text-4)' }}>×</span>
-                  <span className="num" style={{ fontSize: 13.5, color: warm ? 'var(--gold)' : 'var(--text)' }}>{s.reps}</span>
-                </>
-              )}
-            </div>
-          )
-        })}
+      <div className="stack" style={{ ['--stack' as string]: '7px' }}>
+        {(() => {
+          let workNum = 0
+          return sets.map((s, i) => {
+            const warm = isWarm(s)
+            const pr = s.type === 'pr'
+            const failed = s.status === 'failed'
+            if (!warm && !pr) workNum += 1
+            const gold = warm || pr
+            const tag = warm ? 'W' : pr ? '★' : String(workNum)
+            const typeLabel = warm ? 'Opwarmen' : pr ? (failed ? 'PR · niet' : 'PR · gehaald') : 'Werkset'
+            return (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                {/* set tag — W / number / ★ */}
+                <span
+                  style={{
+                    width: 26, height: 26, borderRadius: 8, flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
+                    border: '1px solid ' + (gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
+                    color: gold ? 'var(--gold)' : 'var(--accent-2)',
+                  }}
+                >
+                  <span className="num" style={{ fontSize: 12 }}>{tag}</span>
+                </span>
+
+                {/* weight × reps (or gelukt/niet for a PR attempt) */}
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                  <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{s.gewicht}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-4)' }}>kg</span>
+                  {pr ? (
+                    <span className="num" style={{ fontSize: 14, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
+                  ) : (
+                    <>
+                      <span style={{ fontSize: 12, color: 'var(--text-4)' }}>×</span>
+                      <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{s.reps}</span>
+                    </>
+                  )}
+                </span>
+
+                {/* type label */}
+                <span
+                  style={{
+                    marginLeft: 'auto', fontSize: 10, fontWeight: 600,
+                    textTransform: 'uppercase', letterSpacing: '0.08em',
+                    color: gold ? 'var(--gold)' : 'var(--text-3)',
+                  }}
+                >
+                  {typeLabel}
+                </span>
+              </div>
+            )
+          })
+        })()}
       </div>
 
       {(tag || cleanNote) && (
