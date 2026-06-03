@@ -212,27 +212,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     return matchesSearch && matchesCat;
   }), [alleOefeningen, naam, selCat]);
 
-  // Best (all-time) kg shown in dropdown rows + "vorige keer" hint
-  const ghostBest = useMemo(() => {
-    if (!ghostSets) return 0
-    let max = 0
-    for (const s of ghostSets) {
-      if (s.type === 'warmup' || s.type === 'opwarmset') continue
-      if (s.gewicht > max) max = s.gewicht
-    }
-    return max
-  }, [ghostSets])
-
-  const ghostTop = useMemo(() => {
-    if (!ghostSets) return null
-    let best: { gewicht: number; reps: number } | null = null
-    for (const s of ghostSets) {
-      if (s.type === 'warmup' || s.type === 'opwarmset') continue
-      if (!best || s.gewicht > best.gewicht) best = { gewicht: s.gewicht, reps: s.reps }
-    }
-    return best
-  }, [ghostSets])
-
   const formValid = naam.trim().length > 0 && sets.some(s => {
     const w = typeof s.gewicht === 'string' ? parseFloat(s.gewicht) : s.gewicht
     const r = typeof s.reps === 'string' ? parseFloat(s.reps) : s.reps
@@ -364,14 +343,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
             </div>
           )}
         </div>
-
-        {/* "Vorige keer" hint */}
-        {!initialLog && ghostTop && naam && (
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10, paddingLeft: 2 }}>
-            Vorige keer · <b style={{ color: 'var(--text-2)' }} className="num">{ghostTop.gewicht}kg × {ghostTop.reps}</b>
-            {ghostBest > 0 && <> · PR <b className="gold num">{ghostBest}kg</b></>}
-          </p>
-        )}
 
         {/* CATEGORY CHIPS */}
         {availableCategories.length > 0 && (

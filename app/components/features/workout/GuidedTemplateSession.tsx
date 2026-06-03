@@ -133,21 +133,14 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     [sets]
   )
 
-  // previous-session top working weight (ghost)
-  const ghostTop = useMemo(() => {
-    if (!ghost?.sets_data) return null
-    let max = 0
-    let reps = 0
-    for (const s of ghost.sets_data) {
-      if (s.type === 'warmup' || s.type === 'opwarmset') continue
-      if ((s.gewicht || 0) > max) { max = s.gewicht; reps = s.reps }
-    }
-    return max > 0 ? { gewicht: max, reps } : null
-  }, [ghost])
-
   const showPlateCalc = currentExercise ? isBarbellExercise(currentExercise.oefening_naam) : false
 
-  const addSet = () => setSets([...sets, { id: genId(), gewicht: '', reps: '', type: 'work' }])
+  const addSet = () => {
+    setSets([...sets, { id: genId(), gewicht: '', reps: '', type: 'work' }])
+    // Adding the next set = the previous set is done → start the rest timer (if configured).
+    const rest = parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10)
+    if (rest > 0) window.dispatchEvent(new CustomEvent('rest-timer:start', { detail: rest }))
+  }
   const updateSet = (id: string, updated: EditableSet) => setSets(sets.map(s => s.id === id ? updated : s))
   const removeSet = (id: string) => setSets(sets.filter(s => s.id !== id))
 
@@ -425,10 +418,6 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
             >
               <Icon name="flame" size={14} /> Opwarmen
             </button>
-            <span className="sub">
-              <span className="muted">Vorige keer</span>{' '}
-              <b style={{ color: 'var(--text)' }}>{ghostTop ? `${ghostTop.gewicht}kg × ${ghostTop.reps}` : '—'}</b>
-            </span>
             {topSetWeight > 0 && (
               <span className="sub gold" style={{ marginLeft: 'auto' }}><b>Top {topSetWeight}kg</b></span>
             )}
