@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
 import NewExerciseModal from '@/app/components/features/workout/NewExerciseModal'
+import { nameMatch } from '@/lib/logs'
 import { Icon, SubBack } from '@/app/components/ui/titan'
 
 interface Exercise {
@@ -87,8 +88,9 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
     }
 
     if (renameNeeded) {
-      await supabase.from('logs').update({ oefening_naam: newName }).eq('oefening_naam', original.naam)
-      await supabase.from('template_oefeningen').update({ oefening_naam: newName }).eq('oefening_naam', original.naam)
+      // ilike: pak ook logs met afwijkende hoofdletters (bv. oude 'CABLE FLY')
+      await supabase.from('logs').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
+      await supabase.from('template_oefeningen').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
     }
     if (newCat !== original.categorie) {
       await supabase.from('logs').update({ categorie: newCat }).eq('oefening_naam', newName)
@@ -103,7 +105,7 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
     const { count } = await supabase
       .from('logs')
       .select('*', { count: 'exact', head: true })
-      .eq('oefening_naam', o.naam)
+      .ilike('oefening_naam', nameMatch(o.naam))
       .eq('username', currentUser)
 
     const usedMsg = count && count > 0
@@ -193,7 +195,7 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
               <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
                 <input
                   value={editName}
-                  onChange={e => setEditName(e.target.value.toUpperCase())}
+                  onChange={e => setEditName(e.target.value)}
                   autoFocus
                   style={{
                     width: '100%', background: 'var(--surface-2)', border: '1px solid var(--line)',
