@@ -1,6 +1,6 @@
 'use client'
 import React, { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { todayLocal, toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, SubBack } from '@/app/components/ui/titan'
 
@@ -28,11 +28,11 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
 
   useEffect(() => {
     const fetchHistory = async () => {
-      const { data } = await supabase
-        .from('logs')
-        .select('datum, oefening_naam, sets_data')
-        .eq('username', currentUser)
-        .order('datum', { ascending: true })
+      // paged fetch — chronological, past the 1000-row cap
+      const data = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: { gewicht?: string | number; type?: string; status?: string }[] | null }>(
+        currentUser,
+        'datum, oefening_naam, sets_data'
+      )
 
       if (data) {
         const uniqueVisits = new Set<string>()
@@ -49,9 +49,10 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
               if (g > sessionMax) sessionMax = g
             })
           }
-          const currentRecord = exerciseRecords[log.oefening_naam] || 0
+          const key = nameKey(log.oefening_naam)
+          const currentRecord = exerciseRecords[key] || 0
           if (sessionMax > currentRecord) {
-            exerciseRecords[log.oefening_naam] = sessionMax
+            exerciseRecords[key] = sessionMax
             if (currentRecord > 0) prDates.add(log.datum)
           }
         })

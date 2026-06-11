@@ -1,9 +1,9 @@
 'use client'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
+import { nameMatch } from '@/lib/logs'
 import { Reorder } from 'framer-motion'
-import { useWindowVirtualizer } from '@tanstack/react-virtual'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { SetRow, type EditableSet } from './SetRow'
@@ -50,7 +50,6 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   const [editIntensity, setEditIntensity] = useState<'easy' | 'solid' | 'fail' | null>(null)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [prLogIds, setPrLogIds] = useState<Set<string>>(new Set())
-  const listRef = useRef<HTMLDivElement>(null)
   const toast = useToast()
   const confirm = useConfirm()
 
@@ -222,7 +221,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
         const { data } = await supabase
           .from('logs')
           .select('id, datum, created_at, sets_data')
-          .eq('oefening_naam', name)
+          .ilike('oefening_naam', nameMatch(name))
           .eq('username', currentUser)
           .order('datum', { ascending: true })
           .order('created_at', { ascending: true })
@@ -277,13 +276,6 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     });
   }, [logs]);
 
-  // Window Virtualizer setup for performance on massive lists
-  const virtualizer = useWindowVirtualizer({
-    count: processedLogs.length,
-    estimateSize: () => 96, // Rough estimate of collapsed card height
-    overscan: 5,
-  })
-
   const editValid = editNaam.trim().length > 0 && editSets.some(s => (parseFloat(String(s.gewicht)) || 0) > 0 || (parseFloat(String(s.reps)) || 0) > 0)
   const isToday = selectedDate === todayLocal()
 
@@ -302,9 +294,8 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
             <p className="sub" style={{ color: 'var(--text-3)' }}>{isToday ? 'Nog niks gelogd vandaag.' : 'Niks gelogd op deze dag.'}</p>
           </div>
         ) : (
-          <div ref={listRef} className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
-            {virtualizer.getVirtualItems().map((virtualItem) => {
-              const log = processedLogs[virtualItem.index];
+          <div>
+            {processedLogs.map((log) => {
               const { vol, max } = log.stats;
               const { cleanText, phaseName, isWarRoom } = log.noteData;
               const strId = String(log.id);
@@ -315,13 +306,10 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
 
               return (
                 <div
-                  key={virtualItem.key}
-                  data-index={virtualItem.index}
-                  ref={virtualizer.measureElement}
-                  className="absolute top-0 left-0 w-full"
+                  key={strId}
                   style={{
-                    transform: `translateY(${virtualItem.start}px)`,
                     paddingBottom: 10,
+                    position: 'relative',
                     zIndex: isOpen ? 20 : 10,
                   }}
                 >

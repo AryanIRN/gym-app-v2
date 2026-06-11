@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
-import { supabase } from '@/lib/supabase'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
@@ -40,31 +40,34 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
 
   useEffect(() => {
     const fetchAllTimePRs = async () => {
-      const { data } = await supabase
-        .from('logs')
-        .select('*')
-        .eq('username', currentUser)
-        .order('datum', { ascending: false });
+      // paged fetch — the old single query silently lost everything past row 1000
+      const data = await fetchAllLogs<{ oefening_naam: string; datum: string; categorie: string | null; sets_data: SetData[] | null }>(
+        currentUser,
+        'oefening_naam, datum, categorie, sets_data'
+      );
 
       if (data) {
         // Collect every non-warmup lift (weight + reps) per exercise so we can find
         // both the top and second-best ever (for trend / gain) and compute e1RM.
-        const lifts: Record<string, { weight: number; reps: number; datum: string; categorie: string }[]> = {};
+        // Keyed case-insensitively so "CABLE FLY" and "Cable Fly" count as one exercise.
+        const lifts: Record<string, { naam: string; items: { weight: number; reps: number; datum: string; categorie: string }[] }> = {};
         data.forEach(log => {
           log.sets_data?.forEach((set: SetData) => {
             if (set.type === 'warmup' || set.type === 'opwarmset' || set.status === 'failed') return;
             const w = parseFloat(String(set.gewicht)) || 0;
             if (w <= 0) return;
             const r = parseFloat(String(set.reps)) || 0;
-            if (!lifts[log.oefening_naam]) lifts[log.oefening_naam] = [];
-            lifts[log.oefening_naam].push({ weight: w, reps: r, datum: log.datum, categorie: log.categorie || 'General' });
+            const key = nameKey(log.oefening_naam);
+            if (!lifts[key]) lifts[key] = { naam: log.oefening_naam, items: [] };
+            lifts[key].naam = log.oefening_naam; // most recent casing wins (logs are chronological)
+            lifts[key].items.push({ weight: w, reps: r, datum: log.datum, categorie: log.categorie || 'General' });
           });
         });
 
         const today = todayLocal();
         const todayMs = new Date(today).getTime();
 
-        const prList: PRRecord[] = Object.entries(lifts).map(([naam, all]) => {
+        const prList: PRRecord[] = Object.values(lifts).map(({ naam, items: all }) => {
           all.sort((a, b) => b.weight - a.weight);
           const top = all[0];
           // Second-best lift below top weight (we want a real gain, not equal lifts)

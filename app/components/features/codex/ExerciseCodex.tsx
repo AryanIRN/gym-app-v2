@@ -1,15 +1,29 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
 import { Icon, Eyebrow, Delta, ScreenTitle, SubBack } from '@/app/components/ui/titan'
 
+interface SessionSet {
+  gewicht: number
+  reps: number
+  type?: string
+  status?: string
+}
+
 interface SessionEntry {
   date: string
-  peak: number
+  sets: SessionSet[]      // alle sets van die dag, in gelogde volgorde (incl. warm-ups)
+  peak: number            // zwaarste werkset
+  peakReps: number
   e1rm: number
+  volume: number
   summary: string
-  isPR: boolean
+  note: string
+  intensity: string | null
+  isPR: boolean           // verbeterde het all-time max van dat moment
+  prDelta: number         // kg boven het vorige all-time max
 }
 
 interface OefeningRow {
@@ -20,11 +34,11 @@ interface OefeningRow {
   tips: string | null
 }
 
-interface SetData {
-  gewicht?: string | number
-  reps?: string | number
-  type?: string
-  status?: string
+interface LogRow {
+  oefening_naam: string
+  datum: string
+  notitie: string | null
+  sets_data: { gewicht?: string | number; reps?: string | number; type?: string; status?: string }[] | null
 }
 
 interface CodexEntry {
@@ -40,9 +54,29 @@ interface CodexEntry {
   prDate: string | null
   timesPerformed: number
   lastDone: string | null
-  history: { date: string; value: number }[]
-  sessions: SessionEntry[]
+  sessions: SessionEntry[] // chronologisch (oud → nieuw)
 }
+
+const INTENSITY_META: Record<string, { label: string; color: string }> = {
+  easy: { label: 'Makkelijk', color: 'var(--green)' },
+  solid: { label: 'Goed', color: 'var(--gold)' },
+  fail: { label: 'Tot falen', color: 'var(--red)' },
+  failed: { label: 'Mislukt', color: 'var(--text-3)' },
+}
+
+function parseNote(raw: string | null | undefined): { text: string; intensity: string | null } {
+  if (!raw) return { text: '', intensity: null }
+  const intensity =
+    raw.includes('[FAILED]') ? 'failed'
+    : raw.includes('[EASY]') ? 'easy'
+    : raw.includes('[SOLID]') || raw.includes('[SUCCESS]') ? 'solid'
+    : raw.includes('[FAIL]') ? 'fail'
+    : null
+  const text = raw.replace(/\[(EASY|SOLID|FAIL|FAILED|WORK|WAR_ROOM|SUCCESS|TITAN_PROTOCOL)\]/g, '').trim()
+  return { text, intensity }
+}
+
+const isWarm = (s: SessionSet) => s.type === 'warmup' || s.type === 'opwarmset'
 
 /* simple SVG line chart (TITAN v2) — area + line over a numeric series */
 function LineChart({ data, color = 'var(--accent)', h = 110 }: { data: number[]; color?: string; h?: number }) {
@@ -72,17 +106,147 @@ function LineChart({ data, color = 'var(--accent)', h = 110 }: { data: number[];
   )
 }
 
+const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+
+/** "2025-08-14" → "14 aug" (+ " '25" als het een ander jaar is). */
 function fmtDate(iso: string | null): string {
   if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+  const p = iso.split('-')
+  if (p.length !== 3) return iso
+  const base = `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}`
+  const thisYear = String(new Date().getFullYear())
+  return p[0] === thisYear ? base : `${base} '${p[0].slice(2)}`
+}
+
+type ChartMetric = 'peak' | 'e1rm' | 'volume'
+const CHART_METRICS: [ChartMetric, string][] = [['peak', 'Top set'], ['e1rm', 'e1RM'], ['volume', 'Volume']]
+
+/* ── one session row in the detail view: tap to unfold the full set breakdown ── */
+function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onToggle: () => void }) {
+  const intensity = s.intensity ? INTENSITY_META[s.intensity] : null
+  // pre-number the working sets (W = warm-up, ★ = PR-poging, 1..n = werksets)
+  const setRows = useMemo(() => {
+    return s.sets.map((set, i) => {
+      const warm = isWarm(set)
+      const pr = set.type === 'pr'
+      const failed = set.status === 'failed'
+      const workNum = s.sets.slice(0, i + 1).filter(x => !isWarm(x) && x.type !== 'pr').length
+      return {
+        set, warm, pr, failed,
+        gold: warm || pr,
+        tag: warm ? 'W' : pr ? '★' : String(workNum),
+        typeLabel: warm ? 'Opwarmen' : pr ? (failed ? 'PR · niet' : 'PR · gehaald') : 'Werkset',
+      }
+    })
+  }, [s.sets])
+  return (
+    <div className={'card' + (s.isPR ? ' pr-card' : '')} style={{ padding: 0, overflow: 'hidden' }}>
+      {/* header */}
+      <div onClick={onToggle} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 15px', cursor: 'pointer' }}>
+        <div style={{
+          width: 40, height: 40, borderRadius: 11, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: s.isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
+          border: '1px solid ' + (s.isPR ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
+        }}>
+          <Icon name={s.isPR ? 'trophy' : 'dumbbell'} size={17} color={s.isPR ? 'var(--gold)' : 'var(--text-3)'} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(s.date)}</span>
+            {s.isPR && (
+              <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 9, flexShrink: 0 }}>
+                PR{s.prDelta > 0 ? ` +${s.prDelta}kg` : ''}
+              </span>
+            )}
+          </div>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {s.summary}
+          </p>
+        </div>
+        <span className="num" style={{ color: s.isPR ? 'var(--gold)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
+          {s.peak}<span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
+        </span>
+        <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
+      </div>
+
+      {/* unfolding set breakdown */}
+      <div style={{ display: 'grid', gridTemplateRows: open ? '1fr' : '0fr', transition: 'grid-template-rows .28s var(--ease)' }}>
+        <div style={{ overflow: 'hidden' }}>
+          <div style={{ padding: '0 15px 15px' }}>
+            <div className="hr" style={{ marginBottom: 12 }} />
+
+            {/* stats */}
+            <div style={{ display: 'flex', gap: 16, marginBottom: 12, paddingLeft: 2 }}>
+              <div>
+                <p className="stat-label" style={{ marginBottom: 3 }}>Volume</p>
+                <p className="num" style={{ fontSize: 14 }}>{Math.round(s.volume).toLocaleString('nl-NL')} kg</p>
+              </div>
+              <div>
+                <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
+                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold)' : 'var(--accent-2)' }}>{s.peak} kg</p>
+              </div>
+              <div>
+                <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
+                <p className="num" style={{ fontSize: 14 }}>{s.e1rm} kg</p>
+              </div>
+            </div>
+
+            {/* set list */}
+            <div className="stack" style={{ ['--stack' as string]: '6px' }}>
+              {setRows.map(({ set, warm, pr, failed, gold, tag, typeLabel }, i) => (
+                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                  <span style={{
+                    width: 24, height: 24, borderRadius: 7, flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
+                    border: '1px solid ' + (gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
+                    color: gold ? 'var(--gold)' : 'var(--accent-2)',
+                  }}>
+                    <span className="num" style={{ fontSize: 11 }}>{tag}</span>
+                  </span>
+                  <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                    <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{set.gewicht}</span>
+                    <span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
+                    {pr ? (
+                      <span className="num" style={{ fontSize: 13, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
+                    ) : (
+                      <>
+                        <span style={{ fontSize: 11, color: 'var(--text-4)' }}>×</span>
+                        <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{set.reps}</span>
+                      </>
+                    )}
+                  </span>
+                  <span style={{
+                    marginLeft: 'auto', fontSize: 9.5, fontWeight: 600,
+                    textTransform: 'uppercase', letterSpacing: '0.08em',
+                    color: gold ? 'var(--gold)' : 'var(--text-3)',
+                  }}>
+                    {typeLabel}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            {/* note + intensity */}
+            {(s.note || intensity) && (
+              <p className="sub" style={{ marginTop: 12, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {intensity && <span className="eyebrow" style={{ color: intensity.color }}>{intensity.label}</span>}
+                {s.note && <span style={{ fontStyle: 'italic' }}>&ldquo;{s.note}&rdquo;</span>}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) {
-  // peak / e1RM history for the chart (session top-set e1RM over time)
-  const series = ex.sessions.map(s => s.e1rm).filter(v => v > 0)
-  const chart = series.length >= 2 ? series : ex.history.map(h => h.value)
+  const [metric, setMetric] = useState<ChartMetric>('peak')
+  const [openSession, setOpenSession] = useState<string | null>(null)
+
+  const chart = ex.sessions.map(s => s[metric]).filter(v => v > 0)
   const hasChart = chart.length >= 2
 
   // growth delta (%) from first to last charted point
@@ -90,7 +254,8 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
     ? Math.round(((chart[chart.length - 1] - chart[0]) / chart[0]) * 100)
     : null
 
-  const recent = [...ex.sessions].slice(-3).reverse()
+  const newestFirst = [...ex.sessions].reverse()
+  const prCount = ex.sessions.filter(s => s.isPR).length
 
   return (
     <div className="page stack">
@@ -117,21 +282,35 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         <div className="card">
           <Eyebrow icon="zap">Est. 1RM</Eyebrow>
           <p className="num" style={{ fontSize: 40, marginTop: 8 }}>{Math.round(ex.bestE1RM)}<span style={{ fontSize: 16, color: 'var(--text-3)' }}>kg</span></p>
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{ex.timesPerformed} sessies gelogd</p>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{ex.timesPerformed} sessies · {prCount}× PR</p>
         </div>
       </div>
 
       <div className="card anim-up d2">
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 14 }}>
-          <Eyebrow icon="trendUp">Progressie · top set</Eyebrow>
-          {deltaPct !== null && <Delta value={deltaPct} suffix="%" />}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Eyebrow icon="trendUp">Progressie</Eyebrow>
+            {deltaPct !== null && <Delta value={deltaPct} suffix="%" />}
+          </div>
+          <div className="seg" style={{ padding: 3 }}>
+            {CHART_METRICS.map(([m, label]) => (
+              <button
+                key={m}
+                className={metric === m ? 'on' : ''}
+                onClick={() => setMetric(m)}
+                style={{ fontSize: 11, padding: '6px 8px' }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         {hasChart ? (
           <>
             <LineChart data={chart} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(ex.history[0]?.date ?? null)}</span>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>nu</span>
+              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(ex.sessions[0]?.date ?? null)}</span>
+              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(ex.lastDone)}</span>
             </div>
           </>
         ) : (
@@ -139,20 +318,26 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         )}
       </div>
 
-      <div className="card anim-up d3">
-        <Eyebrow icon="clock">Laatste sessies</Eyebrow>
-        {recent.length > 0 ? (
-          <div className="stack" style={{ '--stack': '0px', marginTop: 6 } as React.CSSProperties}>
-            {recent.map((s, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
-                <span className="sub num" style={{ width: 52, color: 'var(--text-3)' }}>{fmtDate(s.date)}</span>
-                <span className="sub" style={{ flex: 1, color: 'var(--text-2)' }}>{s.summary}</span>
-                {s.isPR && <Icon name="trophy" size={14} color="var(--gold)" />}
-              </div>
+      <div className="anim-up d3">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 12px' }}>
+          <Eyebrow icon="clock">Alle sessies</Eyebrow>
+          <span className="sub" style={{ color: 'var(--text-3)' }}>{newestFirst.length} {newestFirst.length === 1 ? 'sessie' : 'sessies'}</span>
+        </div>
+        {newestFirst.length > 0 ? (
+          <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
+            {newestFirst.map(s => (
+              <SessionRow
+                key={s.date}
+                s={s}
+                open={openSession === s.date}
+                onToggle={() => setOpenSession(openSession === s.date ? null : s.date)}
+              />
             ))}
           </div>
         ) : (
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10 }}>Nog geen sessies gelogd.</p>
+          <div className="card" style={{ textAlign: 'center', padding: 24 }}>
+            <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen sessies gelogd.</p>
+          </div>
         )}
       </div>
     </div>
@@ -169,92 +354,99 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
   useEffect(() => {
     const fetchData = async () => {
       const { data: dbExercises } = await supabase.from('oefeningen').select('*').order('naam')
-      const { data: logs } = await supabase
-        .from('logs')
-        .select('oefening_naam, datum, sets_data')
-        .eq('username', currentUser)
-        .order('datum', { ascending: true })
+      // paged fetch — chronological, past the 1000-row cap
+      const logs = await fetchAllLogs<LogRow>(currentUser, 'oefening_naam, datum, notitie, sets_data')
 
-      if (dbExercises) {
-        const codexMap: { [key: string]: CodexEntry } = {}
+      // group case-insensitively so "CABLE FLY" and "Cable Fly" share one history
+      const codexMap: { [key: string]: CodexEntry } = {}
+      const blank = (naam: string, categorie: string): CodexEntry => ({
+        naam, categorie, spiergroep: null, uitleg: null, tips: null,
+        totalVolume: 0, allTimeMax: 0, bestE1RM: 0, prReps: 0, prDate: null,
+        timesPerformed: 0, lastDone: null, sessions: []
+      })
 
-        dbExercises.forEach((dbEx: OefeningRow) => {
-          codexMap[dbEx.naam] = {
-            naam: dbEx.naam,
-            categorie: dbEx.categorie || 'Overig',
-            spiergroep: dbEx.spiergroep || null,
-            uitleg: dbEx.uitleg || null,
-            tips: dbEx.tips || null,
-            totalVolume: 0,
-            allTimeMax: 0,
-            bestE1RM: 0,
-            prReps: 0,
-            prDate: null,
-            timesPerformed: 0,
-            lastDone: null,
-            history: [],
-            sessions: []
-          }
-        })
+      ;(dbExercises || []).forEach((dbEx: OefeningRow) => {
+        const key = nameKey(dbEx.naam)
+        if (codexMap[key]) return
+        codexMap[key] = {
+          ...blank(dbEx.naam, dbEx.categorie || 'Overig'),
+          spiergroep: dbEx.spiergroep || null,
+          uitleg: dbEx.uitleg || null,
+          tips: dbEx.tips || null,
+        }
+      })
 
-        if (logs) {
-          logs.forEach(log => {
-            if (!codexMap[log.oefening_naam]) {
-              codexMap[log.oefening_naam] = {
-                naam: log.oefening_naam, categorie: 'Custom', spiergroep: null,
-                uitleg: 'Geen beschrijving beschikbaar.', tips: null,
-                totalVolume: 0, allTimeMax: 0, bestE1RM: 0, prReps: 0, prDate: null,
-                timesPerformed: 0, lastDone: null, history: [], sessions: []
-              }
-            }
+      // 1. collect raw sets per exercise per day (one "sessie" per dag)
+      const sessionsByKey: { [key: string]: Map<string, { sets: SessionSet[]; note: string; intensity: string | null }> } = {}
+      logs.forEach(log => {
+        const key = nameKey(log.oefening_naam)
+        if (!codexMap[key]) codexMap[key] = blank(log.oefening_naam, 'Custom')
+        if (!sessionsByKey[key]) sessionsByKey[key] = new Map()
+        const byDate = sessionsByKey[key]
+        if (!byDate.has(log.datum)) byDate.set(log.datum, { sets: [], note: '', intensity: null })
+        const session = byDate.get(log.datum)!
 
-            const entry = codexMap[log.oefening_naam]
-            entry.timesPerformed += 1
-            entry.lastDone = log.datum
-
-            let sessionMaxWeight = 0
-            let sessionMaxReps = 0
-            let sessionE1RM = 0
-            const setSummaries: string[] = []
-            let sessionHadPR = false
-
-            if (Array.isArray(log.sets_data)) {
-              log.sets_data.forEach((s: SetData) => {
-                const w = parseFloat(String(s.gewicht)) || 0
-                const r = parseFloat(String(s.reps)) || 0
-                if (s.type !== 'warmup' && s.status !== 'failed' && w > 0 && r > 0) {
-                  entry.totalVolume += (w * r)
-                  setSummaries.push(`${w}×${r}`)
-                  if (s.type === 'pr') sessionHadPR = true
-
-                  const e1 = estimate1RM(w, r)
-                  if (e1 > sessionE1RM) sessionE1RM = e1
-                  if (e1 > entry.bestE1RM) entry.bestE1RM = e1
-
-                  if (w > entry.allTimeMax) {
-                    entry.allTimeMax = w
-                    entry.prReps = r
-                    entry.prDate = log.datum
-                  }
-                  if (w > sessionMaxWeight) { sessionMaxWeight = w; sessionMaxReps = r }
-                }
-              })
-            }
-
-            if (sessionMaxWeight > 0) {
-              entry.history.push({ date: log.datum, value: sessionMaxWeight })
-              entry.sessions.push({
-                date: log.datum,
-                peak: sessionMaxWeight,
-                e1rm: Math.round(sessionE1RM),
-                summary: setSummaries.slice(0, 4).join(' · ') || `${sessionMaxWeight}×${sessionMaxReps}`,
-                isPR: sessionHadPR,
-              })
-            }
+        if (Array.isArray(log.sets_data)) {
+          log.sets_data.forEach(s => {
+            const w = parseFloat(String(s.gewicht)) || 0
+            const r = parseFloat(String(s.reps)) || 0
+            if (w <= 0 && r <= 0) return
+            session.sets.push({ gewicht: w, reps: r, type: s.type, status: s.status })
           })
         }
-        setExercises(Object.values(codexMap).sort((a, b) => a.naam.localeCompare(b.naam)))
-      }
+        const { text, intensity } = parseNote(log.notitie)
+        if (text) session.note = session.note ? `${session.note} · ${text}` : text
+        if (intensity) session.intensity = intensity
+      })
+
+      // 2. fold sessions chronologically into stats + PR flags
+      Object.entries(sessionsByKey).forEach(([key, byDate]) => {
+        const entry = codexMap[key]
+        let runMax = 0
+        byDate.forEach((raw, date) => {
+          let peak = 0, peakReps = 0, e1rm = 0, volume = 0, hadExplicitPr = false
+          const parts: string[] = []
+          raw.sets.forEach(s => {
+            if (isWarm(s)) return
+            if (s.type === 'pr') {
+              parts.push(`${s.gewicht}kg ${s.status === 'failed' ? '✗' : '✓'}`)
+              if (s.status !== 'failed') hadExplicitPr = true
+            } else if (s.gewicht > 0 && s.reps > 0) {
+              parts.push(`${s.gewicht}×${s.reps}`)
+            }
+            if (s.status === 'failed') return
+            if (s.gewicht > 0 && s.reps > 0) {
+              volume += s.gewicht * s.reps
+              const e1 = estimate1RM(s.gewicht, s.reps)
+              if (e1 > e1rm) e1rm = Math.round(e1)
+            }
+            if (s.gewicht > peak) { peak = s.gewicht; peakReps = s.reps }
+          })
+          if (peak <= 0 && !hadExplicitPr) return
+
+          const isPR = (runMax > 0 && peak > runMax) || hadExplicitPr
+          const prDelta = runMax > 0 && peak > runMax ? Math.round((peak - runMax) * 10) / 10 : 0
+          entry.sessions.push({
+            date, sets: raw.sets, peak, peakReps, e1rm, volume,
+            summary: parts.slice(0, 5).join(' · '),
+            note: raw.note, intensity: raw.intensity,
+            isPR, prDelta,
+          })
+
+          entry.totalVolume += volume
+          if (e1rm > entry.bestE1RM) entry.bestE1RM = e1rm
+          if (peak > entry.allTimeMax) {
+            entry.allTimeMax = peak
+            entry.prReps = peakReps
+            entry.prDate = date
+          }
+          if (peak > runMax) runMax = peak
+        })
+        entry.timesPerformed = entry.sessions.length
+        entry.lastDone = entry.sessions[entry.sessions.length - 1]?.date ?? null
+      })
+
+      setExercises(Object.values(codexMap).sort((a, b) => a.naam.localeCompare(b.naam)))
       setLoading(false)
     }
     fetchData()
@@ -262,7 +454,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
 
   useEffect(() => {
     if (initialExerciseName && exercises.length > 0) {
-      const target = exercises.find(ex => ex.naam === initialExerciseName)
+      const target = exercises.find(ex => nameKey(ex.naam) === nameKey(initialExerciseName))
       if (target) setSelectedExercise(target)
     }
   }, [initialExerciseName, exercises])
@@ -340,7 +532,9 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.naam}</p>
-              <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{ex.categorie} · {ex.timesPerformed}× gelogd</p>
+              <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
+                {ex.categorie} · {ex.timesPerformed} {ex.timesPerformed === 1 ? 'sessie' : 'sessies'}
+              </p>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               {ex.allTimeMax > 0 ? (

@@ -13,6 +13,11 @@ interface Props {
   onCancel: () => void
 }
 
+/** "cable fly" → "Cable Fly" — nette startsuggestie; de gebruiker kan vrij aanpassen. */
+function titleCase(s: string): string {
+  return s.toLowerCase().replace(/(^|[\s\-/(])\S/g, m => m.toUpperCase())
+}
+
 export default function NewExerciseModal({ isOpen, initialName = '', existingCategories, currentUser, onCreated, onCancel }: Props) {
   const [naam, setNaam] = useState('')
   const [categorie, setCategorie] = useState('')
@@ -21,7 +26,7 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
 
   useEffect(() => {
     if (isOpen) {
-      setNaam(initialName.toUpperCase())
+      setNaam(titleCase(initialName))
       setCategorie('')
       setError(null)
     }
@@ -88,14 +93,14 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
                 type="text"
                 value={naam}
                 autoFocus
-                onChange={e => { setNaam(e.target.value.toUpperCase()); setError(null) }}
-                placeholder="BIJV. CABLE FLY"
+                onChange={e => { setNaam(e.target.value); setError(null) }}
+                placeholder="Bijv. Cable Fly"
                 style={{
                   width: '100%', height: 48, padding: '0 14px',
                   background: 'var(--surface-2)', border: '1px solid var(--line)',
                   borderRadius: 'var(--r-input)', color: 'var(--text)',
                   fontFamily: 'var(--font-ui)', fontSize: 15, fontWeight: 600,
-                  letterSpacing: '0.04em', textTransform: 'uppercase', outline: 'none',
+                  outline: 'none',
                 }}
               />
             </div>

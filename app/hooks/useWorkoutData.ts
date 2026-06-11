@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { LogEntry } from '@/app/types'
 import { deleteLog } from '@/app/actions'
+import { nameMatch } from '@/lib/logs'
 
 export function useWorkoutData(currentUser: string) {
   const [logs, setLogs] = useState<LogEntry[]>([])
@@ -54,7 +55,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data, notitie, datum')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
       .neq('datum', selectedDate)
       .order('datum', { ascending: false })
@@ -67,7 +68,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data, datum')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
       .neq('datum', selectedDate)
       .order('datum', { ascending: false })
@@ -89,7 +90,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
        .from('logs')
        .select('sets_data')
-       .eq('oefening_naam', exerciseName)
+       .ilike('oefening_naam', nameMatch(exerciseName))
        .eq('username', currentUser)
        .eq('datum', selectedDate)
     return data || []
@@ -99,7 +100,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
     if (!data) return 0
     let max = 0

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
@@ -89,24 +90,22 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         .lte('datum', toLocalDateString(addDays(thisMonday, 6)))
 
       // For PR detection we need historical max per exercise BEFORE this week
-      const { data: priorLogs } = await supabase
-        .from('logs')
-        .select('oefening_naam, sets_data')
-        .eq('username', currentUser)
-        .lt('datum', toLocalDateString(thisMonday))
+      // (paged — a long history exceeds Supabase's silent 1000-row cap)
+      const priorLogs = await fetchAllLogs<{ oefening_naam: string; sets_data: SetData[] | null }>(
+        currentUser,
+        'oefening_naam, sets_data',
+        q => q.lt('datum', toLocalDateString(thisMonday))
+      )
 
       // For streak: all distinct workout dates ever
-      const { data: allLogs } = await supabase
-        .from('logs')
-        .select('datum')
-        .eq('username', currentUser)
-        .order('datum', { ascending: false })
+      const allLogs = await fetchAllLogs<{ datum: string }>(currentUser, 'datum')
 
-      // Build all-time max per exercise (before this week)
+      // Build all-time max per exercise (before this week), case-insensitive
       const priorMax: Record<string, number> = {}
-      priorLogs?.forEach(log => {
+      priorLogs.forEach(log => {
         const m = maxWeight(log.sets_data)
-        if (m > (priorMax[log.oefening_naam] || 0)) priorMax[log.oefening_naam] = m
+        const key = nameKey(log.oefening_naam)
+        if (m > (priorMax[key] || 0)) priorMax[key] = m
       })
 
       const thisStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
@@ -122,9 +121,10 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
 
         if (inThisWeek) {
           const m = maxWeight(log.sets_data)
-          const benchmark = priorMax[log.oefening_naam] || 0
-          if (m > benchmark && m > (newPRsThisWeek[log.oefening_naam] || 0)) {
-            newPRsThisWeek[log.oefening_naam] = m
+          const key = nameKey(log.oefening_naam)
+          const benchmark = priorMax[key] || 0
+          if (m > benchmark && m > (newPRsThisWeek[key] || 0)) {
+            newPRsThisWeek[key] = m
           }
         }
       })
@@ -134,7 +134,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
       // Streak = consecutive weeks meeting weekly goal, working backwards from this week.
       // We count weeks where session count >= goal. Current week counts only if already met.
       let streak = 0
-      const allDates = new Set<string>(allLogs?.map(l => l.datum) || [])
+      const allDates = new Set<string>(allLogs.map(l => l.datum))
       let cursorWeekStart = thisMonday
       while (true) {
         let count = 0
