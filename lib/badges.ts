@@ -18,6 +18,7 @@ export interface BadgeStats {
   maxWeekStreak: number
   prCount: number
   maxWeight: number
+  maxBench: number        // zwaarste geslaagde bench press-set
   maxSessionVolume: number
   totalVolume: number
   maxReps: number
@@ -57,7 +58,7 @@ export function computeBadgeStats(
   const volumeByDay = new Map<string, number>()
   const runMax = new Map<string, number>()
 
-  let prCount = 0, maxWeight = 0, totalVolume = 0, maxReps = 0
+  let prCount = 0, maxWeight = 0, maxBench = 0, totalVolume = 0, maxReps = 0
   let dropsets = 0, prAttempts = 0, earlyBird = 0, nightOwl = 0
 
   // fetchAllLogs levert chronologisch — nodig voor de lopende PR-telling
@@ -85,6 +86,7 @@ export function computeBadgeStats(
       }
       if (r > maxReps) maxReps = r
       if (w > maxWeight) maxWeight = w
+      if (key.includes('bench') && w > maxBench) maxBench = w
       const prev = runMax.get(key) || 0
       if (w > prev) {
         if (prev > 0) prCount++
@@ -133,6 +135,7 @@ export function computeBadgeStats(
     maxWeekStreak,
     prCount,
     maxWeight,
+    maxBench,
     maxSessionVolume: Math.round(maxSessionVolume),
     totalVolume: Math.round(totalVolume),
     maxReps,
@@ -187,9 +190,9 @@ export const BADGES: BadgeDef[] = [
   { id: 'pr-10',   naam: 'PR-jager',     desc: 'Zet 10 nieuwe persoonlijke records.',      icon: 'trendUp', color: G, group: 'Kracht', metric: 'prCount', target: 10 },
   { id: 'pr-25',   naam: 'Recordbreker', desc: 'Zet 25 nieuwe persoonlijke records.',      icon: 'trophy',  color: G, group: 'Kracht', metric: 'prCount', target: 25 },
   { id: 'pr-50',   naam: 'Hall of Famer', desc: 'Zet 50 nieuwe persoonlijke records.',     icon: 'trophy',  color: G, group: 'Kracht', metric: 'prCount', target: 50 },
-  { id: 'club-100', naam: '100kg-club',  desc: 'Til 100 kg of meer in één set.',           icon: 'weight',  color: A, group: 'Kracht', metric: 'maxWeight', target: 100, big: true },
-  { id: 'club-140', naam: '140kg-club',  desc: 'Til 140 kg of meer in één set.',           icon: 'weight',  color: A, group: 'Kracht', metric: 'maxWeight', target: 140, big: true },
-  { id: 'club-180', naam: '180kg-club',  desc: 'Til 180 kg of meer in één set.',           icon: 'swords',  color: G, group: 'Kracht', metric: 'maxWeight', target: 180, big: true },
+  { id: 'club-100', naam: '100kg-club',  desc: 'Bench press 100 kg of meer in één set.',   icon: 'weight',  color: A, group: 'Kracht', metric: 'maxBench', target: 100, big: true },
+  { id: 'club-140', naam: '140kg-club',  desc: 'Bench press 140 kg of meer in één set.',   icon: 'weight',  color: A, group: 'Kracht', metric: 'maxBench', target: 140, big: true },
+  { id: 'club-180', naam: '180kg-club',  desc: 'Bench press 180 kg of meer in één set.',   icon: 'swords',  color: G, group: 'Kracht', metric: 'maxBench', target: 180, big: true },
 
   // ── Volume ──
   { id: 'vol-day-5t',  naam: 'Zware dag',  desc: 'Verplaats 5.000 kg in één sessie.',     icon: 'chart', color: A, group: 'Volume', metric: 'maxSessionVolume', target: 5000, big: true },
