@@ -19,6 +19,19 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
   { name: 'Magma', hex: '#FF4D4D', attr: 'magma' },
 ]
 
+/* Volledige thema's → [data-theme]. '' = Titan (default). De preview-kleuren
+   spiegelen de blokken in globals.css. */
+const THEMES: {
+  id: string; name: string; desc: string
+  bg: string; surface: string; accent: string; text: string
+  radius: number; border?: string; mono?: boolean
+}[] = [
+  { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
+  { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
+  { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111' },
+  { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
+]
+
 type Mode = 'dark' | 'light'
 type Density = 'compact' | 'cozy' | 'airy'
 
@@ -52,6 +65,7 @@ interface BlueprintRow { username: string; day_of_week: number; template_id: str
 
 export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh, onBack }: SettingsProps) {
   // --- THEME (v2 system) ---
+  const [theme, setTheme] = useState<string>('')        // '' = Titan (default)
   const [accent, setAccent] = useState<string>('')      // '' = Electric (default)
   const [mode, setMode] = useState<Mode>('dark')
   const [density, setDensity] = useState<Density>('cozy')
@@ -66,6 +80,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
   // Read persisted theme + rest preference on mount.
   useEffect(() => {
+    setTheme(localStorage.getItem('titan_theme') || '')
     const savedAccent = localStorage.getItem('titan_accent') || ''
     const savedMode = (localStorage.getItem('titan_mode') as Mode) || 'dark'
     const savedDensity = (localStorage.getItem('titan_density') as Density) || 'cozy'
@@ -78,6 +93,14 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   }, [])
 
   // --- THEME WRITES (persist + apply live on <html>) ---
+  const changeTheme = (val: string) => {
+    setTheme(val)
+    localStorage.setItem('titan_theme', val)
+    const root = document.documentElement
+    if (val) root.setAttribute('data-theme', val)
+    else root.removeAttribute('data-theme')
+  }
+
   const changeAccent = (val: string) => {
     setAccent(val)
     localStorage.setItem('titan_accent', val)
@@ -193,10 +216,69 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         </div>
       </div>
 
+      {/* full theme picker */}
+      <div className="card anim-up d2">
+        <Eyebrow icon="layers">Thema</Eyebrow>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 14 }}>
+          {THEMES.map(t => {
+            const on = t.id === theme
+            return (
+              <button
+                key={t.id}
+                onClick={() => changeTheme(t.id)}
+                style={{
+                  background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left',
+                  fontFamily: 'var(--font-ui)',
+                }}
+              >
+                {/* mini-preview in de kleuren/vormen van het thema zelf */}
+                <div style={{
+                  background: t.bg, borderRadius: Math.max(8, t.radius), padding: 10, height: 86,
+                  border: on ? '2px solid var(--accent)' : '1px solid var(--line-strong)',
+                  boxShadow: on ? '0 0 0 3px var(--accent-soft)' : 'none',
+                  display: 'flex', flexDirection: 'column', gap: 6, overflow: 'hidden',
+                  transition: 'border-color .2s, box-shadow .2s',
+                }}>
+                  <div style={{
+                    background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1,
+                    border: t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
+                    boxShadow: t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
+                  }}>
+                    <div style={{
+                      fontSize: 10, fontWeight: 700, color: t.text,
+                      fontFamily: t.mono ? 'var(--font-geist-mono), monospace' : 'inherit',
+                      letterSpacing: t.mono ? 0 : '-0.01em',
+                    }}>
+                      120<span style={{ opacity: 0.5, fontSize: 8 }}>kg</span>
+                    </div>
+                    <div style={{ marginTop: 5, height: 4, borderRadius: 99, background: 'rgba(128,128,128,0.22)', overflow: 'hidden' }}>
+                      <div style={{ width: '62%', height: '100%', background: t.accent, boxShadow: t.id === 'synthwave' ? `0 0 6px ${t.accent}` : 'none' }} />
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <span style={{ width: 22, height: 8, borderRadius: t.radius / 2, background: t.accent }} />
+                    <span style={{ width: 22, height: 8, borderRadius: t.radius / 2, background: t.surface, border: t.border ? `1.5px solid ${t.border}` : '1px solid rgba(128,128,128,0.25)' }} />
+                  </div>
+                </div>
+                <p className="sub" style={{ fontSize: 12, marginTop: 7, color: on ? 'var(--text)' : 'var(--text-2)', fontWeight: on ? 700 : 500 }}>
+                  {t.name} {on && <Icon name="check" size={11} color="var(--accent-2)" stroke={3} style={{ display: 'inline' }} />}
+                </p>
+                <p className="sub" style={{ fontSize: 10.5, color: 'var(--text-4)' }}>{t.desc}</p>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
       {/* accent + mode + density */}
       <div className="card anim-up d2">
         <Eyebrow icon="sparkles">Accentkleur</Eyebrow>
-        <div style={{ display: 'flex', gap: 12, marginTop: 14 }}>
+        {theme !== '' && (
+          <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 6 }}>
+            Accentkleur en modus gelden alleen voor het Titan-thema — &ldquo;{THEMES.find(t => t.id === theme)?.name}&rdquo; bepaalt zijn eigen stijl.
+          </p>
+        )}
+        <div style={{ display: 'flex', gap: 12, marginTop: 14, opacity: theme !== '' ? 0.4 : 1, pointerEvents: theme !== '' ? 'none' : undefined }}>
           {ACCENTS.map(a => {
             const on = a.attr === accent
             return (
@@ -222,7 +304,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
           })}
         </div>
 
-        <div style={{ marginTop: 16 }}>
+        <div style={{ marginTop: 16, opacity: theme !== '' ? 0.4 : 1, pointerEvents: theme !== '' ? 'none' : undefined }}>
           <p className="stat-label" style={{ marginBottom: 9 }}>Modus</p>
           <div className="seg">
             {MODES.map(m => (
