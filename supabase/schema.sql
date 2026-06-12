@@ -94,6 +94,9 @@ CREATE INDEX IF NOT EXISTS chat_messages_user_idx ON chat_messages (username, cr
 -- workout_sessions (gym-time timer) is defined in
 -- supabase/migrations/20260507_workout_sessions.sql — not duplicated here.
 
+-- cardio_logs (per-day cardio: ja/nee + incline/snelheid/duur) is defined in
+-- supabase/migrations/20260612_cardio_logs.sql — not duplicated here.
+
 -- ----------------------------------------------------------------------------
 -- RPC referenced by the app but not yet used in the current UI:
 --   check_chat_access(input_password text) RETURNS boolean

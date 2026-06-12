@@ -10,6 +10,7 @@ import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
 import SessionTimer from '@/app/components/features/workout/SessionTimer'
+import CardioCard from '@/app/components/features/workout/CardioCard'
 import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
 
 // Dynamic imports for the profile sub-views.
@@ -72,6 +73,9 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         weeklyGoal={data.weeklyGoal}
         currentUser={currentUser}
       />
+
+      {/* key remounts the card per day, so its state never leaks across dates */}
+      <CardioCard key={data.selectedDate} currentUser={currentUser} selectedDate={data.selectedDate} />
 
       {/* per-day choice: plan a session vs. log manually */}
       <div className="seg anim-up">
