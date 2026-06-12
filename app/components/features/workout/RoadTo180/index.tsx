@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { nameMatch } from '@/lib/logs'
 import {
   WarRoomConfig, fetchWarRoomConfig, getPhaseIndexForDate, phaseLabel, fmtPhaseDates,
+  DEFAULT_WAR_ROOM_CONFIG, starterWarRoomConfig,
 } from './config'
 import ConfigEditor from './ConfigEditor'
 import { TimerPill, StepCard, ProgressCard, TacticalHeader, ClimbCard, RoadStep } from './Components'
@@ -21,6 +22,7 @@ interface SetData {
 
 export default function RoadTo180({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
   const [config, setConfig] = useState<WarRoomConfig | null>(null)
+  const [configLoaded, setConfigLoaded] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
   const [currentPR, setCurrentPR] = useState(0)
   // Auto-select phase based on today's date — manual switch via the phase
@@ -44,8 +46,13 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
   // load config + current PR for the configured lift
   useEffect(() => {
     const init = async () => {
+      // Geen opgeslagen config: de eigenaar houdt het originele Road to
+      // 180-protocol, alle andere gebruikers starten leeg (setup-scherm).
       const cfg = await fetchWarRoomConfig(currentUser)
+        ?? (currentUser === 'Aryan' ? DEFAULT_WAR_ROOM_CONFIG : null)
       setConfig(cfg)
+      setConfigLoaded(true)
+      if (!cfg) return
       setCurrentPhase(getPhaseIndexForDate(cfg))
 
       const { data } = await supabase
@@ -229,18 +236,18 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
     }))
   }, [config, currentPhase])
 
-  if (showConfig && config) {
+  if (showConfig) {
     return (
       <ConfigEditor
         currentUser={currentUser}
-        config={config}
+        config={config ?? starterWarRoomConfig(todayLocal())}
         onClose={() => setShowConfig(false)}
         onSaved={handleConfigSaved}
       />
     )
   }
 
-  if (!config || !ph) {
+  if (!configLoaded) {
     return (
       <div className="page stack">
         <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
@@ -251,6 +258,44 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="skel" style={{ height: i === 1 ? 180 : 90 }} />
         ))}
+      </div>
+    )
+  }
+
+  // Nog geen eigen protocol: lege start met uitleg i.p.v. andermans schema.
+  if (!config || !ph) {
+    return (
+      <div className="page stack">
+        <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
+          <button className="chip" style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }} onClick={onBack}>
+            <Icon name="chevL" size={16} /> Terug
+          </button>
+        </div>
+        <div className="card anim-up" style={{ textAlign: 'center', padding: '36px 24px' }}>
+          <div style={{
+            width: 64, height: 64, borderRadius: 20, margin: '0 auto 16px',
+            background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.3)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Icon name="swords" size={28} color="var(--gold)" />
+          </div>
+          <p className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.2em' }}>War room</p>
+          <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Kies je eindbaas</h1>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10, maxWidth: 300, marginInline: 'auto' }}>
+            Stel een oefening en doelgewicht in, en bouw je eigen fase-protocol richting D-day —
+            of laat Titan AI er een maken op basis van je echte progressie.
+          </p>
+          <button
+            onClick={() => setShowConfig(true)}
+            className="btn btn-block btn-lg"
+            style={{
+              marginTop: 22, background: 'var(--gold)', color: '#1A0C04',
+              textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 12, fontWeight: 800,
+            }}
+          >
+            Stel je doel in
+          </button>
+        </div>
       </div>
     )
   }

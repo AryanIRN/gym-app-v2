@@ -7,7 +7,7 @@ import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { todayLocal } from '@/lib/date'
 import {
   WarRoomConfig, WarRoomPhase, PhaseKind,
-  DEFAULT_WAR_ROOM_CONFIG, saveWarRoomConfig, phaseLabel, fmtPhaseDates,
+  DEFAULT_WAR_ROOM_CONFIG, starterWarRoomConfig, saveWarRoomConfig, phaseLabel, fmtPhaseDates,
 } from './config'
 
 const inputStyle: React.CSSProperties = {
@@ -279,13 +279,22 @@ export default function ConfigEditor({
     setOpenPhase(null)
   }
 
+  // Eigenaar reset naar het originele Road to 180-protocol; iedereen anders
+  // naar een lege start (geen andermans schema).
+  const isOwner = currentUser === 'Aryan'
   const resetDefaults = async () => {
     const ok = await confirm({
-      title: 'Standaard herstellen?',
-      message: 'Alle velden gaan terug naar het originele Road to 180-protocol. Pas definitief na opslaan.',
-      confirmLabel: 'Herstel',
+      title: isOwner ? 'Standaard herstellen?' : 'Opnieuw beginnen?',
+      message: isOwner
+        ? 'Alle velden gaan terug naar het originele Road to 180-protocol. Pas definitief na opslaan.'
+        : 'Alle velden worden leeggemaakt. Pas definitief na opslaan.',
+      confirmLabel: isOwner ? 'Herstel' : 'Maak leeg',
     })
-    if (ok) setDraft(JSON.parse(JSON.stringify(DEFAULT_WAR_ROOM_CONFIG)))
+    if (!ok) return
+    setDraft(JSON.parse(JSON.stringify(
+      isOwner ? DEFAULT_WAR_ROOM_CONFIG : starterWarRoomConfig(todayLocal())
+    )))
+    setOpenPhase(null)
   }
 
   const save = async () => {
@@ -455,7 +464,7 @@ export default function ConfigEditor({
           className="chip"
           style={{ alignSelf: 'center', background: 'transparent', color: 'var(--text-3)' }}
         >
-          Herstel standaardprotocol
+          {isOwner ? 'Herstel standaardprotocol' : 'Begin opnieuw (leeg)'}
         </button>
       </div>
     </div>

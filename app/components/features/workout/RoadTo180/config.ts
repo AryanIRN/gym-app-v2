@@ -114,6 +114,37 @@ export function phaseLabel(phase: WarRoomPhase, index: number): string {
   return phase.kind === 'boss' ? 'BOSS' : phase.kind === 'deload' ? 'DLOAD' : `F${index + 1}`
 }
 
+function isoAddDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, m - 1, d + days)
+  const mm = String(dt.getMonth() + 1).padStart(2, '0')
+  const dd = String(dt.getDate()).padStart(2, '0')
+  return `${dt.getFullYear()}-${mm}-${dd}`
+}
+
+/**
+ * Leeg startprotocol voor gebruikers zonder opgeslagen config: geen oefening,
+ * geen doel (dwingt invullen vóór opslaan/AI), 12 weken tot D-day.
+ */
+export function starterWarRoomConfig(today: string): WarRoomConfig {
+  const targetDate = isoAddDays(today, 84)
+  const blank = {
+    topSingle: 0, workWeight: 0, workSets: 3, workReps: '5',
+    focus: '', accessory: '', accSets: '', accDesc: '',
+  }
+  return {
+    exercise: '',
+    category: '',
+    goal: 0,
+    baseWeight: 0,
+    targetDate,
+    phases: [
+      { name: 'Fase 1', kind: 'normal', startDate: today, endDate: isoAddDays(targetDate, -1), ...blank },
+      { name: 'D-Day', kind: 'boss', startDate: targetDate, endDate: targetDate, ...blank, workSets: 0, workReps: '0' },
+    ],
+  }
+}
+
 function dayStart(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number)
   return new Date(y, m - 1, d).getTime()
@@ -154,14 +185,18 @@ export function getPhaseIndexForDate(config: WarRoomConfig, d: Date = new Date()
   return config.phases.length - 1
 }
 
-/** Config van de gebruiker, of de standaard als er (nog) niets is opgeslagen. */
-export async function fetchWarRoomConfig(username: string): Promise<WarRoomConfig> {
+/**
+ * Opgeslagen config van de gebruiker, of null als er nog niets is — de caller
+ * bepaalt wat dan te tonen (lege start voor nieuwe gebruikers; alleen de
+ * eigenaar valt terug op het originele Road to 180-protocol).
+ */
+export async function fetchWarRoomConfig(username: string): Promise<WarRoomConfig | null> {
   const { data, error } = await supabase
     .from('war_room_config')
     .select('config')
     .eq('username', username)
     .maybeSingle()
-  if (error || !data?.config) return DEFAULT_WAR_ROOM_CONFIG
+  if (error || !data?.config) return null
   // merge over de defaults zodat oudere opgeslagen configs blijven werken
   const cfg = data.config as Partial<WarRoomConfig>
   return {
