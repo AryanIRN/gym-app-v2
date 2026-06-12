@@ -1,7 +1,11 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
-import { PHASE_INFO, TARGET_GOAL, TARGET_DATE, getPhaseForDate, PhaseId } from './constants'
+import { nameMatch } from '@/lib/logs'
+import {
+  WarRoomConfig, fetchWarRoomConfig, getPhaseIndexForDate, phaseLabel, fmtPhaseDates,
+} from './config'
+import ConfigEditor from './ConfigEditor'
 import { TimerPill, StepCard, ProgressCard, TacticalHeader, ClimbCard, RoadStep } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Icon } from '@/app/components/ui/titan'
@@ -15,12 +19,13 @@ interface SetData {
   status?: string
 }
 
-export default function RoadTo180({ onBack }: { onBack: () => void }) {
+export default function RoadTo180({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
+  const [config, setConfig] = useState<WarRoomConfig | null>(null)
+  const [showConfig, setShowConfig] = useState(false)
   const [currentPR, setCurrentPR] = useState(0)
-  // Auto-select phase based on today's date — manual switch via the F1-BOSS
+  // Auto-select phase based on today's date — manual switch via the phase
   // pills still overrides for the current session.
-  const [currentPhase, setCurrentPhase] = useState<PhaseId>(() => getPhaseForDate())
-  const autoPhase = useMemo(() => getPhaseForDate(), [])
+  const [currentPhase, setCurrentPhase] = useState(0)
   const [activeStep, setActiveStep] = useState(0)
   const [timer, setTimer] = useState<number | null>(null)
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
@@ -28,27 +33,26 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
   const confirm = useConfirm()
 
   const switchPhase = async (f: number) => {
-    const ok = await confirm({ title: `Switch naar Fase ${f}?`, message: 'Voortgang in deze fase wordt gereset.', confirmLabel: 'Switch' })
-    if (ok) { setCurrentPhase(f as PhaseId); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
+    const ok = await confirm({ title: `Switch naar Fase ${f + 1}?`, message: 'Voortgang in deze fase wordt gereset.', confirmLabel: 'Switch' })
+    if (ok) { setCurrentPhase(f); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
   }
   const [stepNotes, setStepNotes] = useState<Record<number, string>>({})
   const [prAttempts, setPrAttempts] = useState<Record<number, boolean>>({})
 
-  const ph = PHASE_INFO[currentPhase]
-  const isBossPhase = currentPhase === 5
-  const isDeload = currentPhase === 4
+  const autoPhase = useMemo(() => (config ? getPhaseIndexForDate(config) : 0), [config])
 
-  const daysLeft = useMemo(() => 
-    Math.max(0, Math.ceil((TARGET_DATE.getTime() - new Date().getTime()) / (1000 * 3600 * 24))), 
-  [])
-
+  // load config + current PR for the configured lift
   useEffect(() => {
-    const fetchPR = async () => {
+    const init = async () => {
+      const cfg = await fetchWarRoomConfig(currentUser)
+      setConfig(cfg)
+      setCurrentPhase(getPhaseIndexForDate(cfg))
+
       const { data } = await supabase
         .from('logs')
         .select('sets_data, notitie')
-        .eq('username', 'Aryan')
-        .ilike('oefening_naam', '%bench%')
+        .eq('username', currentUser)
+        .ilike('oefening_naam', `%${nameMatch(cfg.exercise)}%`)
 
       if (data) {
         const allSuccessfulWeights = data.flatMap(log => {
@@ -59,18 +63,39 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
           return (log.sets_data || [])
             .filter((s: SetData) => {
               const weight = parseFloat(String(s.gewicht))
-              const isRelevant = s.type === 'pr' || weight > 140
+              const isRelevant = s.type === 'pr' || weight > cfg.baseWeight
               const isStatusSuccess = s.status !== 'fail' && s.status !== 'failed'
               return isRelevant && isStatusSuccess && !isNaN(weight)
             })
             .map((s: SetData) => parseFloat(String(s.gewicht)))
         })
-        const maxWeight = allSuccessfulWeights.length > 0 ? Math.max(...allSuccessfulWeights) : 100
+        const maxWeight = allSuccessfulWeights.length > 0 ? Math.max(...allSuccessfulWeights) : cfg.baseWeight
         setCurrentPR(maxWeight)
       }
     }
-    fetchPR()
-  }, [])
+    init()
+  }, [currentUser])
+
+  // after saving in the editor: re-apply config and snap back to today's phase
+  const handleConfigSaved = (cfg: WarRoomConfig) => {
+    setConfig(cfg)
+    setCurrentPhase(getPhaseIndexForDate(cfg))
+    setCompletedSteps([])
+    setActiveStep(0)
+    setTimer(null)
+    setShowConfig(false)
+  }
+
+  const ph = config?.phases[currentPhase] ?? null
+  const isBossPhase = ph?.kind === 'boss'
+  const isDeload = ph?.kind === 'deload'
+
+  const daysLeft = useMemo(() => {
+    if (!config) return 0
+    const [y, m, d] = config.targetDate.split('-').map(Number)
+    const target = new Date(y, (m || 1) - 1, d || 1)
+    return Math.max(0, Math.ceil((target.getTime() - new Date().getTime()) / (1000 * 3600 * 24)))
+  }, [config])
 
   useEffect(() => {
     let interval: NodeJS.Timeout
@@ -79,14 +104,65 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     return () => clearInterval(interval)
   }, [timer])
 
+  const activeSteps = useMemo<RoadStep[]>(() => {
+    if (!config || !ph) return []
+    const steps: RoadStep[] = []
+    const goal = config.goal
+
+    if (isDeload) {
+        const pomp = Math.max(20, Math.round((ph.workWeight * 0.75) / 5) * 5)
+        steps.push(
+            { type: 'warmup', title: "Activatie", work: "20kg x 20", desc: "Bloedtoevoer naar de polsen.", objective: "MOBILITY" },
+            { type: 'warmup', title: "Lichte Pomp", work: `${pomp}kg x 10`, desc: "Focus op techniek.", objective: "FLOW" },
+            { type: 'main', title: "Deload Single", work: `${ph.topSingle}kg x 1`, desc: "Snelheid boven gewicht.", objective: "SPEED" }
+        )
+    } else {
+        const top = isBossPhase ? goal : ph.topSingle
+
+        // Stap 1: Barbell Only
+        steps.push({ type: 'warmup', title: "Tactical Activation", work: "20kg x 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "READY" })
+
+        // Stap 2: 50-60%
+        const w2 = Math.round((top * 0.45) / 5) * 5
+        steps.push({ type: 'warmup', title: "CNS Primer", work: `${w2}kg x 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "PRIME" })
+
+        // Stap 3: 75%
+        const w3 = Math.round((top * 0.70) / 5) * 5
+        steps.push({ type: 'warmup', title: "Power Drive", work: `${w3}kg x 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "DRIVE" })
+
+        // Stap 4: 90% (The Feeler)
+        const w4 = Math.round((top * 0.88) / 5) * 5
+        steps.push({ type: 'warmup', title: "The Feeler", work: `${w4}kg x 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "FEEL", warning: "🛡️ WRAPS STRAK" })
+
+        if (isBossPhase) {
+            const gatekeeper = Math.round((goal - 20) / 5) * 5
+            steps.push({ type: 'warmup', title: "Final Gatekeeper", work: `${gatekeeper}kg x 1`, desc: "Laatste techniek check.", objective: "ASCEND", warning: "⚡ 5 MIN RUST" })
+            steps.push({ type: 'main', title: `THE ${goal} ATTEMPT`, work: `${goal}kg x 1`, desc: "TIME TO ASCEND.", objective: "GOLIATH", badge: "D-DAY" })
+        } else {
+            steps.push({ type: 'main', title: "The Prime Single", work: `${ph.topSingle}kg x 1`, desc: "100% Focus. Geen twijfel.", objective: "EXECUTED" })
+
+            if (ph.workWeight > 0) {
+               steps.push({ type: 'main', title: "Volume Protocol", work: `${ph.workWeight}kg x ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie is key.`, objective: "VOLUME", badge: `${ph.workSets} SETS` })
+            }
+        }
+    }
+
+    // Accessory altijd erbij (mits ingesteld)
+    if (ph.accessory.trim()) {
+      steps.push({ type: 'acc', title: "Accessory: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "HYPERTROPHY" })
+    }
+
+    return steps
+  }, [config, ph, isBossPhase, isDeload])
+
   const handleStepComplete = (idx: number) => {
     if (completedSteps.includes(idx)) return
     setCompletedSteps(prev => [...prev, idx])
-    
+
     // Dynamische timers op basis van stap type
     const step = activeSteps[idx]
     let restTime = 180 // Default 3 min
-    
+
     if (step.type === 'warmup') {
         const weight = parseInt(step.work)
         if (weight <= 60) restTime = 60
@@ -103,26 +179,27 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
   }
 
   const handleFinish = async () => {
+    if (!config || !ph) return
     setLoading(true)
     const today = todayLocal()
-    
+
     // Verzamel data van alle stappen
     const finalSets = activeSteps.map((step, idx) => {
         const isDone = completedSteps.includes(idx)
         const status = stepNotes[idx] || (isDone ? 'solid' : 'skipped')
-        
+
         // Parse "140kg x 1" of "20kg"
         const weightStr = step.work.split('kg')[0].trim()
         const repsMatch = step.work.match(/x\s*(\d+)/)
         const reps = repsMatch ? parseInt(repsMatch[1]) : 1
-        
+
         return {
             reps,
             gewicht: parseFloat(weightStr),
             type: step.type === 'warmup' ? 'warmup' : (prAttempts[idx] ? 'pr' : 'work'),
             status: status
         }
-    }).filter(s => s.status !== 'skipped')
+    }).filter(s => s.status !== 'skipped' && !isNaN(s.gewicht))
 
     const hasAnyPR = Object.values(prAttempts).some(v => v)
 
@@ -132,7 +209,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
 
     const noteTag = finalPRStatus === 'failed' ? '[FAILED]' : (hasAnyPR ? '[SUCCESS]' : '[WORK]');
     const { error } = await supabase.from('logs').insert({
-      username: 'Aryan', datum: today, oefening_naam: 'Bench Press', categorie: 'Borst',
+      username: currentUser, datum: today, oefening_naam: config.exercise, categorie: config.category,
       sets_data: finalSets,
       notitie: `${noteTag} ${ph.name}${hasAnyPR ? `. PR Status: ${finalPRStatus.toUpperCase()}` : ''}`,
       created_at: new Date().toISOString()
@@ -142,75 +219,59 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
     setLoading(false)
   }
 
-  const activeSteps = useMemo<RoadStep[]>(() => {
-    const steps: RoadStep[] = []
-
-    if (isDeload) {
-        steps.push(
-            { type: 'warmup', title: "Activatie", work: "20kg x 20", desc: "Bloedtoevoer naar de polsen.", objective: "MOBILITY" },
-            { type: 'warmup', title: "Lichte Pomp", work: "60kg x 10", desc: "Focus op techniek.", objective: "FLOW" },
-            { type: 'main', title: "Deload Single", work: "100kg x 1", desc: "Snelheid boven gewicht.", objective: "SPEED" }
-        )
-    } else {
-        // Stap 1: Barbell Only
-        steps.push({ type: 'warmup', title: "Tactical Activation", work: "20kg x 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "READY" })
-        
-        // Stap 2: 50-60%
-        const w2 = Math.round((ph.topSingle * 0.45) / 5) * 5
-        steps.push({ type: 'warmup', title: "CNS Primer", work: `${w2}kg x 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "PRIME" })
-        
-        // Stap 3: 75%
-        const w3 = Math.round((ph.topSingle * 0.70) / 5) * 5
-        steps.push({ type: 'warmup', title: "Power Drive", work: `${w3}kg x 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "DRIVE" })
-        
-        // Stap 4: 90% (The Feeler)
-        const w4 = Math.round((ph.topSingle * 0.88) / 5) * 5
-        steps.push({ type: 'warmup', title: "The Feeler", work: `${w4}kg x 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "FEEL", warning: "🛡️ WRAPS STRAK" })
-
-        if (isBossPhase) {
-            steps.push({ type: 'warmup', title: "Final Gatekeeper", work: "160kg x 1", desc: "Laatste techniek check.", objective: "ASCEND", warning: "⚡ 5 MIN RUST" })
-            steps.push({ type: 'main', title: "THE 180 ATTEMPT", work: "180kg x 1", desc: "TIME TO ASCEND.", objective: "GOLIATH", badge: "D-DAY" })
-        } else {
-            steps.push({ type: 'main', title: "The Prime Single", work: `${ph.topSingle}kg x 1`, desc: "100% Focus. Geen twijfel.", objective: "EXECUTED" })
-            
-            if (ph.workWeight > 0) {
-               steps.push({ type: 'main', title: "Volume Protocol", work: `${ph.workWeight}kg x ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie is key.`, objective: "VOLUME", badge: `${ph.workSets} SETS` })
-            }
-        }
-    }
-
-    // Accessory altijd erbij
-    steps.push({ type: 'acc', title: "Accessory: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "HYPERTROPHY" })
-
-    return steps
-  }, [isBossPhase, isDeload, ph])
-
   // "De klim" — top single per fase, used purely for the bar-chart card.
-  const ladder = useMemo(() =>
-    ([1, 2, 3, 4, 5] as PhaseId[]).map(id => ({
-      label: id === 5 ? 'BOSS' : id === 4 ? 'DLOAD' : `F${id}`,
-      weight: PHASE_INFO[id].topSingle,
-      active: id === currentPhase,
-    })),
-  [currentPhase])
+  const ladder = useMemo(() => {
+    if (!config) return []
+    return config.phases.map((p, i) => ({
+      label: phaseLabel(p, i),
+      weight: p.kind === 'boss' ? config.goal : p.topSingle,
+      active: i === currentPhase,
+    }))
+  }, [config, currentPhase])
+
+  if (showConfig && config) {
+    return (
+      <ConfigEditor
+        currentUser={currentUser}
+        config={config}
+        onClose={() => setShowConfig(false)}
+        onSaved={handleConfigSaved}
+      />
+    )
+  }
+
+  if (!config || !ph) {
+    return (
+      <div className="page stack">
+        <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
+          <button className="chip" style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }} onClick={onBack}>
+            <Icon name="chevL" size={16} /> Terug
+          </button>
+        </div>
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="skel" style={{ height: i === 1 ? 180 : 90 }} />
+        ))}
+      </div>
+    )
+  }
 
   return (
     <div className="page stack" data-roadwar>
-      <TacticalHeader 
+      <TacticalHeader
         name={ph.name}
-        weeks={ph.weeks}
-        dates={ph.dates}
+        dates={fmtPhaseDates(ph)}
         daysLeft={daysLeft}
         isBoss={isBossPhase}
         onBack={onBack}
+        onConfig={() => setShowConfig(true)}
       />
 
       {/* phase selector */}
       <div className="seg anim-up" style={{ gap: 4 }}>
-        {[1, 2, 3, 4, 5].map((f) => {
+        {config.phases.map((p, f) => {
           const isCurrent = currentPhase === f
           const isAuto = autoPhase === f
-          const tint = f === 5 ? 'var(--gold)' : f === 4 ? 'var(--green)' : 'var(--accent)'
+          const tint = p.kind === 'boss' ? 'var(--gold)' : p.kind === 'deload' ? 'var(--green)' : 'var(--accent)'
           return (
             <button
               key={f}
@@ -220,10 +281,10 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
                 position: 'relative', fontSize: 10, letterSpacing: '0.06em', fontWeight: 800,
                 textTransform: 'uppercase',
                 background: isCurrent ? tint : undefined,
-                color: isCurrent ? (f === 5 ? '#1A0C04' : 'var(--on-accent)') : undefined,
+                color: isCurrent ? (p.kind === 'boss' ? '#1A0C04' : 'var(--on-accent)') : undefined,
               }}
             >
-              {f === 5 ? 'BOSS' : f === 4 ? 'DLOAD' : `F${f}`}
+              {phaseLabel(p, f)}
               {isAuto && (
                 <span
                   title="Huidige fase volgens kalender"
@@ -246,7 +307,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
           }}
         >
           <span className="sub" style={{ color: 'var(--gold)' }}>
-            Je kijkt naar Fase {currentPhase}, vandaag is Fase {autoPhase}.
+            Je kijkt naar Fase {currentPhase + 1}, vandaag is Fase {autoPhase + 1}.
           </span>
           <button
             onClick={() => { setCurrentPhase(autoPhase); setCompletedSteps([]); setActiveStep(0); setTimer(null) }}
@@ -258,9 +319,9 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
         </div>
       )}
 
-      <ProgressCard currentPR={currentPR} goal={TARGET_GOAL} isBoss={isBossPhase} isDeload={isDeload} />
+      <ProgressCard currentPR={currentPR} goal={config.goal} base={config.baseWeight} isBoss={isBossPhase} isDeload={isDeload} />
 
-      <ClimbCard ladder={ladder} goal={TARGET_GOAL} />
+      <ClimbCard ladder={ladder} goal={config.goal} />
 
       <div className="stack">
         <AnimatePresence mode="popLayout">
@@ -282,11 +343,11 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
 
       <AnimatePresence>
         {timer !== null && (
-          <TimerPill 
-            timer={timer} 
-            isBoss={isBossPhase} 
-            formatTime={(s: number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`} 
-            onCancel={() => setTimer(null)} 
+          <TimerPill
+            timer={timer}
+            isBoss={isBossPhase}
+            formatTime={(s: number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`}
+            onCancel={() => setTimer(null)}
           />
         )}
       </AnimatePresence>
@@ -315,7 +376,7 @@ export default function RoadTo180({ onBack }: { onBack: () => void }) {
                 }}
               />
             ) : isBossPhase ? (
-              'Confirm 180kg ascension'
+              `Confirm ${config.goal}kg ascension`
             ) : (
               'Log session complete'
             )}

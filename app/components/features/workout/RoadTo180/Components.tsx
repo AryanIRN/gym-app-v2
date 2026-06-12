@@ -19,23 +19,28 @@ export interface RoadStep {
 
 /* ── header: back chip + war-room eyebrow + phase h1 ─────────────── */
 export const TacticalHeader = ({
-  name, weeks, dates, daysLeft, isBoss, onBack,
+  name, dates, daysLeft, isBoss, onBack, onConfig,
 }: {
-  name: string; weeks: string; dates: string; daysLeft: number; isBoss: boolean; onBack: () => void
+  name: string; dates: string; daysLeft: number; isBoss: boolean; onBack: () => void; onConfig: () => void
 }) => (
   <div className="anim-up" style={{ padding: '4px 4px 6px' }}>
-    <button
-      className="chip"
-      style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }}
-      onClick={onBack}
-    >
-      <Icon name="chevL" size={16} /> Terug
-    </button>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <button
+        className="chip"
+        style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }}
+        onClick={onBack}
+      >
+        <Icon name="chevL" size={16} /> Terug
+      </button>
+      <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={onConfig} title="War Room instellen">
+        <Icon name="settings" size={16} color="var(--text-3)" />
+      </button>
+    </div>
 
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
       <Icon name="swords" size={22} color="var(--gold)" />
       <p className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.2em' }}>
-        War room · alleen Aryan
+        War room
       </p>
     </div>
 
@@ -54,17 +59,18 @@ export const TacticalHeader = ({
         <span className="eyebrow" style={{ color: isBoss ? 'var(--gold)' : 'var(--text-3)' }}>dagen</span>
       </div>
     </div>
-    <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>{weeks} · {dates}</p>
+    <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>{dates}</p>
   </div>
 )
 
 /* ── hero: current output → goal, with gold progress ─────────────── */
 export const ProgressCard = ({
-  currentPR, goal, isBoss, isDeload,
+  currentPR, goal, base, isBoss, isDeload,
 }: {
-  currentPR: number; goal: number; isBoss: boolean; isDeload: boolean
+  currentPR: number; goal: number; base: number; isBoss: boolean; isDeload: boolean
 }) => {
-  const percentage = Math.max(0, Math.min(100, Math.round(((currentPR - 100) / (goal - 100)) * 100)))
+  const span = goal - base || 1
+  const percentage = Math.max(0, Math.min(100, Math.round(((currentPR - base) / span) * 100)))
   const barColor = isDeload ? 'var(--green)' : 'var(--gold)'
 
   return (
@@ -92,7 +98,7 @@ export const ProgressCard = ({
           <i style={{ width: `${percentage}%`, background: barColor }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span className="num sub" style={{ color: 'var(--text-4)' }}>Base 100kg</span>
+          <span className="num sub" style={{ color: 'var(--text-4)' }}>Base {base}kg</span>
           <span className="num sub gold">{percentage}%</span>
         </div>
       </div>

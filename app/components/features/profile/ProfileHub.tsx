@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
+import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 
 interface ProfileHubProps {
   currentUser: string
@@ -61,6 +62,16 @@ const TILES: { ic: string; label: string; desc: string; view: string; gold?: boo
 
 export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger }: ProfileHubProps) {
   const [stats, setStats] = useState<HeroStats | null>(null)
+  // war-room kaarttekst volgt de in-app configuratie (doel + oefening)
+  const [warRoom, setWarRoom] = useState({
+    goal: DEFAULT_WAR_ROOM_CONFIG.goal,
+    exercise: DEFAULT_WAR_ROOM_CONFIG.exercise,
+  })
+
+  useEffect(() => {
+    if (currentUser !== 'Aryan') return
+    fetchWarRoomConfig(currentUser).then(cfg => setWarRoom({ goal: cfg.goal, exercise: cfg.exercise }))
+  }, [currentUser])
 
   useEffect(() => {
     const fetch = async () => {
@@ -200,7 +211,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
           <span className="num" style={{
             position: 'absolute', right: 14, bottom: -18, fontSize: 120, lineHeight: 1,
             color: 'rgba(245,180,60,0.07)', pointerEvents: 'none', zIndex: 0,
-          }}>180</span>
+          }}>{warRoom.goal}</span>
 
           <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{
@@ -216,8 +227,8 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
                 <Eyebrow color="var(--gold)">War Room</Eyebrow>
                 <span className="eyebrow" style={{ color: 'var(--text-4)', fontSize: 8.5, letterSpacing: '0.16em' }}>alleen Aryan</span>
               </div>
-              <p style={{ fontWeight: 700, fontSize: 19, fontStyle: 'italic', letterSpacing: '-0.02em', marginTop: 4 }}>Road to 180</p>
-              <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>Bench press · het eindbaas-protocol</p>
+              <p style={{ fontWeight: 700, fontSize: 19, fontStyle: 'italic', letterSpacing: '-0.02em', marginTop: 4 }}>Road to {warRoom.goal}</p>
+              <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>{warRoom.exercise} · het eindbaas-protocol</p>
             </div>
             <div style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,

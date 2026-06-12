@@ -178,7 +178,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} onBack={goProfile} />
 
     case 'road-to-180':
-      return <RoadTo180 onBack={goProfile} />
+      return <RoadTo180 currentUser={currentUser} onBack={goProfile} />
 
     // ----- AI CHAT -----
     case 'chat':
