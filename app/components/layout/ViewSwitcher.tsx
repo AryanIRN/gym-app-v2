@@ -180,23 +180,8 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
     case 'road-to-180':
       return <RoadTo180 currentUser={currentUser} onBack={goProfile} />
 
-    // ----- AI CHAT -----
+    // ----- AI CHAT ----- (open voor iedereen; daglimiet zit server-side in /api/chat)
     case 'chat':
-      if (currentUser !== 'Aryan') {
-        return (
-          <div className="page" style={{ paddingTop: 48 }}>
-            <div className="card anim-up" style={{ maxWidth: 360, margin: '0 auto', textAlign: 'center', padding: 32 }}>
-              <div style={{ width: 48, height: 48, margin: '0 auto 14px', borderRadius: 999, background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="sparkles" size={22} color="var(--gold)" />
-              </div>
-              <h3 className="h2" style={{ marginBottom: 8 }}>AI op slot</h3>
-              <p className="sub" style={{ color: 'var(--text-3)' }}>
-                TITAN AI is alleen beschikbaar voor de eigenaar — de chat verbruikt API-tokens die geld kosten.
-              </p>
-            </div>
-          </div>
-        )
-      }
       return <TitanChat currentUser={currentUser} />
 
     // ----- Legacy aliases -----

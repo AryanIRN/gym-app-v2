@@ -40,6 +40,16 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(true)
+  // Owner-only keuze: gratis of betaalde Gemini-key. De kennis (geschiedenis
+  // + trainingscontext) is voor beide identiek — alleen het spoor verschilt.
+  const [tier, setTier] = useState<'free' | 'paid'>(() => {
+    if (typeof window === 'undefined') return 'free'
+    return localStorage.getItem('titan_ai_tier') === 'paid' ? 'paid' : 'free'
+  })
+  const chooseTier = (t: 'free' | 'paid') => {
+    setTier(t)
+    if (typeof window !== 'undefined') localStorage.setItem('titan_ai_tier', t)
+  }
   const scrollRef = useRef<HTMLDivElement>(null)
   const confirm = useConfirm()
 
@@ -202,10 +212,16 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser })
+        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser, tier })
       })
 
-      if (!response.ok || !response.body) throw new Error('Stream failed')
+      if (!response.ok) {
+        // bv. daglimiet bereikt (429) — toon de servertekst als Titan-bericht
+        const errText = await response.text().catch(() => '')
+        setMessages(prev => [...prev, { role: 'titan', content: errText || 'ERROR: Verbinding met Titan Core verbroken.' }])
+        return
+      }
+      if (!response.body) throw new Error('Stream failed')
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
@@ -256,6 +272,32 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           </button>
         }
       />
+
+      {/* Gratis/Pro spoor — alleen de eigenaar; server checkt dit ook */}
+      {currentUser === 'Aryan' && (
+        <div className="anim-up" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          <button
+            className={'chip' + (tier === 'free' ? ' on' : '')}
+            onClick={() => chooseTier('free')}
+            disabled={loading}
+          >
+            Gratis
+          </button>
+          <button
+            className={'chip' + (tier === 'paid' ? ' on' : '')}
+            onClick={() => chooseTier('paid')}
+            disabled={loading}
+            style={tier === 'paid'
+              ? { background: 'var(--gold-soft)', color: 'var(--gold)', borderColor: 'rgba(245,180,60,0.3)' }
+              : undefined}
+          >
+            <Icon name="zap" size={12} /> Pro
+          </button>
+          <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>
+            {tier === 'paid' ? 'Betaalde API-key' : 'Gratis tier'} · zelfde geheugen
+          </span>
+        </div>
+      )}
 
       <div className="stack" style={{ ['--stack' as string]: '12px', flex: 1 }}>
         {loadingHistory ? (
