@@ -103,9 +103,11 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
         </div>
       </div>
 
-      {/* badge-detail als bottom sheet, zodat je nooit hoeft te scrollen */}
+      {/* badge-detail als bottom sheet. .scrim/.sheet zijn absoluut
+          gepositioneerd; de fixed wrapper pint ze aan de viewport zodat de
+          sheet altijd in beeld opent, ongeacht de scrollpositie. */}
       {selectedBadge && (
-        <>
+        <div style={{ position: 'fixed', inset: 0, zIndex: 120 }}>
           <div className="scrim anim-in" onClick={() => setSelected(null)} />
           <div className="sheet anim-sheet">
             <div className="sheet-grab" />
@@ -151,7 +153,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
               Sluiten
             </button>
           </div>
-        </>
+        </div>
       )}
 
       {/* groepen */}
