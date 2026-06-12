@@ -26,6 +26,7 @@ const WeeklyRecap = dynamic(() => import('@/app/components/features/workout/Week
 const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
 const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
+const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -164,6 +165,9 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
 
     case 'profile-prs':
       return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} onBack={goProfile} />
+
+    case 'profile-badges':
+      return <BadgeGallery currentUser={currentUser} onBack={goProfile} />
 
     case 'profile-templates':
       return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} onBack={goProfile} />
