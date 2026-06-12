@@ -17,13 +17,16 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null)
   const [activeTemplateSession, setActiveTemplateSession] = useState<any | null>(null)
 
-  // --- 1. THEME LOADER (v2: accent / mode / density) ---
+  // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
   useEffect(() => {
     if (typeof window === 'undefined') return
+    const theme = localStorage.getItem('titan_theme') || ''   // '' = Titan (default)
     const accent = localStorage.getItem('titan_accent') || '' // '' = electric (default)
     const mode = localStorage.getItem('titan_mode') || 'dark'
     const density = localStorage.getItem('titan_density') || 'cozy'
     const root = document.documentElement
+    if (theme) root.setAttribute('data-theme', theme)
+    else root.removeAttribute('data-theme')
     if (accent) root.setAttribute('data-accent', accent)
     else root.removeAttribute('data-accent')
     root.setAttribute('data-mode', mode)

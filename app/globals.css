@@ -113,6 +113,92 @@
 [data-density="cozy"]    { --gut: 20px; --stack: 18px; --cardpad: 19px; }
 [data-density="airy"]    { --gut: 22px; --stack: 24px; --cardpad: 22px; }
 
+/* ===================================================================
+   FULL THEMES — set [data-theme] on the root. Deze blokken staan ná de
+   mode/accent-blokken en winnen dus: een thema bepaalt zijn eigen
+   kleuren, fonts en vormen, los van modus en accentkleur.
+   =================================================================== */
+
+/* ── TERMINAL — fosfor-groene CRT, monospace, scanlines ──────────── */
+[data-theme="terminal"] {
+  --bg: #050805; --bg-2: #070C07;
+  --chrome: rgba(5,10,5,0.88);
+  --surface: #0A120A; --surface-2: #0F1A0F; --surface-3: #152415;
+  --line: rgba(51,255,102,0.16); --line-strong: rgba(51,255,102,0.34);
+  --text: #C8FFD4; --text-2: #7DDB92; --text-3: #4E9960; --text-4: #2E5C3A;
+  --accent: #33FF66; --accent-2: #7CFF9F; --on-accent: #02120A;
+  --accent-glow: rgba(51,255,102,0.32); --accent-soft: rgba(51,255,102,0.11); --accent-line: rgba(51,255,102,0.38);
+  --gold: #FFB000; --gold-2: #FFC94D; --gold-soft: rgba(255,176,0,0.13); --gold-glow: rgba(255,176,0,0.32);
+  --green: #33FF66; --red: #FF5C5C;
+  --r-card: 6px; --r-input: 4px; --r-chip: 3px;
+  --font-ui: var(--font-geist-mono), ui-monospace, monospace;
+  --font-num: var(--font-geist-mono), ui-monospace, monospace;
+}
+[data-theme="terminal"] .titan { letter-spacing: 0; }
+[data-theme="terminal"] .titan::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 300;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,0.22) 0 1px, transparent 1px 3px);
+}
+[data-theme="terminal"] .titan-wash { opacity: 0.22; }
+[data-theme="terminal"] .card { box-shadow: inset 0 0 28px rgba(51,255,102,0.04); }
+[data-theme="terminal"] .h1,
+[data-theme="terminal"] .h2 { text-transform: uppercase; letter-spacing: 0.05em; }
+[data-theme="terminal"] input { background: var(--surface-2); }
+
+/* ── BRUTAAL — papier & inkt, dikke randen, harde schaduwen ──────── */
+[data-theme="brutal"] {
+  --bg: #EDE8DF; --bg-2: #F4F0E8;
+  --chrome: rgba(244,240,232,0.94);
+  --surface: #FAF7F0; --surface-2: #EFEAE0; --surface-3: #E2DCCF;
+  --line: rgba(17,17,17,0.85); --line-strong: #111111;
+  --text: #111111; --text-2: #333333; --text-3: #5C5C5C; --text-4: #94948D;
+  --accent: #FF3B30; --accent-2: #C92418; --on-accent: #FFFFFF;
+  --accent-glow: rgba(255,59,48,0.22); --accent-soft: rgba(255,59,48,0.12); --accent-line: #111111;
+  --gold: #C77800; --gold-2: #A36300; --gold-soft: rgba(199,120,0,0.14); --gold-glow: rgba(199,120,0,0.25);
+  --green: #1E9E50; --red: #D62828;
+  --r-card: 4px; --r-input: 2px; --r-chip: 0px;
+}
+[data-theme="brutal"] .titan-wash { display: none; }
+[data-theme="brutal"] .card,
+[data-theme="brutal"] .tile {
+  border: 2px solid #111111;
+  box-shadow: 4px 4px 0 #111111;
+}
+[data-theme="brutal"] .chip { border: 1.5px solid #111111; }
+[data-theme="brutal"] .chip.on { background: #111111; color: var(--bg-2); border-color: #111111; }
+[data-theme="brutal"] .seg { border: 2px solid #111111; background: var(--surface); border-radius: 4px; }
+[data-theme="brutal"] .seg button.on { background: #111111; color: var(--bg-2); box-shadow: none; }
+[data-theme="brutal"] .set-input,
+[data-theme="brutal"] input { background: #FFFFFF; }
+[data-theme="brutal"] .set-input { border: 2px solid #111111; }
+[data-theme="brutal"] .nav-inner { border: 2px solid #111111; box-shadow: 4px 4px 0 #111111; }
+[data-theme="brutal"] .h1 { text-transform: uppercase; letter-spacing: -0.01em; }
+
+/* ── SYNTHWAVE — neon nachtrit, roze/cyaan, gloed ────────────────── */
+[data-theme="synthwave"] {
+  --bg: #0E0524; --bg-2: #140A30;
+  --chrome: rgba(14,5,36,0.85);
+  --surface: #1B0F3B; --surface-2: #251552; --surface-3: #2F1C66;
+  --line: rgba(255,46,151,0.16); --line-strong: rgba(0,229,255,0.32);
+  --text: #F4ECFF; --text-2: #C0A8E8; --text-3: #8A6FC0; --text-4: #5A4590;
+  --accent: #FF2E97; --accent-2: #FF6AB8; --on-accent: #FFFFFF;
+  --accent-glow: rgba(255,46,151,0.48); --accent-soft: rgba(255,46,151,0.15); --accent-line: rgba(255,46,151,0.40);
+  --gold: #FFD60A; --gold-2: #FFE45C; --gold-soft: rgba(255,214,10,0.14); --gold-glow: rgba(255,214,10,0.38);
+  --green: #00E5A0; --red: #FF4D6D;
+  --r-card: 26px; --r-input: 16px; --r-chip: 12px;
+}
+[data-theme="synthwave"] .titan-wash {
+  opacity: 0.75; height: 440px;
+  background: linear-gradient(135deg, rgba(255,46,151,0.5), rgba(0,229,255,0.35));
+}
+[data-theme="synthwave"] .card {
+  border-color: rgba(0,229,255,0.13);
+  box-shadow: 0 0 26px rgba(255,46,151,0.06);
+}
+[data-theme="synthwave"] .h1 { font-style: italic; text-shadow: 0 0 18px var(--accent-glow); }
+[data-theme="synthwave"] .num { text-shadow: 0 0 14px rgba(255,46,151,0.30); }
+[data-theme="synthwave"] .nav-inner { border: 1px solid rgba(0,229,255,0.22); }
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
