@@ -1,8 +1,13 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
+import { supabase } from '@/lib/supabase'
 
 const apiKey = process.env.GEMINI_API_KEY
 const genAI = new GoogleGenerativeAI(apiKey || '')
+
+// Berichten per gebruiker per dag (UTC). De eigenaar is onbeperkt; dit houdt
+// de gratis Gemini-tier (gedeelde dagquota) eerlijk verdeeld over gebruikers.
+const DAILY_LIMIT = Math.max(1, parseInt(process.env.CHAT_DAILY_LIMIT || '15', 10) || 15)
 
 const SYSTEM = (userContext: string) => `Je bent Titan, een ervaren personal trainer AI in een fitness-app. Je praat in het Nederlands, kort en krachtig. Je kent de gebruiker goed.
 
@@ -25,12 +30,30 @@ export async function POST(req: NextRequest) {
     }
     const { message, context, username } = await req.json()
     if (!message) return new Response('message vereist', { status: 400 })
+    if (!username) return new Response('username vereist', { status: 400 })
 
-    // Server-side gate: AI is owner-only (cost control). Frontend hides the
-    // chat already, this is the airtight check so a non-Aryan client can't
-    // hit the endpoint directly.
+    // Iedereen mag chatten, maar niet-eigenaren hebben een daglimiet zodat de
+    // (gratis) API-quota niet door één gebruiker leeggetrokken wordt.
     if (username !== 'Aryan') {
-      return new Response('AI is alleen beschikbaar voor de eigenaar.', { status: 403 })
+      const dayStart = new Date()
+      dayStart.setUTCHours(0, 0, 0, 0)
+      const { count, error: countError } = await supabase
+        .from('chat_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('username', username)
+        .eq('role', 'user')
+        .gte('created_at', dayStart.toISOString())
+      if (countError) {
+        console.error('CHAT LIMIT CHECK ERROR:', countError)
+        return new Response('Interne fout', { status: 500 })
+      }
+      // Het huidige bericht is al opgeslagen vóór deze call, dus count telt het mee.
+      if ((count ?? 0) > DAILY_LIMIT) {
+        return new Response(
+          `Daglimiet bereikt (${DAILY_LIMIT} berichten per dag). Morgen staat Titan weer voor je klaar! 💪`,
+          { status: 429 }
+        )
+      }
     }
 
     const model = genAI.getGenerativeModel({

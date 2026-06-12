@@ -205,7 +205,13 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser })
       })
 
-      if (!response.ok || !response.body) throw new Error('Stream failed')
+      if (!response.ok) {
+        // bv. daglimiet bereikt (429) — toon de servertekst als Titan-bericht
+        const errText = await response.text().catch(() => '')
+        setMessages(prev => [...prev, { role: 'titan', content: errText || 'ERROR: Verbinding met Titan Core verbroken.' }])
+        return
+      }
+      if (!response.body) throw new Error('Stream failed')
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
