@@ -79,10 +79,12 @@ export function useWorkoutData(currentUser: string) {
   const saveLog = async (payload: any, initialLogId?: string) => {
     if (initialLogId) {
       const res = await supabase.from('logs').update(payload).eq('id', initialLogId)
-      return { error: res.error }
+      return { error: res.error, id: initialLogId as string | number | undefined }
     } else {
-      const res = await supabase.from('logs').insert([payload])
-      return { error: res.error }
+      // select het id terug zodat callers (guided session) een vervolg-save
+      // als update kunnen doen in plaats van een duplicaat te inserten
+      const res = await supabase.from('logs').insert([payload]).select('id').single()
+      return { error: res.error, id: res.data?.id as string | number | undefined }
     }
   }
 

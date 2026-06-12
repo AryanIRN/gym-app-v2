@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { Reorder } from 'framer-motion'
 import confetti from 'canvas-confetti'
 import { isBarbellExercise } from '@/lib/exercises'
@@ -76,12 +76,30 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
   const [showFinishSheet, setShowFinishSheet] = useState(false)
   const [minimized, setMinimized] = useState(false)
   const [elapsed, setElapsed] = useState(0)
-  const [sessionStats, setSessionStats] = useState<{
-    exercisesDone: number
-    totalSets: number
-    totalVolume: number
-    prs: { exercise: string; weight: number; reps: number }[]
-  }>({ exercisesDone: 0, totalSets: 0, totalVolume: 0, prs: [] })
+
+  // Per oefening: wat de gebruiker al heeft ingevuld (zodat heen/terug
+  // navigeren niets wist) en het log-id van een eerdere save (zodat opnieuw
+  // opslaan een update is in plaats van een duplicaat).
+  type Intensity = 'easy' | 'solid' | 'fail' | 'failed' | null
+  const draftsRef = useRef<Record<number, { sets: EditableSet[]; note: string; intensity: Intensity }>>({})
+  const savedLogIdsRef = useRef<Record<number, string | number>>({})
+
+  // Sessiestatistieken per oefening-index, zodat een her-save de oude
+  // bijdrage vervangt in plaats van dubbel telt.
+  const [doneByIndex, setDoneByIndex] = useState<Record<number, {
+    sets: number
+    volume: number
+    pr: { exercise: string; weight: number; reps: number } | null
+  }>>({})
+  const sessionStats = useMemo(() => {
+    const entries = Object.values(doneByIndex)
+    return {
+      exercisesDone: entries.length,
+      totalSets: entries.reduce((sum, e) => sum + e.sets, 0),
+      totalVolume: entries.reduce((sum, e) => sum + e.volume, 0),
+      prs: entries.flatMap(e => (e.pr ? [e.pr] : [])),
+    }
+  }, [doneByIndex])
 
   const currentExercise = exercises[currentIndex]
 
@@ -94,9 +112,17 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   useEffect(() => {
     if (!currentExercise) return
-    setSets([{ id: genId(), gewicht: '', reps: '', type: 'work' }])
-    setNote('')
-    setIntensity(null)
+    // Eerder ingevulde draft voor deze oefening terugzetten; anders leeg beginnen.
+    const draft = draftsRef.current[currentIndex]
+    if (draft) {
+      setSets(draft.sets)
+      setNote(draft.note)
+      setIntensity(draft.intensity)
+    } else {
+      setSets([{ id: genId(), gewicht: '', reps: '', type: 'work' }])
+      setNote('')
+      setIntensity(null)
+    }
     setGhost(null)
     setShowWarmupWizard(false)
     setWarmupTarget('')
@@ -171,19 +197,22 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
       })
     )
 
-    const { error } = await saveLog({
+    // Al eerder opgeslagen vanuit deze sessie? Dan updaten i.p.v. dupliceren.
+    const existingId = savedLogIdsRef.current[currentIndex]
+    const { error, id } = await saveLog({
       oefening_naam: currentExercise.oefening_naam,
       categorie: currentExercise.categorie,
       datum: selectedDate,
       username: currentUser,
       sets_data: cleaned,
       notitie: finalNote,
-    })
+    }, existingId !== undefined ? String(existingId) : undefined)
     setIsSaving(false)
     if (error) {
       toast({ message: 'Opslaan mislukt — probeer opnieuw' })
       return false
     }
+    if (id !== undefined) savedLogIdsRef.current[currentIndex] = id
     onLogSaved?.()
 
     const workSets = cleaned.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
@@ -203,13 +232,21 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
       }
     }
 
-    setSessionStats(prev => ({
-      exercisesDone: prev.exercisesDone + 1,
-      totalSets: prev.totalSets + cleaned.length,
-      totalVolume: prev.totalVolume + sessionVolume,
-      prs: prJustSet ? [...prev.prs, prJustSet] : prev.prs,
+    setDoneByIndex(prev => ({
+      ...prev,
+      [currentIndex]: {
+        sets: cleaned.length,
+        volume: sessionVolume,
+        pr: prJustSet ?? prev[currentIndex]?.pr ?? null,
+      },
     }))
     return true
+  }
+
+  // Huidige invulling onthouden vóór een wissel van oefening, zodat
+  // terugnavigeren ("Vorige") nooit ingevulde sets wist.
+  const stashDraft = () => {
+    draftsRef.current[currentIndex] = { sets, note, intensity }
   }
 
   const goNext = async () => {
@@ -237,12 +274,17 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
         window.dispatchEvent(new CustomEvent('rest-timer:start', { detail: rest }))
       }
     }
+    stashDraft()
     const next = currentIndex + 1
     if (next >= exercises.length) setCompleted(true)
     else setCurrentIndex(next)
   }
 
-  const goPrev = () => { if (currentIndex > 0) setCurrentIndex(currentIndex - 1) }
+  const goPrev = () => {
+    if (currentIndex === 0 || isSaving) return
+    stashDraft()
+    setCurrentIndex(currentIndex - 1)
+  }
 
   // "Klaar" / FinishSheet — save the current draft (if any) then jump to the summary.
   const finishSession = async () => {
@@ -538,7 +580,8 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
         <FinishSheet
           elapsed={elapsed}
           stats={sessionStats}
-          draftSets={cleanSets(sets)}
+          // al opgeslagen oefening zit al in stats — niet dubbel tellen
+          draftSets={doneByIndex[currentIndex] !== undefined ? [] : cleanSets(sets)}
           isSaving={isSaving}
           onCancel={() => setShowFinishSheet(false)}
           onFinish={finishSession}
