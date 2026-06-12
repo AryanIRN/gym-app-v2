@@ -176,7 +176,8 @@ export default function ConfigEditor({
 
   // AI-programma: stuur de volledige progressie van de gekozen oefening mee
   // zodat het model de echte groeisnelheid (kg/week) kan aflezen.
-  const generatePlan = async () => {
+  // tier 'paid' is owner-only; de server checkt dat ook.
+  const generatePlan = async (tier: 'free' | 'paid') => {
     if (generating) return
     if (!draft.exercise.trim() || draft.goal <= 0 || !DATE_RE.test(draft.targetDate)) {
       toast({ message: 'Vul eerst oefening, doelgewicht en doeldatum in' })
@@ -216,6 +217,7 @@ export default function ConfigEditor({
           currentPR,
           today: todayLocal(),
           history,
+          tier,
         }),
       })
       if (!res.ok) throw new Error(await res.text())
@@ -327,24 +329,53 @@ export default function ConfigEditor({
         </Field>
       </div>
 
-      {/* ── AI-programma (owner-only, server checkt ook) ── */}
-      {currentUser === 'Aryan' && (
-        <div
-          className="card anim-up d1"
-          style={{
-            display: 'flex', flexDirection: 'column', gap: 12,
-            background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
-            borderColor: 'rgba(245,180,60,0.3)',
-          }}
-        >
-          <Eyebrow icon="sparkles" color="var(--gold)">Titan AI</Eyebrow>
-          <p className="sub" style={{ color: 'var(--text-2)' }}>
-            Laat Titan een realistisch fase-programma bouwen richting je doel hierboven. Hij analyseert
-            je volledige progressie op <strong style={{ color: 'var(--text)' }}>{draft.exercise.trim() || 'je oefening'}</strong> om
-            te zien hoe snel jij echt groeit in kg. Het resultaat vult de fases hieronder — checken en opslaan doe je zelf.
-          </p>
+      {/* ── AI-programma (iedereen op gratis; eigenaar kiest gratis of paid) ── */}
+      <div
+        className="card anim-up d1"
+        style={{
+          display: 'flex', flexDirection: 'column', gap: 12,
+          background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
+          borderColor: 'rgba(245,180,60,0.3)',
+        }}
+      >
+        <Eyebrow icon="sparkles" color="var(--gold)">Titan AI</Eyebrow>
+        <p className="sub" style={{ color: 'var(--text-2)' }}>
+          Laat Titan een realistisch fase-programma bouwen richting je doel hierboven. Hij analyseert
+          je volledige progressie op <strong style={{ color: 'var(--text)' }}>{draft.exercise.trim() || 'je oefening'}</strong> om
+          te zien hoe snel jij echt groeit in kg. Het resultaat vult de fases hieronder — checken en opslaan doe je zelf.
+        </p>
+        {currentUser === 'Aryan' ? (
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              onClick={() => generatePlan('free')}
+              disabled={generating}
+              className="btn"
+              style={{
+                flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line-strong)', color: 'var(--text)',
+                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                opacity: generating ? 0.7 : 1,
+              }}
+            >
+              <Icon name="sparkles" size={13} /> Maak met gratis
+            </button>
+            <button
+              onClick={() => generatePlan('paid')}
+              disabled={generating}
+              className="btn"
+              style={{
+                flex: 1, background: 'var(--gold)', color: '#1A0C04',
+                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
+                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                opacity: generating ? 0.7 : 1,
+              }}
+            >
+              <Icon name="zap" size={13} color="#1A0C04" /> Maak met paid
+            </button>
+          </div>
+        ) : (
           <button
-            onClick={generatePlan}
+            onClick={() => generatePlan('free')}
             disabled={generating}
             className="btn btn-block"
             style={{
@@ -354,24 +385,21 @@ export default function ConfigEditor({
               opacity: generating ? 0.7 : 1,
             }}
           >
-            {generating ? (
-              <>
-                <span style={{
-                  width: 16, height: 16, borderRadius: 999,
-                  border: '2.5px solid rgba(0,0,0,0.25)', borderTopColor: 'currentColor',
-                  animation: 'spin 0.7s linear infinite',
-                }} />
-                Progressie analyseren…
-              </>
-            ) : (
-              <>
-                <Icon name="sparkles" size={14} color="#1A0C04" /> Genereer programma met AI
-              </>
-            )}
+            <Icon name="sparkles" size={14} color="#1A0C04" /> Genereer programma met AI
           </button>
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-        </div>
-      )}
+        )}
+        {generating && (
+          <p className="sub" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold)' }}>
+            <span style={{
+              width: 14, height: 14, borderRadius: 999, flexShrink: 0,
+              border: '2.5px solid rgba(245,180,60,0.25)', borderTopColor: 'var(--gold)',
+              animation: 'spin 0.7s linear infinite',
+            }} />
+            Progressie analyseren en programma bouwen…
+          </p>
+        )}
+        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </div>
 
       {/* ── fases ── */}
       <div className="anim-up d2" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>

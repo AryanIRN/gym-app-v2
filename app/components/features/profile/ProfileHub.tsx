@@ -69,7 +69,6 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
   })
 
   useEffect(() => {
-    if (currentUser !== 'Aryan') return
     fetchWarRoomConfig(currentUser).then(cfg => setWarRoom({ goal: cfg.goal, exercise: cfg.exercise }))
   }, [currentUser])
 
@@ -189,57 +188,29 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
         ))}
       </div>
 
-      {/* ── War Room (Aryan-only) ── */}
-      {currentUser === 'Aryan' && (
-        <button
-          className="card tap anim-up d3"
-          onClick={() => setCurrentView('road-to-180')}
-          style={{
-            position: 'relative', overflow: 'hidden', textAlign: 'left',
-            padding: '18px var(--cardpad)',
-            background: 'linear-gradient(135deg, rgba(245,180,60,0.16), rgba(245,180,60,0.03) 50%), var(--bg-2)',
-            borderColor: 'rgba(245,180,60,0.34)',
-            boxShadow: '0 0 44px rgba(245,180,60,0.10)',
-          }}
-        >
-          {/* decorative gold glow orb */}
-          <div style={{
-            position: 'absolute', top: '-55%', right: '-12%', width: 220, height: 220, borderRadius: '50%',
-            background: 'var(--gold-glow)', filter: 'blur(72px)', opacity: 0.4, pointerEvents: 'none',
-          }} />
-          {/* faint oversized goal number behind everything */}
-          <span className="num" style={{
-            position: 'absolute', right: 14, bottom: -18, fontSize: 120, lineHeight: 1,
-            color: 'rgba(245,180,60,0.07)', pointerEvents: 'none', zIndex: 0,
-          }}>{warRoom.goal}</span>
-
-          <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', gap: 14 }}>
-            <div style={{
-              width: 50, height: 50, borderRadius: 15, background: 'var(--gold-soft)',
-              border: '1px solid rgba(245,180,60,0.35)', display: 'flex',
-              alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              boxShadow: '0 0 26px var(--gold-glow)',
-            }}>
-              <Icon name="swords" size={23} color="var(--gold)" />
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Eyebrow color="var(--gold)">War Room</Eyebrow>
-                <span className="eyebrow" style={{ color: 'var(--text-4)', fontSize: 8.5, letterSpacing: '0.16em' }}>alleen Aryan</span>
-              </div>
-              <p style={{ fontWeight: 700, fontSize: 19, fontStyle: 'italic', letterSpacing: '-0.02em', marginTop: 4 }}>Road to {warRoom.goal}</p>
-              <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>{warRoom.exercise} · het eindbaas-protocol</p>
-            </div>
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              width: 34, height: 34, borderRadius: 999,
-              background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.3)', color: 'var(--gold)',
-            }}>
-              <Icon name="chevR" size={17} />
-            </div>
-          </div>
-        </button>
-      )}
+      {/* ── War Room ── */}
+      <button
+        className="tile anim-up d3"
+        onClick={() => setCurrentView('road-to-180')}
+        style={{
+          width: '100%', display: 'flex', alignItems: 'center', gap: 13,
+          borderColor: 'rgba(245,180,60,0.2)',
+        }}
+      >
+        <div className="tile-ic" style={{ background: 'var(--gold-soft)', color: 'var(--gold)', marginBottom: 0, flexShrink: 0 }}>
+          <Icon name="swords" size={20} />
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontWeight: 600, fontSize: 14.5 }}>War Room</p>
+          <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            {warRoom.exercise} · jouw protocol naar het doel
+          </p>
+        </div>
+        <span className="num gold" style={{ fontSize: 19, flexShrink: 0 }}>
+          {warRoom.goal}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
+        </span>
+        <Icon name="chevR" size={17} color="var(--text-4)" style={{ flexShrink: 0 }} />
+      </button>
     </div>
   )
 }

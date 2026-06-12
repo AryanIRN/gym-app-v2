@@ -1,13 +1,12 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
 
-// Owner-only route: pak de betaalde key als die geconfigureerd is (betere
-// limieten/model voor programma-generatie), anders de gratis key.
-const apiKey = process.env.GEMINI_API_KEY_PAID || process.env.GEMINI_API_KEY
-const modelId = process.env.GEMINI_API_KEY_PAID
-  ? (process.env.GEMINI_MODEL_PAID || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview')
-  : (process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview')
-const genAI = new GoogleGenerativeAI(apiKey || '')
+// Iedereen genereert op de gratis key; alleen de eigenaar kan expliciet het
+// betaalde spoor kiezen (tier: 'paid') als GEMINI_API_KEY_PAID bestaat.
+const freeKey = process.env.GEMINI_API_KEY
+const paidKey = process.env.GEMINI_API_KEY_PAID
+const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
+const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
 
 const PROMPT = (
   exercise: string,
@@ -62,22 +61,24 @@ Geef UITSLUITEND geldige JSON, exact dit formaat:
 
 export async function POST(req: NextRequest) {
   try {
-    if (!apiKey) {
-      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
-    }
-    const { username, exercise, goal, targetDate, currentPR, today, history } = await req.json()
+    const { username, exercise, goal, targetDate, currentPR, today, history, tier } = await req.json()
 
-    // Server-side gate: net als de chat is de War Room AI owner-only
-    // (cost control) — de frontend verbergt hem al, dit is de harde check.
-    if (username !== 'Aryan') {
-      return new Response('War Room AI is alleen beschikbaar voor de eigenaar.', { status: 403 })
-    }
+    if (!username) return new Response('username vereist', { status: 400 })
     if (!exercise || !goal || !targetDate) {
       return new Response('exercise, goal en targetDate vereist', { status: 400 })
     }
 
+    // Het betaalde spoor is owner-only; iedereen anders (of zonder betaalde
+    // key) draait op de gratis key.
+    const usePaid = tier === 'paid' && username === 'Aryan' && !!paidKey
+    const activeKey = usePaid ? paidKey : freeKey
+    if (!activeKey) {
+      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
+    }
+
+    const genAI = new GoogleGenerativeAI(activeKey)
     const model = genAI.getGenerativeModel({
-      model: modelId,
+      model: usePaid ? paidModel : freeModel,
       generationConfig: { responseMimeType: 'application/json' },
     })
 
