@@ -62,14 +62,16 @@ const TILES: { ic: string; label: string; desc: string; view: string; gold?: boo
 
 export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger }: ProfileHubProps) {
   const [stats, setStats] = useState<HeroStats | null>(null)
-  // war-room kaarttekst volgt de in-app configuratie (doel + oefening)
-  const [warRoom, setWarRoom] = useState({
-    goal: DEFAULT_WAR_ROOM_CONFIG.goal,
-    exercise: DEFAULT_WAR_ROOM_CONFIG.exercise,
-  })
+  // war-room kaarttekst volgt de in-app configuratie (doel + oefening);
+  // null = nog geen eigen protocol → "stel je doel in"
+  const [warRoom, setWarRoom] = useState<{ goal: number; exercise: string } | null>(null)
 
   useEffect(() => {
-    fetchWarRoomConfig(currentUser).then(cfg => setWarRoom({ goal: cfg.goal, exercise: cfg.exercise }))
+    fetchWarRoomConfig(currentUser).then(cfg => {
+      if (cfg) setWarRoom({ goal: cfg.goal, exercise: cfg.exercise })
+      else if (currentUser === 'Aryan') setWarRoom({ goal: DEFAULT_WAR_ROOM_CONFIG.goal, exercise: DEFAULT_WAR_ROOM_CONFIG.exercise })
+      else setWarRoom(null)
+    })
   }, [currentUser])
 
   useEffect(() => {
@@ -203,12 +205,14 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontWeight: 600, fontSize: 14.5 }}>War Room</p>
           <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {warRoom.exercise} · jouw protocol naar het doel
+            {warRoom ? `${warRoom.exercise} · jouw protocol naar het doel` : 'Stel je doel in en bouw je protocol'}
           </p>
         </div>
-        <span className="num gold" style={{ fontSize: 19, flexShrink: 0 }}>
-          {warRoom.goal}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
-        </span>
+        {warRoom && (
+          <span className="num gold" style={{ fontSize: 19, flexShrink: 0 }}>
+            {warRoom.goal}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
+          </span>
+        )}
         <Icon name="chevR" size={17} color="var(--text-4)" style={{ flexShrink: 0 }} />
       </button>
     </div>
