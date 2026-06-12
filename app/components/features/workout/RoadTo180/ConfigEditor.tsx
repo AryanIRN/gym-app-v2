@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
+import { todayLocal } from '@/lib/date'
 import {
   WarRoomConfig, WarRoomPhase, PhaseKind,
   DEFAULT_WAR_ROOM_CONFIG, saveWarRoomConfig, phaseLabel, fmtPhaseDates,
@@ -24,6 +26,38 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const KINDS: [PhaseKind, string][] = [['normal', 'Normaal'], ['deload', 'Deload'], ['boss', 'Boss']]
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Coerce een door de AI gegenereerde fase naar een geldige WarRoomPhase. */
+function sanitizePhase(raw: unknown, index: number): WarRoomPhase | null {
+  if (!raw || typeof raw !== 'object') return null
+  const p = raw as Record<string, unknown>
+  const kind: PhaseKind = p.kind === 'boss' ? 'boss' : p.kind === 'deload' ? 'deload' : 'normal'
+  const startDate = String(p.startDate ?? '')
+  const endDate = String(p.endDate ?? '')
+  if (!DATE_RE.test(startDate) || !DATE_RE.test(endDate)) return null
+  return {
+    name: String(p.name || `Fase ${index + 1}`),
+    kind,
+    startDate,
+    endDate,
+    topSingle: Number(p.topSingle) || 0,
+    workWeight: Number(p.workWeight) || 0,
+    workSets: Number(p.workSets) || 0,
+    workReps: String(p.workReps ?? '5'),
+    focus: String(p.focus ?? ''),
+    accessory: String(p.accessory ?? ''),
+    accSets: String(p.accSets ?? ''),
+    accDesc: String(p.accDesc ?? ''),
+  }
+}
+
+interface PlanLog {
+  oefening_naam: string
+  datum: string
+  sets_data: { gewicht?: number | string; reps?: number | string; type?: string; status?: string }[] | null
+}
 
 function PhaseEditor({
   phase, index, open, onToggle, onChange, onRemove, canRemove,
@@ -136,8 +170,77 @@ export default function ConfigEditor({
   const [draft, setDraft] = useState<WarRoomConfig>(() => JSON.parse(JSON.stringify(config)))
   const [openPhase, setOpenPhase] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const [generating, setGenerating] = useState(false)
   const toast = useToast()
   const confirm = useConfirm()
+
+  // AI-programma: stuur de volledige progressie van de gekozen oefening mee
+  // zodat het model de echte groeisnelheid (kg/week) kan aflezen.
+  const generatePlan = async () => {
+    if (generating) return
+    if (!draft.exercise.trim() || draft.goal <= 0 || !DATE_RE.test(draft.targetDate)) {
+      toast({ message: 'Vul eerst oefening, doelgewicht en doeldatum in' })
+      return
+    }
+    setGenerating(true)
+    try {
+      const logs = await fetchAllLogs<PlanLog>(currentUser, 'oefening_naam, datum, sets_data')
+      const key = nameKey(draft.exercise)
+      const isWarm = (t?: string) => t === 'warmup' || t === 'opwarmset'
+
+      // zwaarste geslaagde set per dag voor deze oefening (naam-varianten meegenomen)
+      const days = new Map<string, { w: number; r: number }>()
+      logs.forEach(log => {
+        if (!nameKey(log.oefening_naam).includes(key)) return
+        ;(log.sets_data || []).forEach(s => {
+          if (isWarm(s.type) || s.status === 'failed' || s.status === 'fail') return
+          const w = Number(s.gewicht) || 0
+          if (w <= 0) return
+          const cur = days.get(log.datum)
+          if (!cur || w > cur.w) days.set(log.datum, { w, r: Number(s.reps) || 0 })
+        })
+      })
+      const history = [...days.entries()]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([datum, t]) => `${datum}: ${t.w}kg x${t.r}`)
+      const currentPR = [...days.values()].reduce((m, t) => Math.max(m, t.w), 0)
+
+      const res = await fetch('/api/war-room-plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: currentUser,
+          exercise: draft.exercise,
+          goal: draft.goal,
+          targetDate: draft.targetDate,
+          currentPR,
+          today: todayLocal(),
+          history,
+        }),
+      })
+      if (!res.ok) throw new Error(await res.text())
+
+      const plan = await res.json() as { baseWeight?: unknown; phases?: unknown[] }
+      const phases = (plan.phases || [])
+        .map((p, i) => sanitizePhase(p, i))
+        .filter((p): p is WarRoomPhase => p !== null)
+      if (phases.length === 0) throw new Error('AI-plan bevat geen bruikbare fases')
+
+      const baseWeight = Number(plan.baseWeight)
+      setDraft(d => ({
+        ...d,
+        baseWeight: baseWeight > 0 ? baseWeight : d.baseWeight,
+        phases,
+      }))
+      setOpenPhase(null)
+      toast({ message: 'AI-programma klaar — check de fases en sla op' })
+    } catch (err) {
+      console.error('AI-programma genereren mislukt:', err)
+      toast({ message: 'AI-programma genereren mislukt' })
+    } finally {
+      setGenerating(false)
+    }
+  }
 
   const set = <K extends keyof WarRoomConfig>(key: K, value: WarRoomConfig[K]) =>
     setDraft(d => ({ ...d, [key]: value }))
@@ -223,6 +326,52 @@ export default function ConfigEditor({
           <input style={inputStyle} type="date" value={draft.targetDate} onChange={e => set('targetDate', e.target.value)} />
         </Field>
       </div>
+
+      {/* ── AI-programma (owner-only, server checkt ook) ── */}
+      {currentUser === 'Aryan' && (
+        <div
+          className="card anim-up d1"
+          style={{
+            display: 'flex', flexDirection: 'column', gap: 12,
+            background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
+            borderColor: 'rgba(245,180,60,0.3)',
+          }}
+        >
+          <Eyebrow icon="sparkles" color="var(--gold)">Titan AI</Eyebrow>
+          <p className="sub" style={{ color: 'var(--text-2)' }}>
+            Laat Titan een realistisch fase-programma bouwen richting je doel hierboven. Hij analyseert
+            je volledige progressie op <strong style={{ color: 'var(--text)' }}>{draft.exercise.trim() || 'je oefening'}</strong> om
+            te zien hoe snel jij echt groeit in kg. Het resultaat vult de fases hieronder — checken en opslaan doe je zelf.
+          </p>
+          <button
+            onClick={generatePlan}
+            disabled={generating}
+            className="btn btn-block"
+            style={{
+              background: 'var(--gold)', color: '#1A0C04',
+              textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: 11.5, fontWeight: 800,
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              opacity: generating ? 0.7 : 1,
+            }}
+          >
+            {generating ? (
+              <>
+                <span style={{
+                  width: 16, height: 16, borderRadius: 999,
+                  border: '2.5px solid rgba(0,0,0,0.25)', borderTopColor: 'currentColor',
+                  animation: 'spin 0.7s linear infinite',
+                }} />
+                Progressie analyseren…
+              </>
+            ) : (
+              <>
+                <Icon name="sparkles" size={14} color="#1A0C04" /> Genereer programma met AI
+              </>
+            )}
+          </button>
+          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+        </div>
+      )}
 
       {/* ── fases ── */}
       <div className="anim-up d2" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 0' }}>
