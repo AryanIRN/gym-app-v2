@@ -57,15 +57,18 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   useEffect(() => {
     const loadHistory = async () => {
       setLoadingHistory(true)
-      const { data } = await supabase
+      // nieuwste 50 ophalen en omdraaien voor weergave — oplopend + limit
+      // pakte de oudste 50 ooit, waardoor nieuwe berichten 'verdwenen'
+      const { data, error } = await supabase
         .from('chat_messages')
         .select('role, content')
         .eq('username', currentUser)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(50)
 
+      if (error) console.error('Chatgeschiedenis laden mislukt:', error)
       if (data && data.length > 0) {
-        setMessages(data.map(m => ({ role: m.role as 'user' | 'titan', content: m.content })))
+        setMessages([...data].reverse().map(m => ({ role: m.role as 'user' | 'titan', content: m.content })))
       } else {
         setMessages([{ role: 'titan', content: `SYSTEM ONLINE. Welkom, ${currentUser}. Wat kan ik voor je doen?` }])
       }
@@ -81,11 +84,12 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
 
   // Bericht opslaan in Supabase
   const saveMessage = async (role: 'user' | 'titan', content: string) => {
-    await supabase.from('chat_messages').insert({
+    const { error } = await supabase.from('chat_messages').insert({
       username: currentUser,
       role,
       content
     })
+    if (error) console.error('Chatbericht opslaan mislukt:', error)
   }
 
   // Chat history wissen
