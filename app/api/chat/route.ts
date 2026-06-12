@@ -2,8 +2,13 @@ import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
 import { supabase } from '@/lib/supabase'
 
-const apiKey = process.env.GEMINI_API_KEY
-const genAI = new GoogleGenerativeAI(apiKey || '')
+// Twee sporen: een gratis key (iedereen) en optioneel een betaalde key
+// (alleen de eigenaar, via de Gratis/Pro-schakelaar in de chat). De kennis
+// is gedeeld — geschiedenis en context staan in Supabase, niet bij Google.
+const freeKey = process.env.GEMINI_API_KEY
+const paidKey = process.env.GEMINI_API_KEY_PAID
+const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
+const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
 
 // Berichten per gebruiker per dag (UTC). De eigenaar is onbeperkt; dit houdt
 // de gratis Gemini-tier (gedeelde dagquota) eerlijk verdeeld over gebruikers.
@@ -25,10 +30,7 @@ Regels:
 
 export async function POST(req: NextRequest) {
   try {
-    if (!apiKey) {
-      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
-    }
-    const { message, context, username } = await req.json()
+    const { message, context, username, tier } = await req.json()
     if (!message) return new Response('message vereist', { status: 400 })
     if (!username) return new Response('username vereist', { status: 400 })
 
@@ -56,8 +58,17 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    // Pro is owner-only en vereist een geconfigureerde betaalde key;
+    // anders stil terugvallen op het gratis spoor.
+    const usePaid = tier === 'paid' && username === 'Aryan' && !!paidKey
+    const activeKey = usePaid ? paidKey : freeKey
+    if (!activeKey) {
+      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
+    }
+
+    const genAI = new GoogleGenerativeAI(activeKey)
     const model = genAI.getGenerativeModel({
-      model: 'gemini-3.1-flash-lite-preview',
+      model: usePaid ? paidModel : freeModel,
       systemInstruction: SYSTEM(context || '')
     })
 

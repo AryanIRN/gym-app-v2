@@ -1,7 +1,12 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
 
-const apiKey = process.env.GEMINI_API_KEY
+// Owner-only route: pak de betaalde key als die geconfigureerd is (betere
+// limieten/model voor programma-generatie), anders de gratis key.
+const apiKey = process.env.GEMINI_API_KEY_PAID || process.env.GEMINI_API_KEY
+const modelId = process.env.GEMINI_API_KEY_PAID
+  ? (process.env.GEMINI_MODEL_PAID || process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview')
+  : (process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview')
 const genAI = new GoogleGenerativeAI(apiKey || '')
 
 const PROMPT = (
@@ -72,7 +77,7 @@ export async function POST(req: NextRequest) {
     }
 
     const model = genAI.getGenerativeModel({
-      model: 'gemini-3.1-flash-lite-preview',
+      model: modelId,
       generationConfig: { responseMimeType: 'application/json' },
     })
 
