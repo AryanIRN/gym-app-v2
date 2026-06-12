@@ -78,31 +78,84 @@ function parseNote(raw: string | null | undefined): { text: string; intensity: s
 
 const isWarm = (s: SessionSet) => s.type === 'warmup' || s.type === 'opwarmset'
 
-/* simple SVG line chart (TITAN v2) — area + line over a numeric series */
-function LineChart({ data, color = 'var(--accent)', h = 110 }: { data: number[]; color?: string; h?: number }) {
+/* interactive SVG line chart (TITAN v2) — area + line, tap/sleep to inspect a point */
+interface ChartPoint { v: number; date: string }
+
+function fmtKg(v: number): string {
+  return v >= 1000 ? Math.round(v).toLocaleString('nl-NL') : String(Math.round(v * 10) / 10)
+}
+
+function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: ChartPoint[]; color?: string; h?: number }) {
+  // null = follow the newest point; a number = user picked one (clamped if the series shrinks)
+  const [picked, setPicked] = useState<number | null>(null)
+  const active = picked === null ? points.length - 1 : Math.min(picked, points.length - 1)
+
   const w = 320
-  const max = Math.max(...data)
-  const min = Math.min(...data)
+  const values = points.map(p => p.v)
+  const max = Math.max(...values)
+  const min = Math.min(...values)
   const range = max - min || 1
-  const pts: [number, number][] = data.map((v, i) => [
-    (i / Math.max(1, data.length - 1)) * w,
+  const pts: [number, number][] = values.map((v, i) => [
+    (i / Math.max(1, values.length - 1)) * w,
     h - 8 - ((v - min) / range) * (h - 24),
   ])
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
   const area = d + ` L${w},${h} L0,${h} Z`
-  const last = pts[pts.length - 1]
+  const act = pts[active]
+
+  const pick = (clientX: number, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const frac = (clientX - rect.left) / rect.width
+    const idx = Math.round(frac * (points.length - 1))
+    setPicked(Math.max(0, Math.min(points.length - 1, idx)))
+  }
+
+  // tooltip position as % of width, clamped so it never falls off the card
+  const tipPct = Math.max(14, Math.min(86, (active / Math.max(1, points.length - 1)) * 100))
+
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block' }}>
-      <defs>
-        <linearGradient id="lc" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.22" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill="url(#lc)" />
-      <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {last && <circle cx={last[0]} cy={last[1]} r="4" fill={color} />}
-    </svg>
+    <div
+      style={{ position: 'relative', touchAction: 'pan-y', cursor: 'crosshair', paddingTop: 22 }}
+      onPointerDown={e => pick(e.clientX, e.currentTarget)}
+      onPointerMove={e => { if (e.buttons > 0 || e.pointerType === 'mouse') pick(e.clientX, e.currentTarget) }}
+    >
+      {/* floating value label for the active point */}
+      {points[active] && (
+        <div style={{
+          position: 'absolute', top: 0, left: `${tipPct}%`, transform: 'translateX(-50%)',
+          pointerEvents: 'none', whiteSpace: 'nowrap', display: 'flex', alignItems: 'baseline', gap: 5,
+          background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 8, padding: '3px 9px',
+        }}>
+          <span className="num" style={{ fontSize: 13, color }}>{fmtKg(points[active].v)}</span>
+          <span style={{ fontSize: 9, color: 'var(--text-4)' }}>kg</span>
+          <span className="sub" style={{ fontSize: 10, color: 'var(--text-3)' }}>{fmtDate(points[active].date)}</span>
+        </div>
+      )}
+
+      <div style={{ position: 'relative' }}>
+        {/* y-axis hints so de schaal nooit gokwerk is */}
+        <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-4)', pointerEvents: 'none' }}>{fmtKg(max)}</span>
+        <span className="num" style={{ position: 'absolute', bottom: 2, left: 2, fontSize: 9.5, color: 'var(--text-4)', pointerEvents: 'none' }}>{fmtKg(min)}</span>
+
+        <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block' }}>
+          <defs>
+            <linearGradient id="lc" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill="url(#lc)" />
+          <path d={d} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          {act && (
+            <>
+              <line x1={act[0]} y1={0} x2={act[0]} y2={h} stroke="var(--line-strong)" strokeWidth="1" strokeDasharray="3 3" />
+              <circle cx={act[0]} cy={act[1]} r="4.5" fill={color} stroke="var(--surface)" strokeWidth="2" />
+            </>
+          )}
+        </svg>
+      </div>
+    </div>
   )
 }
 
@@ -246,12 +299,14 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
   const [metric, setMetric] = useState<ChartMetric>('peak')
   const [openSession, setOpenSession] = useState<string | null>(null)
 
-  const chart = ex.sessions.map(s => s[metric]).filter(v => v > 0)
+  const chart = ex.sessions
+    .filter(s => s[metric] > 0)
+    .map(s => ({ v: s[metric], date: s.date }))
   const hasChart = chart.length >= 2
 
   // growth delta (%) from first to last charted point
-  const deltaPct = hasChart && chart[0] > 0
-    ? Math.round(((chart[chart.length - 1] - chart[0]) / chart[0]) * 100)
+  const deltaPct = hasChart && chart[0].v > 0
+    ? Math.round(((chart[chart.length - 1].v - chart[0].v) / chart[0].v) * 100)
     : null
 
   const newestFirst = [...ex.sessions].reverse()
@@ -307,10 +362,10 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         </div>
         {hasChart ? (
           <>
-            <LineChart data={chart} />
+            <LineChart points={chart} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(ex.sessions[0]?.date ?? null)}</span>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(ex.lastDone)}</span>
+              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(chart[0]?.date ?? null)}</span>
+              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(chart[chart.length - 1]?.date ?? null)}</span>
             </div>
           </>
         ) : (
@@ -479,7 +534,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
     return (
       <ExerciseDetail
         ex={selectedExercise}
-        onBack={() => { setSelectedExercise(null); if (onBack) onBack(); }}
+        onBack={() => setSelectedExercise(null)}
       />
     )
   }

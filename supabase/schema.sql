@@ -97,6 +97,9 @@ CREATE INDEX IF NOT EXISTS chat_messages_user_idx ON chat_messages (username, cr
 -- cardio_logs (per-day cardio: ja/nee + incline/snelheid/duur) is defined in
 -- supabase/migrations/20260612_cardio_logs.sql — not duplicated here.
 
+-- war_room_config (per-user War Room protocol: doel/oefening/fases als JSONB)
+-- is defined in supabase/migrations/20260612_war_room_config.sql.
+
 -- ----------------------------------------------------------------------------
 -- RPC referenced by the app but not yet used in the current UI:
 --   check_chat_access(input_password text) RETURNS boolean
