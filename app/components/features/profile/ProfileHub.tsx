@@ -55,6 +55,7 @@ const TILES: { ic: string; label: string; desc: string; view: string; gold?: boo
   { ic: 'calendar', label: 'Kalender',        desc: 'Bezoeken archief',     view: 'profile-calendar' },
   { ic: 'book',     label: 'Oefeningen',      desc: 'Codex & progressie',   view: 'profile-codex' },
   { ic: 'trophy',   label: 'Records',         desc: 'Hall of Fame',         view: 'profile-prs', gold: true },
+  { ic: 'award',    label: 'Badges',          desc: 'Prestaties & mijlpalen', view: 'profile-badges', gold: true },
   { ic: 'layers',   label: "Schema's",        desc: 'Templates',            view: 'profile-templates' },
   { ic: 'dumbbell', label: 'Mijn oefeningen', desc: 'Beheer & bewerk',      view: 'profile-exercises' },
   { ic: 'trophy',   label: 'Leaderboard',     desc: 'Globale ranglijst',    view: 'profile-leaderboard' },
