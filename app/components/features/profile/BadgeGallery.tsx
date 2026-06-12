@@ -103,35 +103,55 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
         </div>
       </div>
 
-      {/* detail van de aangetikte badge */}
+      {/* badge-detail als bottom sheet, zodat je nooit hoeft te scrollen */}
       {selectedBadge && (
-        <div
-          className={'card anim-up' + (selectedBadge.unlocked ? ' pr-card' : '')}
-          style={{ display: 'flex', alignItems: 'center', gap: 13 }}
-          onClick={() => setSelected(null)}
-        >
-          <div style={{
-            width: 44, height: 44, borderRadius: 13, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: selectedBadge.unlocked ? 'var(--gold-soft)' : 'var(--surface-2)',
-            border: '1px solid ' + (selectedBadge.unlocked ? 'rgba(245,180,60,0.3)' : 'var(--line)'),
-          }}>
-            <Icon name={selectedBadge.icon} size={20} color={selectedBadge.unlocked ? selectedBadge.color : 'var(--text-4)'} />
-          </div>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontWeight: 700, fontSize: 15 }}>{selectedBadge.naam}</p>
-            <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{selectedBadge.desc}</p>
-            {!selectedBadge.unlocked && (
-              <div style={{ marginTop: 8 }}>
-                <div className="bar" style={{ height: 6 }}>
-                  <i style={{ width: `${Math.min(100, (selectedBadge.value / selectedBadge.target) * 100)}%` }} />
-                </div>
-                <p className="sub num" style={{ fontSize: 11, color: 'var(--text-3)', marginTop: 5 }}>{fmtValue(selectedBadge)}</p>
+        <>
+          <div className="scrim anim-in" onClick={() => setSelected(null)} />
+          <div className="sheet anim-sheet">
+            <div className="sheet-grab" />
+            <div style={{ textAlign: 'center', padding: '8px 0 22px' }}>
+              <div style={{
+                width: 74, height: 74, borderRadius: 22, margin: '0 auto 14px',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                background: selectedBadge.unlocked ? 'var(--gold-soft)' : 'var(--surface-2)',
+                border: '1px solid ' + (selectedBadge.unlocked ? 'rgba(245,180,60,0.35)' : 'var(--line)'),
+                boxShadow: selectedBadge.unlocked ? '0 0 32px var(--gold-glow)' : 'none',
+              }}>
+                <Icon name={selectedBadge.icon} size={32} color={selectedBadge.unlocked ? selectedBadge.color : 'var(--text-4)'} />
               </div>
-            )}
+              <p className="eyebrow" style={{ color: selectedBadge.unlocked ? 'var(--gold)' : 'var(--text-3)' }}>
+                {selectedBadge.group}
+              </p>
+              <h2 className="h1" style={{ fontSize: 24, marginTop: 6 }}>{selectedBadge.naam}</h2>
+              <p className="sub" style={{ color: 'var(--text-2)', marginTop: 8, maxWidth: 280, marginInline: 'auto' }}>
+                {selectedBadge.desc}
+              </p>
+
+              {selectedBadge.unlocked ? (
+                <p className="sub" style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 7, marginTop: 16,
+                  color: 'var(--green)', fontWeight: 700,
+                }}>
+                  <Icon name="check" size={15} color="var(--green)" stroke={2.8} /> Ontgrendeld
+                </p>
+              ) : (
+                <div style={{ marginTop: 18, maxWidth: 300, marginInline: 'auto' }}>
+                  <div className="bar" style={{ height: 7 }}>
+                    <i style={{ width: `${Math.min(100, (selectedBadge.value / selectedBadge.target) * 100)}%` }} />
+                  </div>
+                  <p className="sub num" style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 8 }}>{fmtValue(selectedBadge)}</p>
+                </div>
+              )}
+            </div>
+            <button
+              className="btn btn-ghost btn-block"
+              style={{ background: 'var(--surface-2)', color: 'var(--text-2)' }}
+              onClick={() => setSelected(null)}
+            >
+              Sluiten
+            </button>
           </div>
-          {selectedBadge.unlocked && <Icon name="check" size={18} color="var(--green)" stroke={2.6} style={{ flexShrink: 0 }} />}
-        </div>
+        </>
       )}
 
       {/* groepen */}
