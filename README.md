@@ -28,8 +28,11 @@ workouts, and chat with an AI personal trainer ("Titan").
   sessions.
 - **PRs & analytics** — Hall of Fame, exercise codex, 1RM oracle, progress
   charts, weekly recap, "mass moved" visualizer.
-- **Road to 180** — a structured bench-press progression protocol.
-- **AI coach** — streaming chat with context from your real data (owner-only).
+- **War Room** — a configurable peaking protocol per user (goal, phases, dates),
+  with an AI generator that builds a realistic program from your logged progression.
+- **AI coach** — streaming chat with context from your real data. Open to all
+  users on the free Gemini tier with a per-user daily limit; the owner can
+  switch to a paid key ("Pro").
 - **Health Connect** — steps, calories, sleep, and workout sync (Android).
 
 ## Getting started
@@ -42,13 +45,28 @@ workouts, and chat with an AI personal trainer ("Titan").
 
 ### 2. Environment
 
-Create `.env.local` in the project root:
+Create `.env.local` in the project root (see [`.env.example`](.env.example)):
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://<your-project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-anon-key>
+
+# Gratis AI Studio key (zonder billing) — gebruikt voor alle gebruikers
 GEMINI_API_KEY=<your-gemini-key>
+
+# Optioneel: betaalde key voor het Pro-spoor (alleen de eigenaar kan dit kiezen)
+# GEMINI_API_KEY_PAID=<your-paid-gemini-key>
+
+# Optioneel: model-overrides (default: gemini-3.1-flash-lite-preview)
+# GEMINI_MODEL=gemini-3.1-flash-lite-preview
+# GEMINI_MODEL_PAID=gemini-3.1-flash-lite-preview
+
+# Optioneel: chatberichten per gebruiker per dag (eigenaar onbeperkt; default 15)
+# CHAT_DAILY_LIMIT=15
 ```
+
+> Production runs on Vercel: set the same variables in the Vercel dashboard
+> (Project → Settings → Environment Variables) and redeploy.
 
 ### 3. Database
 
@@ -97,7 +115,8 @@ app/
     features/           workout · codex · profile · chat · settings
     views/dashboard/    UnifiedCalendar
     ui/                 Toast, ConfirmDialog, Skeleton, ...
-  api/chat/route.ts     Gemini streaming endpoint (owner-only)
+  api/chat/route.ts     Gemini streaming endpoint (daily limit per user)
+  api/war-room-plan/    Gemini JSON endpoint: AI-generated War Room program
   actions.ts            Server actions (DB utilities)
 lib/
   supabase.ts           Browser Supabase client
@@ -119,9 +138,9 @@ This is a friends-only app and the data layer reflects that:
 - **Row Level Security is permissive.** Policies are `USING (true)`, so per-user
   filtering happens client-side only. Any authenticated user could read/modify
   other rows with the anon key.
-- **The AI is gated to the owner** for cost control (`username === 'Aryan'` in
-  [`api/chat/route.ts`](app/api/chat/route.ts)), but the check trusts the
-  client-supplied username.
+- **The AI runs on a free-tier key with a daily limit per user** (see
+  [`api/chat/route.ts`](app/api/chat/route.ts)); the paid "Pro" tier is gated
+  to the owner. Both checks trust the client-supplied username.
 
 If you ever open this up, switch to `auth.uid()`-based RLS and derive the user
 server-side from the Supabase session.
