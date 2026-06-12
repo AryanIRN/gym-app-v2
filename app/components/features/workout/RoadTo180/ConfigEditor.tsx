@@ -222,7 +222,11 @@ export default function ConfigEditor({
       })
       if (!res.ok) throw new Error(await res.text())
 
-      const plan = await res.json() as { baseWeight?: unknown; phases?: unknown[] }
+      const plan = await res.json() as {
+        baseWeight?: unknown
+        phases?: unknown[]
+        meta?: { tier?: string; model?: string; key?: string }
+      }
       const phases = (plan.phases || [])
         .map((p, i) => sanitizePhase(p, i))
         .filter((p): p is WarRoomPhase => p !== null)
@@ -235,7 +239,11 @@ export default function ConfigEditor({
         phases,
       }))
       setOpenPhase(null)
-      toast({ message: 'AI-programma klaar — check de fases en sla op' })
+      // eigenaar ziet via welk spoor/key het plan gemaakt is (debug)
+      const debug = currentUser === 'Aryan' && plan.meta
+        ? ` (${plan.meta.tier === 'paid' ? 'Pro' : 'Gratis'} · key ${plan.meta.key})`
+        : ''
+      toast({ message: `AI-programma klaar${debug} — check de fases en sla op` })
     } catch (err) {
       console.error('AI-programma genereren mislukt:', err)
       toast({ message: 'AI-programma genereren mislukt' })

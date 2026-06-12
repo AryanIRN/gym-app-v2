@@ -25,6 +25,8 @@ interface ChatMessage {
   content: string
   usage?: unknown
   cost?: number
+  /** Debug (owner-only weergave): via welk spoor/model/key dit antwoord kwam. */
+  debug?: string
 }
 
 interface ContextLog {
@@ -227,6 +229,12 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       }
       if (!response.body) throw new Error('Stream failed')
 
+      // Debug-headers van de server: welk spoor/model/key dit antwoord geeft
+      const dbgTier = response.headers.get('X-Titan-Tier')
+      const dbgModel = response.headers.get('X-Titan-Model')
+      const dbgKey = response.headers.get('X-Titan-Key')
+      const debug = dbgTier ? `${dbgTier === 'paid' ? 'Pro' : 'Gratis'} · ${dbgModel} · key ${dbgKey}` : undefined
+
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
       let fullText = ''
@@ -239,7 +247,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         if (!started) {
           // First chunk — replace typing indicator with real message
           started = true
-          setMessages(prev => [...prev, { role: 'titan', content: fullText }])
+          setMessages(prev => [...prev, { role: 'titan', content: fullText, debug }])
         } else {
           setMessages(prev => {
             const next = [...prev]
@@ -312,7 +320,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           messages.map((m, i) => {
             const mine = m.role === 'user'
             return (
-              <div key={i} className="anim-up" style={{ display: 'flex', justifyContent: mine ? 'flex-end' : 'flex-start' }}>
+              <div key={i} className="anim-up" style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
                 <div
                   style={{
                     maxWidth: '82%',
@@ -329,6 +337,12 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                 >
                   {mine ? m.content : <div>{formatMessage(m.content)}</div>}
                 </div>
+                {/* debug-label (alleen eigenaar): welk spoor/model/key dit antwoord gaf */}
+                {!mine && m.debug && currentUser === 'Aryan' && (
+                  <span className="sub" style={{ fontSize: 9.5, color: 'var(--text-4)', marginTop: 4, paddingLeft: 6, letterSpacing: '0.04em' }}>
+                    {m.debug}
+                  </span>
+                )}
               </div>
             )
           })

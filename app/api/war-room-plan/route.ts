@@ -101,7 +101,15 @@ export async function POST(req: NextRequest) {
     if (!Array.isArray(phases) || phases.length === 0) {
       return new Response('AI-plan bevat geen fases', { status: 502 })
     }
-    return Response.json(plan)
+    return Response.json({
+      ...(plan as Record<string, unknown>),
+      // Debug: welk spoor/model/key dit plan maakte (key = laatste 4 tekens)
+      meta: {
+        tier: usePaid ? 'paid' : 'free',
+        model: usePaid ? paidModel : freeModel,
+        key: `...${activeKey.slice(-4)}`,
+      },
+    })
   } catch (err) {
     console.error('WAR ROOM PLAN ERROR:', err)
     return new Response('Interne fout', { status: 500 })

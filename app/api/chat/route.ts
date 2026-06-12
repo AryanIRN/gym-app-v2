@@ -65,10 +65,11 @@ export async function POST(req: NextRequest) {
     if (!activeKey) {
       return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
     }
+    const activeModel = usePaid ? paidModel : freeModel
 
     const genAI = new GoogleGenerativeAI(activeKey)
     const model = genAI.getGenerativeModel({
-      model: usePaid ? paidModel : freeModel,
+      model: activeModel,
       systemInstruction: SYSTEM(context || '')
     })
 
@@ -94,7 +95,11 @@ export async function POST(req: NextRequest) {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-cache',
-        'X-Accel-Buffering': 'no'
+        'X-Accel-Buffering': 'no',
+        // Debug: welk spoor/model/key dit antwoord gaf (key = laatste 4 tekens)
+        'X-Titan-Tier': usePaid ? 'paid' : 'free',
+        'X-Titan-Model': activeModel,
+        'X-Titan-Key': `...${activeKey.slice(-4)}`,
       }
     })
   } catch (err) {
