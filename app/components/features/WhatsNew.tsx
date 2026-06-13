@@ -15,7 +15,11 @@ const SEEN_KEY = 'titan_whatsnew_seen'
 export default function WhatsNew() {
   const [open, setOpen] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
-    try { return localStorage.getItem(SEEN_KEY) !== CHANGELOG_VERSION } catch { return false }
+    try {
+      // nieuwe gebruikers krijgen eerst de intro, niet het changelog
+      if (!localStorage.getItem('titan_intro_seen')) return false
+      return localStorage.getItem(SEEN_KEY) !== CHANGELOG_VERSION
+    } catch { return false }
   })
 
   useEffect(() => {

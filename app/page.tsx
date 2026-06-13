@@ -12,6 +12,7 @@ import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
 import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
 import ThemeFX from '@/app/components/effects/ThemeFX'
 import WhatsNew from '@/app/components/features/WhatsNew'
+import Onboarding from '@/app/components/features/Onboarding'
 
 const GOLD_WASH_VIEWS = new Set(['profile-prs', 'road-to-180'])
 
@@ -83,6 +84,9 @@ export default function Home() {
 
       {/* "Wat is er nieuw" — verschijnt na een update, of via Instellingen */}
       <WhatsNew />
+
+      {/* Geleide intro voor nieuwe gebruikers (of opnieuw via Instellingen) */}
+      <Onboarding />
     </div>
   )
 }
