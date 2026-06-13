@@ -29,11 +29,11 @@ const THEMES: {
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
   { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
   { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111' },
+  { id: 'brutal-noir', name: 'Brutaal Zwart', desc: 'Zwart, witte randen', bg: '#080808', surface: '#121212', accent: '#B6F23D', text: '#FFFFFF', radius: 2, border: '#FFFFFF' },
+  { id: 'comic', name: 'Comic', desc: 'Pop-art halftoon', bg: '#FFF1CC', surface: '#FFFFFF', accent: '#2B6CFF', text: '#141414', radius: 8, border: '#141414' },
   { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
-  { id: 'aurora', name: 'Aurora', desc: 'Noorderlicht', bg: '#04110F', surface: '#0A201C', accent: '#2DE8C8', text: '#E8FFF8', radius: 14 },
-  { id: 'sakura', name: 'Sakura', desc: 'Kersenbloesem', bg: '#FBF2F4', surface: '#FFFFFF', accent: '#E8769A', text: '#3A2A30', radius: 15 },
   { id: 'blueprint', name: 'Blueprint', desc: 'Technisch raster', bg: '#0C1116', surface: '#131A21', accent: '#5AA9E6', text: '#DCE6F0', radius: 4, mono: true },
-  { id: 'royal', name: 'Royal', desc: 'Zwart & goud', bg: '#0B0A07', surface: '#1A170F', accent: '#D4AF37', text: '#F6EFDD', radius: 10 },
+  { id: 'frost', name: 'Frost', desc: 'Matglas', bg: '#141A2E', surface: 'rgba(255,255,255,0.10)', accent: '#8AB4FF', text: '#F2F5FF', radius: 18 },
 ]
 
 type Mode = 'dark' | 'light'
