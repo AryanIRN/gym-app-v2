@@ -35,6 +35,8 @@ const THEMES: {
   { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
   { id: 'blueprint', name: 'Blueprint', desc: 'Technisch raster', bg: '#0C1116', surface: '#131A21', accent: '#5AA9E6', text: '#DCE6F0', radius: 4, mono: true },
   { id: 'notebook', name: 'Notebook', desc: 'Ruitjespapier', bg: '#FBFAF3', surface: '#FFFFFF', accent: '#2C5BD8', text: '#2A3550', radius: 8, font: 'var(--font-hand), cursive' },
+  { id: 'cosmos', name: 'Cosmos', desc: 'Sterrenveld ✨', bg: '#060914', surface: '#10172B', accent: '#8B7CFF', text: '#EAF0FF', radius: 14 },
+  { id: 'forge', name: 'Forge', desc: 'Vonken & vuur', bg: '#120A07', surface: '#211109', accent: '#FF6A2C', text: '#FBEEE6', radius: 10 },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
 ]
 
@@ -105,6 +107,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
     const root = document.documentElement
     if (val) root.setAttribute('data-theme', val)
     else root.removeAttribute('data-theme')
+    window.dispatchEvent(new Event('titan-theme-change'))
   }
 
   const changeAccent = (val: string) => {

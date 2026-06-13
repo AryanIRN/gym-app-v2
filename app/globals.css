@@ -427,6 +427,52 @@
   font-family: var(--font-geist-mono), 'Courier New', ui-monospace, monospace;
 }
 
+/* ── COSMOS — diepe ruimte, sterrenveld-effect ───────────────────── */
+[data-theme="cosmos"] {
+  --bg: #060914; --bg-2: #0A0F1F;
+  --chrome: rgba(6,9,20,0.84);
+  --surface: #10172B; --surface-2: #161F38; --surface-3: #1F2A48;
+  --line: rgba(140,160,255,0.14); --line-strong: rgba(140,160,255,0.30);
+  --text: #EAF0FF; --text-2: #A6B3DC; --text-3: #6E7BA6; --text-4: #454F73;
+  --accent: #8B7CFF; --accent-2: #ADA1FF; --on-accent: #0A0820;
+  --accent-glow: rgba(139,124,255,0.45); --accent-soft: rgba(139,124,255,0.14); --accent-line: rgba(139,124,255,0.34);
+  --gold: #FFD27A; --gold-2: #FFE0A0; --gold-soft: rgba(255,210,122,0.15); --gold-glow: rgba(255,210,122,0.38);
+  --green: #5FE0B0; --red: #FF7A92;
+  --r-card: 18px; --r-input: 14px; --r-chip: 12px;
+}
+[data-theme="cosmos"] .titan-wash {
+  opacity: 0.6; height: 480px;
+  background: radial-gradient(circle at 50% 0%, rgba(139,124,255,0.5), transparent 60%);
+}
+[data-theme="cosmos"] .card { box-shadow: 0 0 30px rgba(139,124,255,0.05); }
+[data-theme="cosmos"] .num { text-shadow: 0 0 12px rgba(139,124,255,0.25); }
+
+/* ── FORGE — gesmolten metaal, opstijgende sintels ───────────────── */
+[data-theme="forge"] {
+  --bg: #120A07; --bg-2: #190E08;
+  --chrome: rgba(18,10,7,0.86);
+  --surface: #211109; --surface-2: #2C1810; --surface-3: #3A2014;
+  --line: rgba(255,120,40,0.16); --line-strong: rgba(255,120,40,0.34);
+  --text: #FBEEE6; --text-2: #D2A98F; --text-3: #9C7358; --text-4: #5C4434;
+  --accent: #FF6A2C; --accent-2: #FF8F5C; --on-accent: #160A04;
+  --accent-glow: rgba(255,106,44,0.45); --accent-soft: rgba(255,106,44,0.15); --accent-line: rgba(255,106,44,0.36);
+  --gold: #FFB23D; --gold-2: #FFC76E; --gold-soft: rgba(255,178,61,0.15); --gold-glow: rgba(255,178,61,0.40);
+  --green: #9BCF5A; --red: #FF5050;
+  --r-card: 12px; --r-input: 9px; --r-chip: 8px;
+}
+[data-theme="forge"] .titan-wash {
+  opacity: 0.55; height: 420px; top: auto; bottom: -120px;
+  background: radial-gradient(circle at 50% 100%, rgba(255,106,44,0.5), transparent 60%);
+}
+[data-theme="forge"] .card { box-shadow: 0 0 26px rgba(255,106,44,0.05); }
+[data-theme="forge"] .h1 { text-shadow: 0 0 16px rgba(255,106,44,0.22); }
+
+/* ── geanimeerde thema-achtergrond (canvas) ──────────────────────── */
+.theme-fx {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none;
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {

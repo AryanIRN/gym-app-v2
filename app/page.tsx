@@ -10,6 +10,7 @@ import TitanHeader from '@/app/components/layout/TitanHeader'
 import TitanBottomNav from '@/app/components/layout/TitanBottomNav'
 import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
 import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
+import ThemeFX from '@/app/components/effects/ThemeFX'
 
 const GOLD_WASH_VIEWS = new Set(['profile-prs', 'road-to-180'])
 
@@ -44,6 +45,7 @@ export default function Home() {
   return (
     <div className={'titan' + (ready ? ' go' : '')}>
       <div className={'titan-wash' + (goldWash ? ' gold' : '')} />
+      <ThemeFX />
 
       <TitanHeader
         currentUser={auth.currentUser}

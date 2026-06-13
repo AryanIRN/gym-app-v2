@@ -31,6 +31,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     else root.removeAttribute('data-accent')
     root.setAttribute('data-mode', mode)
     root.setAttribute('data-density', density)
+    window.dispatchEvent(new Event('titan-theme-change'))
   }, [])
 
   // --- 2. FETCH WEEKLY GOAL ---
