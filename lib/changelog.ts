@@ -1,0 +1,39 @@
+/**
+ * Changelog voor het "Wat is er nieuw"-scherm. De nieuwste versie staat
+ * bovenaan; WhatsNew toont die zodra CHANGELOG_VERSION afwijkt van wat de
+ * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
+ * voeg een entry toe bij elke release.
+ */
+export const CHANGELOG_VERSION = '2.1'
+
+export interface ChangelogEntry {
+  version: string
+  date: string
+  features: string[]
+  fixes: string[]
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.1',
+    date: '13 juni 2026',
+    features: [
+      'Cardio per dag loggen: ja/nee, plus incline, snelheid en duur.',
+      'Codex-grafieken: tik of sleep over de grafiek om per sessie het exacte gewicht en de datum te zien.',
+      'War Room voor iedereen én volledig instelbaar — kies je eigen oefening, doel en fases.',
+      'Laat Titan AI een compleet, realistisch trainingsprogramma bouwen op basis van je echte progressie.',
+      'TITAN AI-chat nu voor iedereen (met een eerlijk daglimiet); de eigenaar kan wisselen tussen gratis en Pro.',
+      'Badges: 38 prestaties die je hele trainingsgeschiedenis belonen.',
+      '12 thema’s — van Terminal en Comic tot Blueprint, Arcade, Cosmos en Forge.',
+      'Geanimeerde achtergronden per thema: matrix-regen, sterrenveld, opstijgende vonken en meer.',
+    ],
+    fixes: [
+      'Geleide sessie: ingevulde sets blijven nu bewaard als je terug navigeert naar een eerdere oefening.',
+      'De terug-knop in de Codex gaat terug naar de lijst in plaats van naar je profiel.',
+      'Chatgeschiedenis bleef niet altijd bewaard — opgelost.',
+      'De AI ziet nu je volledige trainingsgeschiedenis en mist geen oudere sessies meer.',
+      'Het badge-detail opent nu netjes als pop-up in beeld.',
+      'Thema-lettertypes worden nu correct toegepast.',
+    ],
+  },
+]

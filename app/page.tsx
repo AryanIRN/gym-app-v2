@@ -11,6 +11,7 @@ import TitanBottomNav from '@/app/components/layout/TitanBottomNav'
 import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
 import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
 import ThemeFX from '@/app/components/effects/ThemeFX'
+import WhatsNew from '@/app/components/features/WhatsNew'
 
 const GOLD_WASH_VIEWS = new Set(['profile-prs', 'road-to-180'])
 
@@ -79,6 +80,9 @@ export default function Home() {
           onLogSaved={data.triggerRefresh}
         />
       )}
+
+      {/* "Wat is er nieuw" — verschijnt na een update, of via Instellingen */}
+      <WhatsNew />
     </div>
   )
 }
