@@ -24,16 +24,16 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
 const THEMES: {
   id: string; name: string; desc: string
   bg: string; surface: string; accent: string; text: string
-  radius: number; border?: string; mono?: boolean
+  radius: number; border?: string; mono?: boolean; soft?: boolean
 }[] = [
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
   { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
   { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111' },
-  { id: 'brutal-noir', name: 'Brutaal Zwart', desc: 'Zwart, witte randen', bg: '#080808', surface: '#121212', accent: '#B6F23D', text: '#FFFFFF', radius: 2, border: '#FFFFFF' },
+  { id: 'brutal-noir', name: 'Brutaal Zwart', desc: 'Zwart, witte randen', bg: '#080808', surface: '#121212', accent: '#FF6A00', text: '#FFFFFF', radius: 2, border: '#FFFFFF' },
   { id: 'comic', name: 'Comic', desc: 'Pop-art halftoon', bg: '#FFF1CC', surface: '#FFFFFF', accent: '#2B6CFF', text: '#141414', radius: 8, border: '#141414' },
   { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
   { id: 'blueprint', name: 'Blueprint', desc: 'Technisch raster', bg: '#0C1116', surface: '#131A21', accent: '#5AA9E6', text: '#DCE6F0', radius: 4, mono: true },
-  { id: 'frost', name: 'Frost', desc: 'Matglas', bg: '#141A2E', surface: 'rgba(255,255,255,0.10)', accent: '#8AB4FF', text: '#F2F5FF', radius: 18 },
+  { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
 ]
 
 type Mode = 'dark' | 'light'
@@ -245,8 +245,10 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                 }}>
                   <div style={{
                     background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1,
-                    border: t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
-                    boxShadow: t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
+                    border: t.soft ? 'none' : t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
+                    boxShadow: t.soft
+                      ? '3px 3px 7px rgba(150,140,195,0.55), -3px -3px 7px rgba(255,255,255,0.9)'
+                      : t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
                   }}>
                     <div style={{
                       fontSize: 10, fontWeight: 700, color: t.text,
