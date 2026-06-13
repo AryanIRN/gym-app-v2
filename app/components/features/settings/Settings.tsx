@@ -456,7 +456,13 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         )}
       </div>
 
-      <p className="sub anim-up d6" style={{ textAlign: 'center', color: 'var(--text-4)', fontSize: 11 }}>TITAN · v2.0</p>
+      <button
+        className="sub anim-up d6"
+        onClick={() => window.dispatchEvent(new Event('titan-open-whatsnew'))}
+        style={{ textAlign: 'center', color: 'var(--text-4)', fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
+      >
+        TITAN · v2.1 — wat is er nieuw?
+      </button>
     </div>
   )
 }
