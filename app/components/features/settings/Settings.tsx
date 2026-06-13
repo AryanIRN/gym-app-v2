@@ -461,6 +461,20 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         )}
       </div>
 
+      {/* rondleiding opnieuw bekijken */}
+      <button
+        className="anim-up d6"
+        onClick={() => window.dispatchEvent(new Event('titan-open-intro'))}
+        style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+          background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12,
+          padding: '12px', color: 'var(--text-2)', cursor: 'pointer',
+          fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: 13.5,
+        }}
+      >
+        <Icon name="play" size={14} /> Rondleiding opnieuw bekijken
+      </button>
+
       <button
         className="sub anim-up d6"
         onClick={() => window.dispatchEvent(new Event('titan-open-whatsnew'))}
