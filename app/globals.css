@@ -391,6 +391,42 @@
 [data-theme="notebook"] .set-input,
 [data-theme="notebook"] input { background: #FFFFFF; }
 
+/* Thema-fonts direct op de elementen (één var-niveau i.p.v. via --font-ui,
+   wat in sommige WebViews niet doorkomt). Fallback naar systeemfonts. */
+[data-theme="arcade"] .titan,
+[data-theme="arcade"] .num,
+[data-theme="arcade"] .chip,
+[data-theme="arcade"] .seg button,
+[data-theme="arcade"] input,
+[data-theme="arcade"] textarea,
+[data-theme="arcade"] .set-input,
+[data-theme="arcade"] button {
+  font-family: var(--font-pixel), 'Courier New', ui-monospace, monospace;
+}
+[data-theme="notebook"] .titan,
+[data-theme="notebook"] .num,
+[data-theme="notebook"] .chip,
+[data-theme="notebook"] .seg button,
+[data-theme="notebook"] input,
+[data-theme="notebook"] textarea,
+[data-theme="notebook"] .set-input,
+[data-theme="notebook"] button {
+  font-family: var(--font-hand), 'Segoe Print', 'Bradley Hand', cursive;
+}
+[data-theme="terminal"] .titan,
+[data-theme="terminal"] .num,
+[data-theme="terminal"] .chip,
+[data-theme="terminal"] .seg button,
+[data-theme="terminal"] input,
+[data-theme="terminal"] textarea,
+[data-theme="terminal"] .set-input,
+[data-theme="terminal"] button {
+  font-family: var(--font-geist-mono), 'Courier New', ui-monospace, monospace;
+}
+[data-theme="blueprint"] .num {
+  font-family: var(--font-geist-mono), 'Courier New', ui-monospace, monospace;
+}
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
