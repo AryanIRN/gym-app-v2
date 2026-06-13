@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import confetti from 'canvas-confetti'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs } from '@/lib/logs'
@@ -103,12 +104,13 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
         </div>
       </div>
 
-      {/* badge-detail als bottom sheet. .scrim/.sheet zijn absoluut
-          gepositioneerd; de fixed wrapper pint ze aan de viewport zodat de
-          sheet altijd in beeld opent, ongeacht de scrollpositie. */}
-      {selectedBadge && (
+      {/* badge-detail als bottom sheet. Via een portal naar <body>: de
+          .anim-in transform-wrapper om de views maakt anders een containing
+          block waardoor position:fixed aan de pagina blijft plakken i.p.v.
+          aan het scherm. */}
+      {selectedBadge && createPortal(
         <div style={{ position: 'fixed', inset: 0, zIndex: 120 }}>
-          <div className="scrim anim-in" onClick={() => setSelected(null)} />
+          <div className="scrim anim-in" onClick={() => setSelected(null)} style={{ position: 'absolute' }} />
           <div className="sheet anim-sheet">
             <div className="sheet-grab" />
             <div style={{ textAlign: 'center', padding: '8px 0 22px' }}>
@@ -153,7 +155,8 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
               Sluiten
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* groepen */}
