@@ -24,15 +24,17 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
 const THEMES: {
   id: string; name: string; desc: string
   bg: string; surface: string; accent: string; text: string
-  radius: number; border?: string; mono?: boolean; soft?: boolean
+  radius: number; border?: string; mono?: boolean; soft?: boolean; font?: string
 }[] = [
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
   { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
   { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111' },
   { id: 'brutal-noir', name: 'Brutaal Zwart', desc: 'Zwart, witte randen', bg: '#080808', surface: '#121212', accent: '#FF6A00', text: '#FFFFFF', radius: 2, border: '#FFFFFF' },
   { id: 'comic', name: 'Comic', desc: 'Pop-art halftoon', bg: '#FFF1CC', surface: '#FFFFFF', accent: '#2B6CFF', text: '#141414', radius: 8, border: '#141414' },
+  { id: 'arcade', name: 'Arcade', desc: '8-bit pixels', bg: '#0A0118', surface: '#190A33', accent: '#00F0FF', text: '#FDF6FF', radius: 2, font: 'var(--font-pixel), monospace' },
   { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
   { id: 'blueprint', name: 'Blueprint', desc: 'Technisch raster', bg: '#0C1116', surface: '#131A21', accent: '#5AA9E6', text: '#DCE6F0', radius: 4, mono: true },
+  { id: 'notebook', name: 'Notebook', desc: 'Ruitjespapier', bg: '#FBFAF3', surface: '#FFFFFF', accent: '#2C5BD8', text: '#2A3550', radius: 8, font: 'var(--font-hand), cursive' },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
 ]
 
@@ -252,7 +254,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                   }}>
                     <div style={{
                       fontSize: 10, fontWeight: 700, color: t.text,
-                      fontFamily: t.mono ? 'var(--font-geist-mono), monospace' : 'inherit',
+                      fontFamily: t.font ?? (t.mono ? 'var(--font-geist-mono), monospace' : 'inherit'),
                       letterSpacing: t.mono ? 0 : '-0.01em',
                     }}>
                       120<span style={{ opacity: 0.5, fontSize: 8 }}>kg</span>

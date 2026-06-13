@@ -331,6 +331,66 @@
 }
 [data-theme="clay"] .nav-inner { box-shadow: 8px 8px 22px rgba(150,140,195,0.5), -8px -8px 22px rgba(255,255,255,0.85); }
 
+/* ── ARCADE — 8-bit pixel, neon op zwart, chunky ─────────────────── */
+[data-theme="arcade"] {
+  --bg: #0A0118; --bg-2: #11042A;
+  --chrome: rgba(10,1,24,0.88);
+  --surface: #190A33; --surface-2: #231050; --surface-3: #2E1668;
+  --line: rgba(0,240,255,0.20); --line-strong: rgba(0,240,255,0.42);
+  --text: #FDF6FF; --text-2: #C0A6F0; --text-3: #8A6FC8; --text-4: #5A4590;
+  --accent: #00F0FF; --accent-2: #6BF7FF; --on-accent: #06121A;
+  --accent-glow: rgba(0,240,255,0.40); --accent-soft: rgba(0,240,255,0.13); --accent-line: rgba(0,240,255,0.40);
+  --gold: #FFE500; --gold-2: #FFF35C; --gold-soft: rgba(255,229,0,0.15); --gold-glow: rgba(255,229,0,0.40);
+  --green: #2BFF88; --red: #FF3B6B;
+  --r-card: 2px; --r-input: 2px; --r-chip: 2px;
+  --font-ui: var(--font-pixel), ui-monospace, monospace;
+  --font-num: var(--font-pixel), ui-monospace, monospace;
+}
+[data-theme="arcade"] .titan { letter-spacing: 0; }
+[data-theme="arcade"] .titan-wash {
+  opacity: 0.6; height: 420px;
+  background: linear-gradient(135deg, rgba(0,240,255,0.4), rgba(255,46,151,0.34));
+}
+[data-theme="arcade"] .card,
+[data-theme="arcade"] .tile { border: 2px solid var(--accent-line); box-shadow: 0 0 0 2px var(--bg), 4px 4px 0 rgba(0,240,255,0.25); }
+[data-theme="arcade"] .h1 { text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 2px 2px 0 var(--accent-glow); }
+[data-theme="arcade"] .h1, [data-theme="arcade"] .h2, [data-theme="arcade"] .num { line-height: 1.4; }
+[data-theme="arcade"] .seg button.on { background: var(--accent); color: var(--on-accent); }
+
+/* ── NOTEBOOK — handgeschreven op ruitjespapier ──────────────────── */
+[data-theme="notebook"] {
+  --bg: #FBFAF3; --bg-2: #FFFFFF;
+  --chrome: rgba(251,250,243,0.88);
+  --surface: #FFFFFF; --surface-2: #F4F2E6; --surface-3: #E9E6D4;
+  --line: rgba(40,55,80,0.14); --line-strong: rgba(40,55,80,0.26);
+  --text: #2A3550; --text-2: #5A6580; --text-3: #8A93A8; --text-4: #B6BCC8;
+  --accent: #2C5BD8; --accent-2: #5179E8; --on-accent: #FFFFFF;
+  --accent-glow: rgba(44,91,216,0.22); --accent-soft: rgba(44,91,216,0.10); --accent-line: rgba(44,91,216,0.30);
+  --gold: #C98A1E; --gold-2: #B0760F; --gold-soft: rgba(201,138,30,0.14); --gold-glow: rgba(201,138,30,0.26);
+  --green: #3E9E63; --red: #E5484D;
+  --r-card: 10px; --r-input: 8px; --r-chip: 8px;
+  --font-ui: var(--font-hand), var(--font-geist-sans), cursive;
+  --font-num: var(--font-hand), var(--font-geist-sans), cursive;
+}
+/* ruitjespapier-achtergrond */
+[data-theme="notebook"] .titan-wash { display: none; }
+[data-theme="notebook"] .titan::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: 0.7;
+  background-image:
+    linear-gradient(rgba(40,55,80,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(40,55,80,0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+[data-theme="notebook"] .card { box-shadow: 1px 2px 0 rgba(40,55,80,0.08); }
+[data-theme="notebook"] .card,
+[data-theme="notebook"] .tile { border-color: var(--line-strong); }
+[data-theme="notebook"] .h1 { letter-spacing: 0; }
+[data-theme="notebook"] .num { font-weight: 700; letter-spacing: 0.01em; }
+[data-theme="notebook"] .eyebrow,
+[data-theme="notebook"] .stat-label { font-weight: 700; }
+[data-theme="notebook"] .set-input,
+[data-theme="notebook"] input { background: #FFFFFF; }
+
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
 body {
