@@ -13,6 +13,7 @@ import GuidedTemplateSession from '@/app/components/features/workout/GuidedTempl
 import ThemeFX from '@/app/components/effects/ThemeFX'
 import WhatsNew from '@/app/components/features/WhatsNew'
 import Onboarding from '@/app/components/features/Onboarding'
+import ProfileSetup from '@/app/components/features/ProfileSetup'
 
 const GOLD_WASH_VIEWS = new Set(['profile-prs', 'road-to-180'])
 
@@ -87,6 +88,9 @@ export default function Home() {
 
       {/* Geleide intro voor nieuwe gebruikers (of opnieuw via Instellingen) */}
       <Onboarding />
+
+      {/* Korte profiel-setup na de intro */}
+      <ProfileSetup currentUser={auth.currentUser} onWeeklyGoal={data.setWeeklyGoal} />
     </div>
   )
 }

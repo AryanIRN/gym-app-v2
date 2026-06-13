@@ -39,6 +39,8 @@ export default function Onboarding() {
       // nieuwe gebruiker niet meteen ook nog het changelog-scherm geven
       if (!localStorage.getItem(WHATSNEW_KEY)) localStorage.setItem(WHATSNEW_KEY, CHANGELOG_VERSION)
     } catch { /* ignore */ }
+    // profiel-setup laten volgen op de intro
+    window.dispatchEvent(new Event('titan-intro-done'))
   }
 
   const next = () => { if (step < STEPS.length - 1) setStep(step + 1); else finish() }
