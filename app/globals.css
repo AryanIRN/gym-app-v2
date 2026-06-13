@@ -199,32 +199,50 @@
 [data-theme="synthwave"] .num { text-shadow: 0 0 14px rgba(255,46,151,0.30); }
 [data-theme="synthwave"] .nav-inner { border: 1px solid rgba(0,229,255,0.22); }
 
-/* ── BRUTAAL ZWART — neo-brutalisme in het donker, witte randen ──── */
-[data-theme="brutal-noir"] {
-  --bg: #080808; --bg-2: #0D0D0D;
-  --chrome: rgba(8,8,8,0.94);
-  --surface: #121212; --surface-2: #1A1A1A; --surface-3: #242424;
-  --line: rgba(255,255,255,0.85); --line-strong: #FFFFFF;
-  --text: #FFFFFF; --text-2: #C8C8C8; --text-3: #8A8A8A; --text-4: #585858;
-  --accent: #FF6A00; --accent-2: #FF8A3D; --on-accent: #080808;
-  --accent-glow: rgba(255,106,0,0.32); --accent-soft: rgba(255,106,0,0.15); --accent-line: #FFFFFF;
-  --gold: #FFD23D; --gold-2: #FFE074; --gold-soft: rgba(255,210,61,0.14); --gold-glow: rgba(255,210,61,0.30);
-  --green: #5BE08B; --red: #FF5C5C;
-  --r-card: 4px; --r-input: 2px; --r-chip: 0px;
+/* ── HUD — sci-fi heads-up display, hoekhaken & scan-lijn ────────── */
+[data-theme="hud"] {
+  --bg: #04090C; --bg-2: #071217;
+  --chrome: rgba(4,9,12,0.86);
+  --surface: #0A1A1F; --surface-2: #0F262D; --surface-3: #16343D;
+  --line: rgba(46,230,214,0.18); --line-strong: rgba(46,230,214,0.40);
+  --text: #DFF7F3; --text-2: #84C4BB; --text-3: #4F857C; --text-4: #2F544E;
+  --accent: #2EE6D6; --accent-2: #6FF5E8; --on-accent: #03120F;
+  --accent-glow: rgba(46,230,214,0.40); --accent-soft: rgba(46,230,214,0.12); --accent-line: rgba(46,230,214,0.42);
+  --gold: #FFC53D; --gold-2: #FFD66E; --gold-soft: rgba(255,197,61,0.15); --gold-glow: rgba(255,197,61,0.38);
+  --green: #3DF2A0; --red: #FF5C6E;
+  --r-card: 3px; --r-input: 2px; --r-chip: 2px;
+  --font-num: var(--font-geist-mono), ui-monospace, monospace;
 }
-[data-theme="brutal-noir"] .titan-wash { display: none; }
-[data-theme="brutal-noir"] .card,
-[data-theme="brutal-noir"] .tile {
-  border: 2px solid #FFFFFF;
-  box-shadow: 4px 4px 0 #FFFFFF;
+[data-theme="hud"] .titan { letter-spacing: 0; }
+[data-theme="hud"] .titan-wash {
+  opacity: 0.5; height: 440px;
+  background: radial-gradient(circle at 50% 0%, rgba(46,230,214,0.4), transparent 62%);
 }
-[data-theme="brutal-noir"] .chip { border: 1.5px solid #FFFFFF; }
-[data-theme="brutal-noir"] .chip.on { background: #FFFFFF; color: #080808; border-color: #FFFFFF; }
-[data-theme="brutal-noir"] .seg { border: 2px solid #FFFFFF; background: var(--surface); border-radius: 4px; }
-[data-theme="brutal-noir"] .seg button.on { background: var(--accent); color: #080808; box-shadow: none; }
-[data-theme="brutal-noir"] .set-input { border: 2px solid #FFFFFF; }
-[data-theme="brutal-noir"] .nav-inner { border: 2px solid #FFFFFF; box-shadow: 4px 4px 0 #FFFFFF; }
-[data-theme="brutal-noir"] .h1 { text-transform: uppercase; letter-spacing: -0.01em; }
+/* fijn tactisch raster op de achtergrond */
+[data-theme="hud"] .titan::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; opacity: 0.5;
+  background-image:
+    linear-gradient(rgba(46,230,214,0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(46,230,214,0.045) 1px, transparent 1px);
+  background-size: 30px 30px;
+}
+/* hoekhaken (brackets) op kaarten — twee tegenoverliggende hoeken */
+[data-theme="hud"] .card { position: relative; }
+[data-theme="hud"] .card::before,
+[data-theme="hud"] .card::after {
+  content: ''; position: absolute; width: 12px; height: 12px; pointer-events: none;
+  border-color: var(--accent); border-style: solid; border-width: 0;
+}
+[data-theme="hud"] .card::before { top: 5px; left: 5px; border-top-width: 2px; border-left-width: 2px; }
+[data-theme="hud"] .card::after { bottom: 5px; right: 5px; border-bottom-width: 2px; border-right-width: 2px; }
+[data-theme="hud"] .h1, [data-theme="hud"] .h2 { text-transform: uppercase; letter-spacing: 0.04em; }
+[data-theme="hud"] .eyebrow, [data-theme="hud"] .stat-label { letter-spacing: 0.2em; color: var(--accent-2); }
+[data-theme="hud"] .seg button.on { background: var(--accent); color: var(--on-accent); }
+[data-theme="hud"] .num {
+  font-family: var(--font-geist-mono), 'Courier New', ui-monospace, monospace;
+  text-shadow: 0 0 10px rgba(46,230,214,0.3);
+}
+
 
 /* ── COMIC — pop-art, halftoon-stippen, dikke outlines, bonkig ───── */
 [data-theme="comic"] {

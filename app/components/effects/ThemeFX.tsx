@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
  * en pauzeert wanneer het tabblad verborgen is. Het canvas zit achter de
  * content (z-index 0) en vangt geen tikken op (pointer-events: none).
  */
-type FX = 'matrix' | 'grid' | 'pixels' | 'stars' | 'embers'
+type FX = 'matrix' | 'grid' | 'pixels' | 'stars' | 'embers' | 'scan'
 
 const THEME_FX: Record<string, FX> = {
   terminal: 'matrix',
@@ -15,6 +15,7 @@ const THEME_FX: Record<string, FX> = {
   arcade: 'pixels',
   cosmos: 'stars',
   forge: 'embers',
+  hud: 'scan',
 }
 
 interface RGB { r: number; g: number; b: number }
@@ -166,6 +167,30 @@ export default function ThemeFX() {
           ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 5, shoot.y - shoot.vy * 5); ctx.stroke()
           if (shoot.life <= 0 || shoot.x > W) shoot = null
         }
+      }
+    } else if (fx === 'scan') {
+      // HUD: een lichtgevende scan-lijn die naar beneden sweept + zwevende ticks
+      let y = 0
+      const ticks = new Array(Math.min(40, Math.round(W / 16))).fill(0).map(() => ({
+        x: Math.random() * W, y: Math.random() * H, a: 0.2 + Math.random() * 0.5,
+      }))
+      step = () => {
+        ctx.clearRect(0, 0, W, H)
+        // zwevende meetpuntjes
+        for (const t of ticks) {
+          t.y -= 0.25; if (t.y < 0) t.y = H
+          ctx.fillStyle = `rgba(${accent.r},${accent.g},${accent.b},${t.a * 0.5})`
+          ctx.fillRect(t.x, t.y, 2, 2)
+        }
+        // scan-lijn met gloed
+        y += 1.6; if (y > H + 60) y = -60
+        const grad = ctx.createLinearGradient(0, y - 50, 0, y + 6)
+        grad.addColorStop(0, 'rgba(0,0,0,0)')
+        grad.addColorStop(1, `rgba(${accent.r},${accent.g},${accent.b},0.16)`)
+        ctx.fillStyle = grad
+        ctx.fillRect(0, y - 50, W, 56)
+        ctx.fillStyle = `rgba(${accent2.r},${accent2.g},${accent2.b},0.85)`
+        ctx.fillRect(0, y, W, 2)
       }
     } else { // embers
       type E = { x: number; y: number; vy: number; vx: number; s: number; life: number }
