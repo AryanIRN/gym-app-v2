@@ -24,12 +24,12 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
 const THEMES: {
   id: string; name: string; desc: string
   bg: string; surface: string; accent: string; text: string
-  radius: number; border?: string; mono?: boolean; soft?: boolean; font?: string
+  radius: number; border?: string; mono?: boolean; soft?: boolean; font?: string; hud?: boolean
 }[] = [
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
   { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
   { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111' },
-  { id: 'brutal-noir', name: 'Brutaal Zwart', desc: 'Zwart, witte randen', bg: '#080808', surface: '#121212', accent: '#FF6A00', text: '#FFFFFF', radius: 2, border: '#FFFFFF' },
+  { id: 'hud', name: 'HUD', desc: 'Tactical scanner', bg: '#04090C', surface: '#0A1A1F', accent: '#2EE6D6', text: '#DFF7F3', radius: 3, mono: true, hud: true },
   { id: 'comic', name: 'Comic', desc: 'Pop-art halftoon', bg: '#FFF1CC', surface: '#FFFFFF', accent: '#2B6CFF', text: '#141414', radius: 8, border: '#141414' },
   { id: 'arcade', name: 'Arcade', desc: '8-bit pixels', bg: '#0A0118', surface: '#190A33', accent: '#00F0FF', text: '#FDF6FF', radius: 2, font: 'var(--font-pixel), monospace' },
   { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16 },
@@ -249,12 +249,17 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                   transition: 'border-color .2s, box-shadow .2s',
                 }}>
                   <div style={{
-                    background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1,
+                    background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1, position: 'relative',
                     border: t.soft ? 'none' : t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
                     boxShadow: t.soft
                       ? '3px 3px 7px rgba(150,140,195,0.55), -3px -3px 7px rgba(255,255,255,0.9)'
                       : t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
                   }}>
+                    {/* HUD: hoekhaken in de preview */}
+                    {t.hud && <>
+                      <span style={{ position: 'absolute', top: 3, left: 3, width: 7, height: 7, borderTop: `1.5px solid ${t.accent}`, borderLeft: `1.5px solid ${t.accent}` }} />
+                      <span style={{ position: 'absolute', bottom: 3, right: 3, width: 7, height: 7, borderBottom: `1.5px solid ${t.accent}`, borderRight: `1.5px solid ${t.accent}` }} />
+                    </>}
                     <div style={{
                       fontSize: 10, fontWeight: 700, color: t.text,
                       fontFamily: t.font ?? (t.mono ? 'var(--font-geist-mono), monospace' : 'inherit'),
