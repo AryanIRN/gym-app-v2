@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Saira_Condensed } from "next/font/google";
+import { Geist, Geist_Mono, Saira_Condensed, Pixelify_Sans, Caveat } from "next/font/google";
 import "./globals.css";
 import Providers from "./providers";
 
@@ -16,6 +16,19 @@ const geistMono = Geist_Mono({
 // Numeric / display font — all big numbers, the wordmark, set tags.
 const sairaCondensed = Saira_Condensed({
   variable: "--font-saira",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+// Theme fonts: pixel (Arcade) en handgeschreven (Notebook).
+const pixelifySans = Pixelify_Sans({
+  variable: "--font-pixel",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const caveat = Caveat({
+  variable: "--font-hand",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
 });
@@ -59,7 +72,7 @@ export default function RootLayout({
       </head>
       <body
         suppressHydrationWarning={true}
-        className={`${geistSans.variable} ${geistMono.variable} ${sairaCondensed.variable} antialiased selection:bg-blue-500/30`}
+        className={`${geistSans.variable} ${geistMono.variable} ${sairaCondensed.variable} ${pixelifySans.variable} ${caveat.variable} antialiased selection:bg-blue-500/30`}
       >
         <Providers>{children}</Providers>
       </body>
