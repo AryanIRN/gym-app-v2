@@ -15,6 +15,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
   const [pendingLogs, setPendingLogs] = useState<LogEntry[] | null>(null)
   const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null)
+  const [focusedFriend, setFocusedFriend] = useState<string | null>(null)
   const [activeTemplateSession, setActiveTemplateSession] = useState<any | null>(null)
 
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
@@ -65,6 +66,12 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  const viewFriend = (name: string) => {
+    setFocusedFriend(name)
+    setCurrentView('friend-profile')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   const applyTemplate = (logs: LogEntry[]) => {
     setPendingLogs(logs)
     triggerRefresh()
@@ -98,6 +105,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     pendingLogs, setPendingLogs,
     weeklyGoal, setWeeklyGoal,
     focusedExercise, setFocusedExercise,
+    focusedFriend, setFocusedFriend,
     activeTemplateSession,
 
     // Actions
@@ -107,6 +115,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     exitGuidedSession,
     goToDay,
     startEditing,
-    viewExercise
+    viewExercise,
+    viewFriend
   }
 }

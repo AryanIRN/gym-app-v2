@@ -100,6 +100,9 @@ CREATE INDEX IF NOT EXISTS chat_messages_user_idx ON chat_messages (username, cr
 -- war_room_config (per-user War Room protocol: doel/oefening/fases als JSONB)
 -- is defined in supabase/migrations/20260612_war_room_config.sql.
 
+-- friends + user_bio.friend_code/is_private (vriendenlijst + privacy) zijn
+-- gedefinieerd in supabase/migrations/20260614_friends.sql.
+
 -- ----------------------------------------------------------------------------
 -- RPC referenced by the app but not yet used in the current UI:
 --   check_chat_access(input_password text) RETURNS boolean

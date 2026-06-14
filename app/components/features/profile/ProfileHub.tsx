@@ -58,6 +58,7 @@ const TILES: { ic: string; label: string; desc: string; view: string; gold?: boo
   { ic: 'award',    label: 'Badges',          desc: 'Prestaties & mijlpalen', view: 'profile-badges', gold: true },
   { ic: 'layers',   label: "Schema's",        desc: 'Templates',            view: 'profile-templates' },
   { ic: 'dumbbell', label: 'Mijn oefeningen', desc: 'Beheer & bewerk',      view: 'profile-exercises' },
+  { ic: 'user',     label: 'Vrienden',        desc: 'Volg & bekijk',        view: 'profile-friends' },
   { ic: 'trophy',   label: 'Leaderboard',     desc: 'Globale ranglijst',    view: 'profile-leaderboard' },
 ]
 

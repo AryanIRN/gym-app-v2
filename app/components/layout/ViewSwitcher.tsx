@@ -27,6 +27,8 @@ const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profil
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
 const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
 const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
+const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
+const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -168,6 +170,14 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
 
     case 'profile-badges':
       return <BadgeGallery currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-friends':
+      return <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
+
+    case 'friend-profile':
+      return data.focusedFriend
+        ? <FriendProfile username={data.focusedFriend} onBack={() => setCurrentView('profile-friends')} />
+        : <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
 
     case 'profile-templates':
       return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} onBack={goProfile} />
