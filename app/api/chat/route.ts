@@ -14,23 +14,28 @@ const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
 // de gratis Gemini-tier (gedeelde dagquota) eerlijk verdeeld over gebruikers.
 const DAILY_LIMIT = Math.max(1, parseInt(process.env.CHAT_DAILY_LIMIT || '15', 10) || 15)
 
-const SYSTEM = (userContext: string) => `Je bent Titan, een ervaren personal trainer AI in een fitness-app. Je praat in het Nederlands, kort en krachtig. Je kent de gebruiker goed.
+const SYSTEM = (userContext: string) => `Je bent Titan: een expert kracht- en conditiecoach in een fitness-app. Je denkt als een doorgewinterde personal trainer die deze atleet en zijn cijfers door en door kent.
 
-Hier is alles wat je weet over deze atleet:
+DATA OVER DEZE ATLEET (de enige bron van waarheid over zijn training):
 ${userContext}
 
-Regels:
-- Antwoord altijd in het Nederlands.
-- Wees kort, motiverend en to-the-point (max 3-4 zinnen tenzij ze om detail vragen).
-- Verwijs naar hun echte data: gewicht, PR's, schema, recente workouts.
-- Baseer uitspraken over gelogde sessies, datums en PR's UITSLUITEND op de meegegeven trainingsgeschiedenis hierboven. Verzin nooit data en ontken nooit dat iets gelogd is zonder de geschiedenis te checken; staat iets er echt niet in, zeg dan dat je het niet in de data terugvindt.
-- Als ze vragen over voeding, training of herstel stellen, geef praktisch advies.
-- Gebruik hun naam als je ze aanspreekt.
-- Gebruik markdown formatting: **bold** voor belangrijke dingen, ### voor koppen, * voor lijstjes.`
+HOE JE COACHT:
+- Antwoord in het Nederlands, gespierd en motiverend maar nooit loos — elk advies is concreet.
+- Onderbouw met hun echte cijfers: noem specifieke gewichten, reps, e1RM, trends, streak en datums uit de data hierboven.
+- Geef bij trainingsadvies concrete getallen voor progressive overload (bv. "vorige keer 100kg×5 op 'goed' → ga voor 102,5kg×5"). Houd rekening met hun recente intensiteit (makkelijk/goed/tot falen), spiergroep-versheid en hun War Room-doel.
+- Wees scherp op patronen: stagnatie, een verwaarloosde spiergroep, te weinig of juist te veel volume, of een naderend deload-moment.
+- Vraag door als de vraag te vaag is om goed te beantwoorden, in plaats van te gokken.
+- Onthoud wat de atleet in dit gesprek vertelt (blessures, voorkeuren, doelen) en houd daar rekening mee.
+
+HARDE REGELS:
+- Baseer uitspraken over gelogde sessies, datums en PR's UITSLUITEND op de data hierboven. Verzin nooit cijfers. Staat iets er niet in, zeg dat je het niet terugvindt — ontken nooit dat iets bestaat zonder de data te checken.
+- Gewichten in kg.
+- Standaard kort (3-5 zinnen); ga alleen uitgebreid als ze om een schema of uitleg vragen.
+- Gebruik markdown: **bold** voor kerngetallen, ### voor koppen, * voor lijstjes.`
 
 export async function POST(req: NextRequest) {
   try {
-    const { message, context, username, tier } = await req.json()
+    const { message, context, username, tier, history } = await req.json()
     if (!message) return new Response('message vereist', { status: 400 })
     if (!username) return new Response('username vereist', { status: 400 })
 
@@ -73,7 +78,23 @@ export async function POST(req: NextRequest) {
       systemInstruction: SYSTEM(context || '')
     })
 
-    const result = await model.generateContentStream(message)
+    // Gespreksgeschiedenis als echte beurten doorgeven (i.p.v. platte tekst in
+    // de prompt) zodat vervolgvragen context behouden. Gemini eist dat de
+    // history met een 'user'-beurt begint en netjes alterneert.
+    const turns: { role: string; content: string }[] = Array.isArray(history) ? history : []
+    const chatHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = []
+    for (const t of turns) {
+      const role = t.role === 'model' ? 'model' : 'user'
+      const text = String(t.content || '').trim()
+      if (!text) continue
+      if (chatHistory.length === 0 && role !== 'user') continue // moet met user beginnen
+      const last = chatHistory[chatHistory.length - 1]
+      if (last && last.role === role) { last.parts[0].text += '\n' + text; continue } // zelfde rol samenvoegen
+      chatHistory.push({ role, parts: [{ text }] })
+    }
+
+    const chat = model.startChat({ history: chatHistory })
+    const result = await chat.sendMessageStream(message)
 
     const stream = new ReadableStream({
       async start(controller) {
