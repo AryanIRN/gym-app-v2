@@ -39,6 +39,9 @@ const THEMES: {
   { id: 'forge', name: 'Forge', desc: 'Vonken & vuur', bg: '#120A07', surface: '#211109', accent: '#FF6A2C', text: '#FBEEE6', radius: 10 },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
   { id: 'godmode', name: 'GODMODE', desc: 'PR-dagen 🔥', bg: '#0A0600', surface: '#1A1206', accent: '#FFC400', text: '#FFF7E0', radius: 14 },
+  { id: 'ocean', name: 'Ocean', desc: 'WebGL golven 🌊', bg: '#04141C', surface: '#0C2A36', accent: '#2BC7E0', text: '#E2F6FF', radius: 18 },
+  { id: 'nebula', name: 'Nebula', desc: 'WebGL halo 🌌', bg: '#0A0618', surface: '#190F35', accent: '#B07CFF', text: '#F0EAFF', radius: 18 },
+  { id: 'circuit', name: 'Circuit', desc: 'WebGL netwerk', bg: '#061410', surface: '#0C2A22', accent: '#2EE6A0', text: '#DFFFF2', radius: 6, mono: true },
 ]
 
 type Mode = 'dark' | 'light'

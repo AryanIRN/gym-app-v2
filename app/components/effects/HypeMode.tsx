@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import confetti from 'canvas-confetti'
 import { useToast } from '@/app/components/ui/Toast'
 
 /**
@@ -37,7 +38,15 @@ export default function HypeMode() {
     }
     fire()
     const id = setInterval(fire, 14000)
-    return () => clearInterval(id)
+
+    // continu vuurwerk in beestmodus
+    const GOLD = ['#FFC400', '#FF8A00', '#FFE066', '#FF4D2E']
+    const boom = () => {
+      confetti({ particleCount: 50, spread: 360, startVelocity: 32, ticks: 90, gravity: 1.1, origin: { x: Math.random(), y: Math.random() * 0.45 }, colors: GOLD, disableForReducedMotion: true })
+    }
+    const fw = setInterval(boom, 2800)
+
+    return () => { clearInterval(id); clearInterval(fw) }
   }, [on, toast])
 
   if (!on) return null
