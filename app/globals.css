@@ -513,6 +513,81 @@
 [data-theme="godmode"] .eyebrow, [data-theme="godmode"] .stat-label { color: var(--accent-2); letter-spacing: 0.18em; }
 [data-theme="godmode"] .seg button.on { background: var(--accent); color: var(--on-accent); }
 
+/* GODMODE hype-laag: pulserend energieframe + BEAST MODE-badge */
+.godmode-frame {
+  position: fixed; inset: 0; z-index: 25; pointer-events: none;
+  border: 2px solid rgba(255,196,0,0.45);
+  animation: godFrame 1.4s ease-in-out infinite;
+}
+@keyframes godFrame {
+  0%, 100% { box-shadow: inset 0 0 45px rgba(255,196,0,0.14); border-color: rgba(255,196,0,0.35); }
+  50% { box-shadow: inset 0 0 90px rgba(255,77,46,0.32); border-color: rgba(255,196,0,0.75); }
+}
+.godmode-badge {
+  position: fixed; z-index: 26; pointer-events: none;
+  left: 50%; bottom: calc(env(safe-area-inset-bottom) + 96px); transform: translateX(-50%);
+  padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--font-num); font-weight: 700; font-size: 11px; letter-spacing: 0.22em;
+  color: #1A0E00; background: linear-gradient(90deg, #FFC400, #FF8A00);
+  box-shadow: 0 0 24px rgba(255,196,0,0.6);
+  animation: godBadge 1.4s ease-in-out infinite;
+}
+@keyframes godBadge {
+  0%, 100% { transform: translateX(-50%) scale(1); box-shadow: 0 0 18px rgba(255,196,0,0.5); }
+  50% { transform: translateX(-50%) scale(1.07); box-shadow: 0 0 34px rgba(255,196,0,0.85); }
+}
+
+/* ── OCEAN — WebGL-golven (Vanta) ────────────────────────────────── */
+[data-theme="ocean"] {
+  --bg: #04141C; --bg-2: #07212C;
+  --chrome: rgba(4,20,28,0.78);
+  --surface: rgba(12,42,54,0.86); --surface-2: rgba(18,56,69,0.9); --surface-3: #1A4A59;
+  --line: rgba(43,199,224,0.16); --line-strong: rgba(43,199,224,0.34);
+  --text: #E2F6FF; --text-2: #9FCDDB; --text-3: #5E8B98; --text-4: #38545E;
+  --accent: #2BC7E0; --accent-2: #6FE0F0; --on-accent: #04141C;
+  --accent-glow: rgba(43,199,224,0.42); --accent-soft: rgba(43,199,224,0.14); --accent-line: rgba(43,199,224,0.34);
+  --gold: #FFCF6B; --gold-2: #FFDE94; --gold-soft: rgba(255,207,107,0.14); --gold-glow: rgba(255,207,107,0.34);
+  --green: #4FE0A0; --red: #FF6B7D;
+  --r-card: 18px; --r-input: 14px; --r-chip: 12px;
+}
+[data-theme="ocean"] .titan-wash { opacity: 0.5; background: linear-gradient(160deg, rgba(43,199,224,0.4), rgba(11,58,74,0.3)); }
+[data-theme="ocean"] .card { backdrop-filter: blur(8px); box-shadow: 0 8px 30px rgba(2,12,20,0.3); }
+
+/* ── NEBULA — WebGL-halo (Vanta) ─────────────────────────────────── */
+[data-theme="nebula"] {
+  --bg: #0A0618; --bg-2: #110A2A;
+  --chrome: rgba(10,6,24,0.8);
+  --surface: rgba(25,15,53,0.88); --surface-2: rgba(33,21,74,0.9); --surface-3: #2C1E63;
+  --line: rgba(176,124,255,0.16); --line-strong: rgba(176,124,255,0.34);
+  --text: #F0EAFF; --text-2: #BCA8E8; --text-3: #8470B5; --text-4: #534578;
+  --accent: #B07CFF; --accent-2: #CDA8FF; --on-accent: #0A0618;
+  --accent-glow: rgba(176,124,255,0.45); --accent-soft: rgba(176,124,255,0.14); --accent-line: rgba(176,124,255,0.34);
+  --gold: #FFD27A; --gold-2: #FFE0A0; --gold-soft: rgba(255,210,122,0.14); --gold-glow: rgba(255,210,122,0.36);
+  --green: #6FE0C0; --red: #FF7AA0;
+  --r-card: 20px; --r-input: 15px; --r-chip: 12px;
+}
+[data-theme="nebula"] .titan-wash { opacity: 0.55; background: radial-gradient(circle at 50% 20%, rgba(176,124,255,0.45), transparent 65%); }
+[data-theme="nebula"] .card { backdrop-filter: blur(8px); box-shadow: 0 0 30px rgba(176,124,255,0.06); }
+[data-theme="nebula"] .num { text-shadow: 0 0 12px rgba(176,124,255,0.3); }
+
+/* ── CIRCUIT — WebGL-net (Vanta) ─────────────────────────────────── */
+[data-theme="circuit"] {
+  --bg: #061410; --bg-2: #08201A;
+  --chrome: rgba(6,20,16,0.82);
+  --surface: rgba(12,42,34,0.88); --surface-2: rgba(17,57,46,0.9); --surface-3: #184A3C;
+  --line: rgba(46,230,160,0.18); --line-strong: rgba(46,230,160,0.36);
+  --text: #DFFFF2; --text-2: #8FCDB8; --text-3: #569079; --text-4: #34564A;
+  --accent: #2EE6A0; --accent-2: #6FF5C4; --on-accent: #04140E;
+  --accent-glow: rgba(46,230,160,0.4); --accent-soft: rgba(46,230,160,0.12); --accent-line: rgba(46,230,160,0.38);
+  --gold: #FFC53D; --gold-2: #FFD66E; --gold-soft: rgba(255,197,61,0.14); --gold-glow: rgba(255,197,61,0.34);
+  --green: #2EE6A0; --red: #FF6B6B;
+  --r-card: 6px; --r-input: 4px; --r-chip: 4px;
+  --font-num: var(--font-geist-mono), ui-monospace, monospace;
+}
+[data-theme="circuit"] .titan-wash { opacity: 0.4; background: linear-gradient(160deg, rgba(46,230,160,0.32), transparent 60%); }
+[data-theme="circuit"] .card { backdrop-filter: blur(6px); border-color: var(--line-strong); }
+[data-theme="circuit"] .num { font-family: var(--font-geist-mono), 'Courier New', monospace; }
+
 /* ── geanimeerde thema-achtergrond (canvas) ──────────────────────── */
 .theme-fx {
   position: absolute; inset: 0; width: 100%; height: 100%;

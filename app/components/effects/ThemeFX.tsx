@@ -197,11 +197,11 @@ export default function ThemeFX() {
       // GODMODE: opstijgende gouden vonken + inslaande bliksem + flits
       type P = { x: number; y: number; vy: number; vx: number; s: number; life: number }
       const mk = (): P => ({ x: Math.random() * W, y: H + 10, vy: 1 + Math.random() * 2.5, vx: (Math.random() - 0.5) * 0.6, s: 1 + Math.random() * 2.5, life: 1 })
-      const ps: P[] = new Array(Math.min(90, Math.round(W / 5))).fill(0).map(() => Object.assign(mk(), { y: Math.random() * H, life: Math.random() }))
+      const ps: P[] = new Array(Math.min(120, Math.round(W / 4))).fill(0).map(() => Object.assign(mk(), { y: Math.random() * H, life: Math.random() }))
       let bolt: [number, number][] | null = null
       let boltLife = 0
       let flash = 0
-      let nextBolt = 40 + Math.random() * 70
+      let nextBolt = 20 + Math.random() * 45
       const makeBolt = (): [number, number][] => {
         const pts: [number, number][] = []
         let cx = Math.random() * W
@@ -219,8 +219,8 @@ export default function ThemeFX() {
           ctx.fillStyle = `rgba(${gold.r},${gold.g},${gold.b},${Math.max(0, p.life)})`
           ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.29); ctx.fill()
         }
-        // bliksem plannen
-        if (--nextBolt <= 0) { bolt = makeBolt(); boltLife = 7; flash = 0.5; nextBolt = 60 + Math.random() * 110 }
+        // bliksem plannen (vaker + feller in beestmodus)
+        if (--nextBolt <= 0) { bolt = makeBolt(); boltLife = 8; flash = 0.7; nextBolt = 28 + Math.random() * 60 }
         if (bolt && boltLife > 0) {
           ctx.shadowBlur = 18; ctx.shadowColor = `rgba(${accent.r},${accent.g},${accent.b},0.9)`
           ctx.strokeStyle = `rgba(${accent.r},${accent.g},${accent.b},${0.5})`
