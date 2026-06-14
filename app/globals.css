@@ -485,6 +485,34 @@
 [data-theme="forge"] .card { box-shadow: 0 0 26px rgba(255,106,44,0.05); }
 [data-theme="forge"] .h1 { text-shadow: 0 0 16px rgba(255,106,44,0.22); }
 
+/* ── GODMODE — beestmodus voor PR-dagen: goud vuur, gloed & bliksem ─ */
+[data-theme="godmode"] {
+  --bg: #0A0600; --bg-2: #120A02;
+  --chrome: rgba(10,6,0,0.86);
+  --surface: #1A1206; --surface-2: #241808; --surface-3: #33240C;
+  --line: rgba(255,196,0,0.22); --line-strong: rgba(255,196,0,0.5);
+  --text: #FFF7E0; --text-2: #E8C870; --text-3: #B08A30; --text-4: #6E5418;
+  --accent: #FFC400; --accent-2: #FFE066; --on-accent: #1A0E00;
+  --accent-glow: rgba(255,196,0,0.6); --accent-soft: rgba(255,196,0,0.16); --accent-line: rgba(255,196,0,0.5);
+  --gold: #FFC400; --gold-2: #FFE066; --gold-soft: rgba(255,196,0,0.18); --gold-glow: rgba(255,196,0,0.6);
+  --green: #8FE04A; --red: #FF4D2E;
+  --r-card: 14px; --r-input: 10px; --r-chip: 8px;
+}
+[data-theme="godmode"] .titan-wash {
+  opacity: 0.7; height: 500px;
+  background: radial-gradient(circle at 50% 0%, rgba(255,196,0,0.55), rgba(255,77,46,0.22) 45%, transparent 70%);
+  animation: godWash 2.6s ease-in-out infinite;
+}
+@keyframes godWash { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.92; } }
+[data-theme="godmode"] .card { border-color: rgba(255,196,0,0.28); box-shadow: 0 0 28px rgba(255,196,0,0.10); }
+[data-theme="godmode"] .pr-card { box-shadow: 0 0 52px rgba(255,196,0,0.35); }
+[data-theme="godmode"] .h1, [data-theme="godmode"] .h2 {
+  text-transform: uppercase; font-style: italic; text-shadow: 0 0 24px var(--gold-glow);
+}
+[data-theme="godmode"] .num { text-shadow: 0 0 18px rgba(255,196,0,0.5); }
+[data-theme="godmode"] .eyebrow, [data-theme="godmode"] .stat-label { color: var(--accent-2); letter-spacing: 0.18em; }
+[data-theme="godmode"] .seg button.on { background: var(--accent); color: var(--on-accent); }
+
 /* ── geanimeerde thema-achtergrond (canvas) ──────────────────────── */
 .theme-fx {
   position: absolute; inset: 0; width: 100%; height: 100%;

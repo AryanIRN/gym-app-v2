@@ -38,6 +38,7 @@ const THEMES: {
   { id: 'cosmos', name: 'Cosmos', desc: 'Sterrenveld ✨', bg: '#060914', surface: '#10172B', accent: '#8B7CFF', text: '#EAF0FF', radius: 14 },
   { id: 'forge', name: 'Forge', desc: 'Vonken & vuur', bg: '#120A07', surface: '#211109', accent: '#FF6A2C', text: '#FBEEE6', radius: 10 },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
+  { id: 'godmode', name: 'GODMODE', desc: 'PR-dagen 🔥', bg: '#0A0600', surface: '#1A1206', accent: '#FFC400', text: '#FFF7E0', radius: 14 },
 ]
 
 type Mode = 'dark' | 'light'

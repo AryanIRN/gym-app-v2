@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
  * en pauzeert wanneer het tabblad verborgen is. Het canvas zit achter de
  * content (z-index 0) en vangt geen tikken op (pointer-events: none).
  */
-type FX = 'matrix' | 'grid' | 'pixels' | 'stars' | 'embers' | 'scan'
+type FX = 'matrix' | 'grid' | 'pixels' | 'stars' | 'embers' | 'scan' | 'energy'
 
 const THEME_FX: Record<string, FX> = {
   terminal: 'matrix',
@@ -16,6 +16,7 @@ const THEME_FX: Record<string, FX> = {
   cosmos: 'stars',
   forge: 'embers',
   hud: 'scan',
+  godmode: 'energy',
 }
 
 interface RGB { r: number; g: number; b: number }
@@ -191,6 +192,51 @@ export default function ThemeFX() {
         ctx.fillRect(0, y - 50, W, 56)
         ctx.fillStyle = `rgba(${accent2.r},${accent2.g},${accent2.b},0.85)`
         ctx.fillRect(0, y, W, 2)
+      }
+    } else if (fx === 'energy') {
+      // GODMODE: opstijgende gouden vonken + inslaande bliksem + flits
+      type P = { x: number; y: number; vy: number; vx: number; s: number; life: number }
+      const mk = (): P => ({ x: Math.random() * W, y: H + 10, vy: 1 + Math.random() * 2.5, vx: (Math.random() - 0.5) * 0.6, s: 1 + Math.random() * 2.5, life: 1 })
+      const ps: P[] = new Array(Math.min(90, Math.round(W / 5))).fill(0).map(() => Object.assign(mk(), { y: Math.random() * H, life: Math.random() }))
+      let bolt: [number, number][] | null = null
+      let boltLife = 0
+      let flash = 0
+      let nextBolt = 40 + Math.random() * 70
+      const makeBolt = (): [number, number][] => {
+        const pts: [number, number][] = []
+        let cx = Math.random() * W
+        const segs = 14
+        for (let i = 0; i <= segs; i++) { pts.push([cx, (i / segs) * H]); cx += (Math.random() - 0.5) * 46 }
+        return pts
+      }
+      step = () => {
+        ctx.fillStyle = `rgba(${bg.r},${bg.g},${bg.b},0.22)`
+        ctx.fillRect(0, 0, W, H)
+        // vonken
+        for (const p of ps) {
+          p.y -= p.vy; p.x += p.vx + Math.sin(p.y * 0.03) * 0.4; p.life -= 0.006
+          if (p.life <= 0 || p.y < -10) Object.assign(p, mk())
+          ctx.fillStyle = `rgba(${gold.r},${gold.g},${gold.b},${Math.max(0, p.life)})`
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 6.29); ctx.fill()
+        }
+        // bliksem plannen
+        if (--nextBolt <= 0) { bolt = makeBolt(); boltLife = 7; flash = 0.5; nextBolt = 60 + Math.random() * 110 }
+        if (bolt && boltLife > 0) {
+          ctx.shadowBlur = 18; ctx.shadowColor = `rgba(${accent.r},${accent.g},${accent.b},0.9)`
+          ctx.strokeStyle = `rgba(${accent.r},${accent.g},${accent.b},${0.5})`
+          ctx.lineWidth = 6; ctx.beginPath()
+          bolt.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke()
+          ctx.strokeStyle = `rgba(255,255,240,${Math.min(1, boltLife / 5)})`
+          ctx.lineWidth = 2; ctx.beginPath()
+          bolt.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.stroke()
+          ctx.shadowBlur = 0
+          boltLife--
+        }
+        if (flash > 0) {
+          ctx.fillStyle = `rgba(${accent2.r},${accent2.g},${accent2.b},${flash * 0.12})`
+          ctx.fillRect(0, 0, W, H)
+          flash -= 0.08
+        }
       }
     } else { // embers
       type E = { x: number; y: number; vy: number; vx: number; s: number; life: number }
