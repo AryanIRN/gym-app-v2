@@ -58,26 +58,79 @@ export async function lookupUser(query: string): Promise<FriendInfo | null> {
   return null
 }
 
+async function fetchPrivacy(names: string[]): Promise<Map<string, boolean>> {
+  if (!names.length) return new Map()
+  const { data } = await supabase.from('user_bio').select('username, is_private').in('username', names)
+  return new Map((data || []).map(b => [b.username, !!b.is_private]))
+}
+
+/** Geaccepteerde, wederzijdse vrienden (relatie in beide richtingen geteld). */
 export async function listFriends(username: string): Promise<FriendInfo[]> {
-  const { data } = await supabase.from('friends').select('friend_username').eq('username', username).order('created_at', { ascending: false })
-  const names = (data || []).map(r => r.friend_username)
-  if (!names.length) return []
-  const { data: bios } = await supabase.from('user_bio').select('username, is_private').in('username', names)
-  const priv = new Map((bios || []).map(b => [b.username, !!b.is_private]))
+  const { data } = await supabase
+    .from('friends')
+    .select('username, friend_username, created_at')
+    .eq('status', 'accepted')
+    .or(`username.eq.${username},friend_username.eq.${username}`)
+    .order('created_at', { ascending: false })
+  const names = (data || []).map(r => (r.username === username ? r.friend_username : r.username))
+  const priv = await fetchPrivacy(names)
   return names.map(n => ({ username: n, isPrivate: priv.get(n) ?? false }))
 }
 
-export async function addFriend(username: string, friendUsername: string): Promise<{ error: string | null }> {
-  if (friendUsername.toLowerCase() === username.toLowerCase()) return { error: 'Dat ben jij 😄' }
-  const { error } = await supabase.from('friends').upsert(
-    { username, friend_username: friendUsername },
-    { onConflict: 'username,friend_username' }
-  )
-  return { error: error ? 'Toevoegen mislukt' : null }
+/** Binnenkomende verzoeken (mensen die jou hebben toegevoegd). */
+export async function listIncomingRequests(username: string): Promise<string[]> {
+  const { data } = await supabase
+    .from('friends')
+    .select('username')
+    .eq('friend_username', username)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+  return (data || []).map(r => r.username)
 }
 
-export async function removeFriend(username: string, friendUsername: string): Promise<boolean> {
-  const { error } = await supabase.from('friends').delete().eq('username', username).eq('friend_username', friendUsername)
+/**
+ * Stuur een vriendverzoek. Heeft de ander jou al uitgenodigd, dan wordt dat
+ * meteen geaccepteerd (jullie zijn dan direct vrienden).
+ */
+export async function requestFriend(me: string, other: string): Promise<{ message: string; accepted: boolean }> {
+  if (other.toLowerCase() === me.toLowerCase()) return { message: 'Dat ben jij 😄', accepted: false }
+  const { data } = await supabase
+    .from('friends')
+    .select('username, friend_username, status')
+    .or(`and(username.eq.${me},friend_username.eq.${other}),and(username.eq.${other},friend_username.eq.${me})`)
+  const rows = data || []
+
+  if (rows.some(r => r.status === 'accepted')) return { message: `Jullie zijn al vrienden`, accepted: false }
+
+  const incoming = rows.find(r => r.username === other && r.friend_username === me && r.status === 'pending')
+  if (incoming) {
+    await supabase.from('friends').update({ status: 'accepted' }).eq('username', other).eq('friend_username', me)
+    return { message: `Je bent nu vrienden met ${other}! 🎉`, accepted: true }
+  }
+  if (rows.some(r => r.username === me && r.friend_username === other && r.status === 'pending')) {
+    return { message: 'Verzoek is al verstuurd', accepted: false }
+  }
+  const { error } = await supabase.from('friends').insert({ username: me, friend_username: other, status: 'pending' })
+  if (error) return { message: 'Versturen mislukt', accepted: false }
+  return { message: `Verzoek verstuurd naar ${other}`, accepted: false }
+}
+
+export async function acceptRequest(me: string, requester: string): Promise<boolean> {
+  const { error } = await supabase.from('friends').update({ status: 'accepted' })
+    .eq('username', requester).eq('friend_username', me).eq('status', 'pending')
+  return !error
+}
+
+export async function declineRequest(me: string, requester: string): Promise<boolean> {
+  const { error } = await supabase.from('friends').delete()
+    .eq('username', requester).eq('friend_username', me).eq('status', 'pending')
+  return !error
+}
+
+/** Verwijder de vriendschap (in welke richting dan ook). */
+export async function removeFriend(me: string, other: string): Promise<boolean> {
+  const { error } = await supabase.from('friends').delete()
+    .or(`and(username.eq.${me},friend_username.eq.${other}),and(username.eq.${other},friend_username.eq.${me})`)
   return !error
 }
 

@@ -4,7 +4,8 @@ import { Icon, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
-  getMyProfileMeta, setPrivacy, lookupUser, listFriends, addFriend, removeFriend, FriendInfo,
+  getMyProfileMeta, setPrivacy, lookupUser, listFriends, listIncomingRequests,
+  requestFriend, acceptRequest, declineRequest, removeFriend, FriendInfo,
 } from '@/lib/friends'
 
 export default function Friends({
@@ -17,6 +18,7 @@ export default function Friends({
   const [code, setCode] = useState<string | null>(null)
   const [isPrivate, setIsPrivate] = useState(false)
   const [friends, setFriends] = useState<FriendInfo[]>([])
+  const [requests, setRequests] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -24,10 +26,13 @@ export default function Friends({
   const confirm = useConfirm()
 
   const refresh = useCallback(async () => {
-    const [meta, list] = await Promise.all([getMyProfileMeta(currentUser), listFriends(currentUser)])
+    const [meta, list, reqs] = await Promise.all([
+      getMyProfileMeta(currentUser), listFriends(currentUser), listIncomingRequests(currentUser),
+    ])
     setCode(meta.code)
     setIsPrivate(meta.isPrivate)
     setFriends(list)
+    setRequests(reqs)
     setLoading(false)
   }, [currentUser])
 
@@ -52,12 +57,23 @@ export default function Friends({
     setAdding(true)
     const found = await lookupUser(q)
     if (!found) { setAdding(false); toast({ message: 'Geen gebruiker gevonden' }); return }
-    const { error } = await addFriend(currentUser, found.username)
+    const { message, accepted } = await requestFriend(currentUser, found.username)
     setAdding(false)
-    if (error) { toast({ message: error }); return }
     setQuery('')
-    toast({ message: `${found.username} toegevoegd!` })
-    refresh()
+    toast({ message })
+    if (accepted) refresh()
+  }
+
+  const handleAccept = async (name: string) => {
+    setRequests(prev => prev.filter(r => r !== name))
+    const ok = await acceptRequest(currentUser, name)
+    if (ok) { toast({ message: `Je bent nu vrienden met ${name}! 🎉` }); refresh() }
+    else { toast({ message: 'Mislukt' }); refresh() }
+  }
+
+  const handleDecline = async (name: string) => {
+    setRequests(prev => prev.filter(r => r !== name))
+    await declineRequest(currentUser, name)
   }
 
   const handleRemove = async (name: string) => {
@@ -103,10 +119,32 @@ export default function Friends({
             style={{ flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '11px 13px', color: 'var(--text)', fontSize: 14.5, fontFamily: 'var(--font-ui)', outline: 'none' }}
           />
           <button className="btn btn-primary" onClick={handleAdd} disabled={adding || !query.trim()} style={{ padding: '0 18px' }}>
-            {adding ? '…' : 'Voeg toe'}
+            {adding ? '…' : 'Verstuur'}
           </button>
         </div>
+        <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 8 }}>De ander moet je verzoek accepteren voordat jullie vrienden zijn.</p>
       </div>
+
+      {/* binnenkomende verzoeken */}
+      {requests.length > 0 && (
+        <div className="card anim-up" style={{ borderColor: 'var(--accent-line)' }}>
+          <Eyebrow icon="user" color="var(--accent-2)">Verzoeken · {requests.length}</Eyebrow>
+          <div className="stack" style={{ '--stack': '9px', marginTop: 12 } as React.CSSProperties}>
+            {requests.map(name => (
+              <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                <div className="avatar" style={{ width: 38, height: 38, fontSize: 16, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)', flexShrink: 0 }}>
+                  {name[0]?.toUpperCase() || '?'}
+                </div>
+                <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
+                <button className="btn btn-primary" onClick={() => handleAccept(name)} style={{ padding: '8px 14px', fontSize: 13 }}>Accepteer</button>
+                <button className="icon-btn" onClick={() => handleDecline(name)} style={{ width: 34, height: 34, color: 'var(--text-3)' }} title="Weigeren">
+                  <Icon name="x" size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* privacy */}
       <button
