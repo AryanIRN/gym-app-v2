@@ -74,6 +74,7 @@ export default function Home() {
         currentView={data.currentView}
         setCurrentView={data.setCurrentView}
         editingLog={data.editingLog}
+        friendRequests={data.friendRequests}
       />
 
       {/* Live guided-session overlay — full-screen, above the shell */}

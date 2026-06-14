@@ -5,6 +5,7 @@ import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
+import { listIncomingRequests } from '@/lib/friends'
 
 interface ProfileHubProps {
   currentUser: string
@@ -67,6 +68,14 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
   // war-room kaarttekst volgt de in-app configuratie (doel + oefening);
   // null = nog geen eigen protocol → "stel je doel in"
   const [warRoom, setWarRoom] = useState<{ goal: number; exercise: string } | null>(null)
+  const [requestCount, setRequestCount] = useState(0)
+
+  useEffect(() => {
+    if (!currentUser) return
+    let active = true
+    listIncomingRequests(currentUser).then(r => { if (active) setRequestCount(r.length) })
+    return () => { active = false }
+  }, [currentUser, refreshTrigger])
 
   useEffect(() => {
     fetchWarRoomConfig(currentUser).then(cfg => {
@@ -181,13 +190,22 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
             key={tl.view}
             className="tile"
             onClick={() => setCurrentView(tl.view)}
-            style={tl.gold ? { borderColor: 'rgba(245,180,60,0.2)' } : undefined}
+            style={{ position: 'relative', ...(tl.gold ? { borderColor: 'rgba(245,180,60,0.2)' } : {}) }}
           >
             <div className="tile-ic" style={tl.gold ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : undefined}>
               <Icon name={tl.ic} size={20} />
             </div>
             <p style={{ fontWeight: 600, fontSize: 14.5 }}>{tl.label}</p>
             <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>{tl.desc}</p>
+            {tl.view === 'profile-friends' && requestCount > 0 && (
+              <span style={{
+                position: 'absolute', top: 12, right: 12, minWidth: 20, height: 20, padding: '0 5px',
+                borderRadius: 999, background: 'var(--red)', color: '#fff', fontSize: 11, fontWeight: 700,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                {requestCount > 9 ? '9+' : requestCount}
+              </span>
+            )}
           </button>
         ))}
       </div>

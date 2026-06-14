@@ -4,7 +4,7 @@ import { Icon, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
-  getMyProfileMeta, setPrivacy, lookupUser, listFriends, listIncomingRequests,
+  getMyProfileMeta, setPrivacy, searchUsers, listFriends, listIncomingRequests, listOutgoingRequests,
   requestFriend, acceptRequest, declineRequest, removeFriend, FriendInfo,
 } from '@/lib/friends'
 
@@ -19,24 +19,50 @@ export default function Friends({
   const [isPrivate, setIsPrivate] = useState(false)
   const [friends, setFriends] = useState<FriendInfo[]>([])
   const [requests, setRequests] = useState<string[]>([])
+  const [outgoing, setOutgoing] = useState<string[]>([])
   const [query, setQuery] = useState('')
-  const [adding, setAdding] = useState(false)
+  const [results, setResults] = useState<FriendInfo[]>([])
+  const [searching, setSearching] = useState(false)
   const [loading, setLoading] = useState(true)
   const toast = useToast()
   const confirm = useConfirm()
 
   const refresh = useCallback(async () => {
-    const [meta, list, reqs] = await Promise.all([
-      getMyProfileMeta(currentUser), listFriends(currentUser), listIncomingRequests(currentUser),
+    const [meta, list, reqs, out] = await Promise.all([
+      getMyProfileMeta(currentUser), listFriends(currentUser),
+      listIncomingRequests(currentUser), listOutgoingRequests(currentUser),
     ])
     setCode(meta.code)
     setIsPrivate(meta.isPrivate)
     setFriends(list)
     setRequests(reqs)
+    setOutgoing(out)
     setLoading(false)
   }, [currentUser])
 
   useEffect(() => { void (async () => { await refresh() })() }, [refresh])
+
+  // live zoeken (debounced) terwijl je typt
+  useEffect(() => {
+    const q = query.trim()
+    let active = true
+    const id = setTimeout(async () => {
+      if (!q) { if (active) { setResults([]); setSearching(false) }; return }
+      if (active) setSearching(true)
+      const found = await searchUsers(currentUser, q)
+      if (active) { setResults(found); setSearching(false) }
+    }, 220)
+    return () => { active = false; clearTimeout(id) }
+  }, [query, currentUser])
+
+  // relatie met een gezochte persoon
+  const relation = (name: string): 'friend' | 'incoming' | 'outgoing' | 'none' => {
+    const l = name.toLowerCase()
+    if (friends.some(f => f.username.toLowerCase() === l)) return 'friend'
+    if (requests.some(r => r.toLowerCase() === l)) return 'incoming'
+    if (outgoing.some(o => o.toLowerCase() === l)) return 'outgoing'
+    return 'none'
+  }
 
   const togglePrivacy = async () => {
     const next = !isPrivate
@@ -51,17 +77,12 @@ export default function Friends({
     navigator.clipboard?.writeText(code).then(() => toast({ message: 'Code gekopieerd!' })).catch(() => {})
   }
 
-  const handleAdd = async () => {
-    const q = query.trim()
-    if (!q || adding) return
-    setAdding(true)
-    const found = await lookupUser(q)
-    if (!found) { setAdding(false); toast({ message: 'Geen gebruiker gevonden' }); return }
-    const { message, accepted } = await requestFriend(currentUser, found.username)
-    setAdding(false)
-    setQuery('')
+  const handleSend = async (name: string) => {
+    setOutgoing(prev => [...prev, name]) // direct als 'verzonden' tonen
+    const { message, accepted } = await requestFriend(currentUser, name)
     toast({ message })
-    if (accepted) refresh()
+    refresh()
+    return accepted
   }
 
   const handleAccept = async (name: string) => {
@@ -107,22 +128,65 @@ export default function Friends({
         <p className="sub" style={{ color: 'var(--text-3)', marginTop: 9 }}>Deel deze code zodat vrienden jou kunnen toevoegen.</p>
       </div>
 
-      {/* vriend toevoegen */}
+      {/* mensen zoeken (live) */}
       <div className="card anim-up d2">
-        <Eyebrow icon="plus">Vriend toevoegen</Eyebrow>
-        <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
+        <Eyebrow icon="plus">Mensen zoeken</Eyebrow>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '10px 13px' }}>
+          <Icon name="book" size={16} color="var(--text-3)" />
           <input
             value={query}
             onChange={e => setQuery(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') handleAdd() }}
-            placeholder="Vriendcode of gebruikersnaam"
-            style={{ flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '11px 13px', color: 'var(--text)', fontSize: 14.5, fontFamily: 'var(--font-ui)', outline: 'none' }}
+            placeholder="Zoek op naam of vriendcode…"
+            autoCapitalize="none"
+            style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 14.5, fontFamily: 'var(--font-ui)', outline: 'none' }}
           />
-          <button className="btn btn-primary" onClick={handleAdd} disabled={adding || !query.trim()} style={{ padding: '0 18px' }}>
-            {adding ? '…' : 'Verstuur'}
-          </button>
+          {query && (
+            <button onClick={() => setQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-4)', display: 'flex' }}>
+              <Icon name="x" size={15} />
+            </button>
+          )}
         </div>
-        <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 8 }}>De ander moet je verzoek accepteren voordat jullie vrienden zijn.</p>
+
+        {query.trim() && (
+          <div className="stack" style={{ '--stack': '8px', marginTop: 12 } as React.CSSProperties}>
+            {searching && results.length === 0 ? (
+              <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '10px 0' }}>Zoeken…</p>
+            ) : results.length === 0 ? (
+              <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '10px 0' }}>Niemand gevonden voor &ldquo;{query.trim()}&rdquo;.</p>
+            ) : (
+              results.map(p => {
+                const rel = relation(p.username)
+                return (
+                  <div key={p.username} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                    <button
+                      onClick={() => { if (!p.isPrivate) onViewFriend(p.username) }}
+                      style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 11, background: 'none', border: 'none', cursor: p.isPrivate ? 'default' : 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}
+                    >
+                      <div className="avatar" style={{ width: 36, height: 36, fontSize: 15, background: 'var(--surface-3)', borderColor: 'var(--line)', color: 'var(--text-2)', flexShrink: 0 }}>
+                        {p.username[0]?.toUpperCase() || '?'}
+                      </div>
+                      <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {p.username}{p.isPrivate && <span className="sub" style={{ color: 'var(--text-4)', fontWeight: 400 }}> · 🔒</span>}
+                      </span>
+                    </button>
+                    {rel === 'friend' ? (
+                      <span className="sub" style={{ color: 'var(--green)', fontWeight: 600, flexShrink: 0 }}>✓ Vrienden</span>
+                    ) : rel === 'incoming' ? (
+                      <button className="btn btn-primary" onClick={() => handleAccept(p.username)} style={{ padding: '7px 13px', fontSize: 12.5 }}>Accepteer</button>
+                    ) : rel === 'outgoing' ? (
+                      <span className="sub" style={{ color: 'var(--text-3)', flexShrink: 0 }}>Verzonden</span>
+                    ) : (
+                      <button className="btn btn-primary" onClick={() => handleSend(p.username)} style={{ padding: '7px 13px', fontSize: 12.5 }}>Verstuur</button>
+                    )}
+                  </div>
+                )
+              })
+            )}
+          </div>
+        )}
+        {!query.trim() && (
+          <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 8 }}>Typ een naam of plak een vriendcode. De ander moet je verzoek accepteren.</p>
+        )}
       </div>
 
       {/* binnenkomende verzoeken */}
