@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { fetchAllLogs, nameKey } from '@/lib/logs'
+import { buildAiContext } from '@/lib/aiContext'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { Icon, ScreenTitle } from '@/app/components/ui/titan'
 
@@ -27,12 +27,6 @@ interface ChatMessage {
   cost?: number
   /** Debug (owner-only weergave): via welk spoor/model/key dit antwoord kwam. */
   debug?: string
-}
-
-interface ContextLog {
-  oefening_naam: string
-  datum: string
-  sets_data: { gewicht?: number | string; reps?: number | string; type?: string; status?: string }[] | null
 }
 
 const SUGGESTIONS = ['Maak een push schema', 'Hoe forceer ik bench progressie?', 'Analyseer mijn week']
@@ -111,6 +105,11 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     const userMsg = (text ?? input).trim()
     if (!userMsg || loading) return
     setInput('')
+    // Gespreksbeurten tot nu toe (zonder dit nieuwe bericht) als echte
+    // user/model-history voor de AI — maakt vervolgvragen veel slimmer.
+    const priorTurns = messages
+      .slice(-16)
+      .map(m => ({ role: m.role === 'user' ? 'user' : 'model', content: m.content }))
     setMessages(prev => [...prev, { role: 'user', content: userMsg }])
     setLoading(true)
 
@@ -118,107 +117,14 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     await saveMessage('user', userMsg)
 
     try {
-      // --- RIJKE CONTEXT OPHALEN ---
-      // fetchAllLogs pakt de hele geschiedenis (voorbij de 1000-rij cap van
-      // Supabase) zodat de AI ook oudere sessies kan terugvinden.
-      const [logs, bioRes, blueprintRes, chatHistoryRes] = await Promise.all([
-        fetchAllLogs<ContextLog>(currentUser, 'oefening_naam, datum, sets_data'),
-        supabase.from('user_bio').select('current_weight, weekly_goal').eq('username', currentUser).maybeSingle(),
-        supabase.from('recurring_schedule').select('day_of_week, templates(naam)').eq('username', currentUser),
-        supabase.from('chat_messages').select('role, content').eq('username', currentUser).order('created_at', { ascending: false }).limit(20)
-      ])
-
-      const bio = bioRes.data
-      const blueprint = blueprintRes.data
-      const recentChat = chatHistoryRes.data?.reverse() || []
-
-      const dagNamen: Record<number, string> = { 1: 'Ma', 2: 'Di', 3: 'Wo', 4: 'Do', 5: 'Vr', 6: 'Za', 7: 'Zo' }
-      const blueprintStr = blueprint?.map((b: { day_of_week: number; templates: { naam: string } | { naam: string }[] | null }) => {
-        const tpl = Array.isArray(b.templates) ? b.templates[0] : b.templates
-        return `${dagNamen[b.day_of_week]}: ${tpl?.naam || 'Onbekend'}`
-      }).join(', ') || 'Geen'
-
-      // Volledige geschiedenis per oefening (case-insensitief gegroepeerd):
-      // topset per dag, mislukte sets en warm-ups tellen niet mee.
-      const isWarm = (t?: string) => t === 'warmup' || t === 'opwarmset'
-      const byExercise: Record<string, { naam: string; days: Map<string, { w: number; r: number; pr: boolean }> }> = {}
-      logs.forEach(log => {
-        if (!Array.isArray(log.sets_data)) return
-        const key = nameKey(log.oefening_naam)
-        if (!byExercise[key]) byExercise[key] = { naam: log.oefening_naam, days: new Map() }
-        const days = byExercise[key].days
-        log.sets_data.forEach(s => {
-          if (isWarm(s.type) || s.status === 'failed' || s.status === 'fail') return
-          const w = Number(s.gewicht) || 0
-          if (w <= 0) return
-          const cur = days.get(log.datum)
-          if (!cur || w > cur.w) days.set(log.datum, { w, r: Number(s.reps) || 0, pr: s.type === 'pr' })
-          else if (w === cur.w && s.type === 'pr') cur.pr = true
-        })
-      })
-
-      // All-time PR's per oefening
-      const prStr = Object.values(byExercise).map(ex => {
-        const entries = [...ex.days.entries()]
-        if (entries.length === 0) return null
-        let [datum, best] = entries[0]
-        for (const [d, t] of entries) if (t.w > best.w) { best = t; datum = d }
-        return `${ex.naam}: ${best.w}kg x${best.r} (${datum})`
-      }).filter(Boolean).join(', ')
-
-      // Complete sessiegeschiedenis, compact: "Oefening → datum: topset, …"
-      const fullHistoryStr = Object.values(byExercise)
-        .filter(ex => ex.days.size > 0)
-        .map(ex => {
-          const sessions = [...ex.days.entries()]
-            .map(([datum, t]) => `${datum}: ${t.w}kg x${t.r}${t.pr ? ' [PR-poging]' : ''}`)
-            .join(', ')
-          return `${ex.naam} → ${sessions}`
-        })
-        .join('\n')
-
-      // Laatste 14 dagen workouts (nieuwste eerst)
-      const recentLogs = logs.filter(l => {
-        const d = new Date(l.datum)
-        const now = new Date()
-        return (now.getTime() - d.getTime()) < 14 * 24 * 60 * 60 * 1000
-      })
-      const recentByDate: Record<string, string[]> = {}
-      recentLogs.forEach(l => {
-        if (!recentByDate[l.datum]) recentByDate[l.datum] = []
-        let top: { w: number; r: number } | null = null
-        if (Array.isArray(l.sets_data)) {
-          for (const s of l.sets_data) {
-            const w = Number(s.gewicht) || 0
-            if (!top || w > top.w) top = { w, r: Number(s.reps) || 0 }
-          }
-        }
-        recentByDate[l.datum].push(top && top.w > 0 ? `${l.oefening_naam} ${top.w}kg x${top.r}` : l.oefening_naam)
-      })
-      const historyStr = Object.entries(recentByDate)
-        .sort((a, b) => b[0].localeCompare(a[0]))
-        .slice(0, 7)
-        .map(([datum, oefs]) => `${datum}: ${oefs.join(', ')}`)
-        .join(' | ')
-
-      // Recente chatgeschiedenis meesturen
-      const chatHistoryStr = recentChat.map(m => `${m.role === 'user' ? 'Gebruiker' : 'Titan'}: ${m.content}`).join('\n')
-
-      const contextSummary = [
-        `Gebruiker: ${currentUser}`,
-        bio?.current_weight ? `Huidig gewicht: ${bio.current_weight}kg` : null,
-        bio?.weekly_goal ? `Week doel: ${bio.weekly_goal} sessies` : null,
-        `Weekschema: ${blueprintStr}`,
-        `All-time PR's per oefening: ${prStr || 'Nog geen data'}`,
-        `Recente workouts (laatste 14 dagen): ${historyStr || 'Geen'}`,
-        `\nVolledige trainingsgeschiedenis (per oefening de zwaarste geslaagde set per dag):\n${fullHistoryStr || 'Nog geen data'}`,
-        recentChat.length > 0 ? `\nEerdere chatberichten:\n${chatHistoryStr}` : null,
-      ].filter(Boolean).join('\n')
+      // Rijke, gestructureerde context (status, trends, balans, PR's) uit
+      // de volledige geschiedenis — voorbij de 1000-rij cap van Supabase.
+      const contextSummary = await buildAiContext(currentUser)
 
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser, tier })
+        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser, tier, history: priorTurns })
       })
 
       if (!response.ok) {
