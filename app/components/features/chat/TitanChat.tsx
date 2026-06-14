@@ -179,7 +179,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   const showTyping = loading && messages[messages.length - 1]?.role === 'user'
 
   return (
-    <div className="page" style={{ paddingBottom: 150, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div className="page" style={{ paddingBottom: 200, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <ScreenTitle
         eyebrow="Jouw coach"
         title="TITAN AI"
@@ -263,51 +263,54 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         </div>
       )}
 
-      {/* Inputbalk + (voor de eigenaar) de model-schakelaar er net boven */}
-      <div style={{ position: 'absolute', left: 'var(--gut)', right: 'var(--gut)', bottom: 96, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {currentUser === 'Aryan' && (
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <div className="seg" style={{ width: 150, padding: 3 }}>
-              <button
-                className={tier === 'free' ? 'on' : ''}
-                onClick={() => chooseTier('free')}
-                disabled={loading}
-                style={{ fontSize: 11.5, padding: '6px 8px' }}
-              >
-                Gratis
-              </button>
-              <button
-                className={tier === 'paid' ? 'on' : ''}
-                onClick={() => chooseTier('paid')}
-                disabled={loading}
-                style={{
-                  fontSize: 11.5, padding: '6px 8px',
-                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
-                  ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : {}),
-                }}
-              >
-                <Icon name="zap" size={11} /> Pro
-              </button>
-            </div>
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 9 }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 999, padding: '5px 6px 5px 18px' }}>
-            <input
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
-              placeholder="Vraag je coach…"
-              disabled={loading}
-              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
-            />
+      {/* Inputbalk — vast onderaan (blijft staan bij scrollen), met de
+          model-schakelaar ín de balk, net als andere AI-apps. */}
+      <div style={{ position: 'fixed', left: 'var(--gut)', right: 'var(--gut)', bottom: 96, zIndex: 30 }}>
+        <div style={{
+          background: 'var(--surface)', border: '1px solid var(--line-strong)',
+          borderRadius: 24, padding: '8px 8px 8px 16px',
+          boxShadow: '0 8px 30px rgba(0,0,0,0.35)',
+        }}>
+          <input
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
+            placeholder="Vraag je coach…"
+            disabled={loading}
+            style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)', padding: '6px 2px 10px' }}
+          />
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            {currentUser === 'Aryan' ? (
+              <div className="seg" style={{ width: 132, padding: 2, flexShrink: 0 }}>
+                <button
+                  className={tier === 'free' ? 'on' : ''}
+                  onClick={() => chooseTier('free')}
+                  disabled={loading}
+                  style={{ fontSize: 11, padding: '5px 6px' }}
+                >
+                  Gratis
+                </button>
+                <button
+                  className={tier === 'paid' ? 'on' : ''}
+                  onClick={() => chooseTier('paid')}
+                  disabled={loading}
+                  style={{
+                    fontSize: 11, padding: '5px 6px',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3,
+                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : {}),
+                  }}
+                >
+                  <Icon name="zap" size={10} /> Pro
+                </button>
+              </div>
+            ) : <span />}
             <button
               className="fab"
               onClick={() => sendMessage()}
               disabled={loading || !input.trim()}
-              style={{ width: 40, height: 40, margin: 0, border: 'none', boxShadow: 'none', opacity: loading || !input.trim() ? 0.4 : 1 }}
+              style={{ width: 38, height: 38, margin: 0, border: 'none', boxShadow: 'none', opacity: loading || !input.trim() ? 0.4 : 1, flexShrink: 0 }}
             >
-              <Icon name="send" size={18} color="var(--on-accent)" />
+              <Icon name="send" size={17} color="var(--on-accent)" />
             </button>
           </div>
         </div>
