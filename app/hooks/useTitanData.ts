@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { SupabaseClient } from '@supabase/supabase-js'
 import { todayLocal } from '@/lib/date'
 import { LogEntry } from '@/app/types'
+import { listIncomingRequests } from '@/lib/friends'
 
 export function useTitanData(currentUser: string | null, supabase: SupabaseClient) {
   // --- UI STATE ---
@@ -16,6 +17,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
   const [weeklyGoal, setWeeklyGoal] = useState<number>(4)
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null)
   const [focusedFriend, setFocusedFriend] = useState<string | null>(null)
+  const [friendRequests, setFriendRequests] = useState<number>(0)
   const [activeTemplateSession, setActiveTemplateSession] = useState<any | null>(null)
 
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
@@ -34,6 +36,14 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     root.setAttribute('data-density', density)
     window.dispatchEvent(new Event('titan-theme-change'))
   }, [])
+
+  // --- openstaande vriendverzoeken (voor de indicator) ---
+  useEffect(() => {
+    if (!currentUser) return
+    let active = true
+    listIncomingRequests(currentUser).then(r => { if (active) setFriendRequests(r.length) })
+    return () => { active = false }
+  }, [currentUser, refreshTrigger])
 
   // --- 2. FETCH WEEKLY GOAL ---
   useEffect(() => {
@@ -106,6 +116,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     weeklyGoal, setWeeklyGoal,
     focusedExercise, setFocusedExercise,
     focusedFriend, setFocusedFriend,
+    friendRequests,
     activeTemplateSession,
 
     // Actions

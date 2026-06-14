@@ -77,6 +77,31 @@ export async function listFriends(username: string): Promise<FriendInfo[]> {
   return names.map(n => ({ username: n, isPrivate: priv.get(n) ?? false }))
 }
 
+/** Live zoeken naar mensen op (deel van) gebruikersnaam of exacte vriendcode. */
+export async function searchUsers(me: string, query: string): Promise<FriendInfo[]> {
+  const term = query.trim().replace(/[,%()*]/g, '')
+  if (term.length < 1) return []
+  const { data } = await supabase
+    .from('user_bio')
+    .select('username, is_private')
+    .or(`username.ilike.%${term}%,friend_code.eq.${term.toUpperCase()}`)
+    .limit(8)
+  const seen = new Set<string>()
+  const res: FriendInfo[] = []
+  for (const r of data || []) {
+    if (!r.username || r.username.toLowerCase() === me.toLowerCase() || seen.has(r.username)) continue
+    seen.add(r.username)
+    res.push({ username: r.username, isPrivate: !!r.is_private })
+  }
+  return res
+}
+
+/** Uitgaande verzoeken die nog niet geaccepteerd zijn. */
+export async function listOutgoingRequests(username: string): Promise<string[]> {
+  const { data } = await supabase.from('friends').select('friend_username').eq('username', username).eq('status', 'pending')
+  return (data || []).map(r => r.friend_username)
+}
+
 /** Binnenkomende verzoeken (mensen die jou hebben toegevoegd). */
 export async function listIncomingRequests(username: string): Promise<string[]> {
   const { data } = await supabase
