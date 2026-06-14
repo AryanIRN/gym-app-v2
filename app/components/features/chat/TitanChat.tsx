@@ -73,10 +73,14 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     loadHistory()
   }, [currentUser])
 
-  // Auto-scroll
+  // Auto-scroll: bij het openen direct (zonder zichtbaar scrollen) onderaan
+  // staan; daarna soepel meescrollen met nieuwe berichten.
+  const didInitialScroll = useRef(false)
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+    if (loadingHistory) return
+    scrollRef.current?.scrollIntoView({ behavior: didInitialScroll.current ? 'smooth' : 'auto' })
+    didInitialScroll.current = true
+  }, [messages, loading, loadingHistory])
 
   // Bericht opslaan in Supabase
   const saveMessage = async (role: 'user' | 'titan', content: string) => {
@@ -191,32 +195,6 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         }
       />
 
-      {/* Gratis/Pro spoor — alleen de eigenaar; server checkt dit ook */}
-      {currentUser === 'Aryan' && (
-        <div className="anim-up" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-          <button
-            className={'chip' + (tier === 'free' ? ' on' : '')}
-            onClick={() => chooseTier('free')}
-            disabled={loading}
-          >
-            Gratis
-          </button>
-          <button
-            className={'chip' + (tier === 'paid' ? ' on' : '')}
-            onClick={() => chooseTier('paid')}
-            disabled={loading}
-            style={tier === 'paid'
-              ? { background: 'var(--gold-soft)', color: 'var(--gold)', borderColor: 'rgba(245,180,60,0.3)' }
-              : undefined}
-          >
-            <Icon name="zap" size={12} /> Pro
-          </button>
-          <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>
-            {tier === 'paid' ? 'Betaalde API-key' : 'Gratis tier'} · zelfde geheugen
-          </span>
-        </div>
-      )}
-
       <div className="stack" style={{ ['--stack' as string]: '12px', flex: 1 }}>
         {loadingHistory ? (
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 0' }}>
@@ -285,25 +263,53 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         </div>
       )}
 
-      {/* Inputbalk */}
-      <div style={{ position: 'absolute', left: 'var(--gut)', right: 'var(--gut)', bottom: 96, display: 'flex', gap: 9 }}>
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 999, padding: '5px 6px 5px 18px' }}>
-          <input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
-            placeholder="Vraag je coach…"
-            disabled={loading}
-            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
-          />
-          <button
-            className="fab"
-            onClick={() => sendMessage()}
-            disabled={loading || !input.trim()}
-            style={{ width: 40, height: 40, margin: 0, border: 'none', boxShadow: 'none', opacity: loading || !input.trim() ? 0.4 : 1 }}
-          >
-            <Icon name="send" size={18} color="var(--on-accent)" />
-          </button>
+      {/* Inputbalk + (voor de eigenaar) de model-schakelaar er net boven */}
+      <div style={{ position: 'absolute', left: 'var(--gut)', right: 'var(--gut)', bottom: 96, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {currentUser === 'Aryan' && (
+          <div style={{ display: 'flex', justifyContent: 'center' }}>
+            <div className="seg" style={{ width: 150, padding: 3 }}>
+              <button
+                className={tier === 'free' ? 'on' : ''}
+                onClick={() => chooseTier('free')}
+                disabled={loading}
+                style={{ fontSize: 11.5, padding: '6px 8px' }}
+              >
+                Gratis
+              </button>
+              <button
+                className={tier === 'paid' ? 'on' : ''}
+                onClick={() => chooseTier('paid')}
+                disabled={loading}
+                style={{
+                  fontSize: 11.5, padding: '6px 8px',
+                  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+                  ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : {}),
+                }}
+              >
+                <Icon name="zap" size={11} /> Pro
+              </button>
+            </div>
+          </div>
+        )}
+        <div style={{ display: 'flex', gap: 9 }}>
+          <div style={{ flex: 1, display: 'flex', alignItems: 'center', background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 999, padding: '5px 6px 5px 18px' }}>
+            <input
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
+              placeholder="Vraag je coach…"
+              disabled={loading}
+              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
+            />
+            <button
+              className="fab"
+              onClick={() => sendMessage()}
+              disabled={loading || !input.trim()}
+              style={{ width: 40, height: 40, margin: 0, border: 'none', boxShadow: 'none', opacity: loading || !input.trim() ? 0.4 : 1 }}
+            >
+              <Icon name="send" size={18} color="var(--on-accent)" />
+            </button>
+          </div>
         </div>
       </div>
     </div>
