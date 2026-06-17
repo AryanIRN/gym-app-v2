@@ -101,7 +101,11 @@ CREATE INDEX IF NOT EXISTS chat_messages_user_idx ON chat_messages (username, cr
 -- is defined in supabase/migrations/20260612_war_room_config.sql.
 
 -- friends + user_bio.friend_code/is_private (vriendenlijst + privacy) zijn
--- gedefinieerd in supabase/migrations/20260614_friends.sql.
+-- gedefinieerd in supabase/migrations/20260614_friends.sql (+ _friend_requests,
+-- _friends_update_policy).
+
+-- bodyweight_logs (lichaamsgewicht per dag voor de grafiek) is gedefinieerd in
+-- supabase/migrations/20260615_bodyweight.sql.
 
 -- ----------------------------------------------------------------------------
 -- RPC referenced by the app but not yet used in the current UI:

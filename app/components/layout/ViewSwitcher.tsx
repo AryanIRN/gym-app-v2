@@ -29,6 +29,7 @@ const ExerciseManager = dynamic(() => import('@/app/components/features/profile/
 const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
 const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
 const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
+const BodyWeight = dynamic(() => import('@/app/components/features/profile/BodyWeight'))
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -170,6 +171,9 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
 
     case 'profile-badges':
       return <BadgeGallery currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-weight':
+      return <BodyWeight currentUser={currentUser} onBack={goProfile} />
 
     case 'profile-friends':
       return <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />

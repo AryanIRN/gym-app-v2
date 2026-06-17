@@ -16,6 +16,7 @@ const PROFILE_VIEWS = new Set([
   'profile-codex',
   'profile-prs',
   'profile-badges',
+  'profile-weight',
   'profile-templates',
   'profile-exercises',
   'profile-friends',
