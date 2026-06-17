@@ -22,5 +22,7 @@ DROP POLICY IF EXISTS "friends_select" ON friends;
 CREATE POLICY "friends_select" ON friends FOR SELECT USING (true);
 DROP POLICY IF EXISTS "friends_insert" ON friends;
 CREATE POLICY "friends_insert" ON friends FOR INSERT WITH CHECK (true);
+DROP POLICY IF EXISTS "friends_update" ON friends;
+CREATE POLICY "friends_update" ON friends FOR UPDATE USING (true) WITH CHECK (true);
 DROP POLICY IF EXISTS "friends_delete" ON friends;
 CREATE POLICY "friends_delete" ON friends FOR DELETE USING (true);

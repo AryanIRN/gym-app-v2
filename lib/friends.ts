@@ -141,9 +141,10 @@ export async function requestFriend(me: string, other: string): Promise<{ messag
 }
 
 export async function acceptRequest(me: string, requester: string): Promise<boolean> {
-  const { error } = await supabase.from('friends').update({ status: 'accepted' })
-    .eq('username', requester).eq('friend_username', me).eq('status', 'pending')
-  return !error
+  const { data, error } = await supabase.from('friends').update({ status: 'accepted' })
+    .eq('username', requester).eq('friend_username', me).eq('status', 'pending').select()
+  if (error) console.error('Verzoek accepteren mislukt:', error)
+  return !error && !!data && data.length > 0
 }
 
 export async function declineRequest(me: string, requester: string): Promise<boolean> {
