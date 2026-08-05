@@ -674,6 +674,93 @@
   box-shadow: var(--clay-out);
 }
 
+
+/* ── licht/donker per kleurcombo ─────────────────────────────────────
+   Elk combo-thema heeft een lichte én een donkere kant: het basisblok
+   hierboven is de signatuurkant, deze blokken draaien het palet om.
+   Twee attributen = hogere specificiteit, dus deze winnen. */
+
+/* MULBERRY — lichte kant: mint als vlak, pruim als accent */
+[data-theme="mulberry"][data-mode="light"] {
+  --bg: #DCE8DB; --bg-2: #E7EFE6;
+  --chrome: rgba(220,232,219,0.86);
+  --surface: #F1F6F0; --surface-2: #D3E1D2; --surface-3: #C2D5C1;
+  --line: rgba(58,32,54,0.10); --line-strong: rgba(58,32,54,0.20);
+  --text: #3A2036; --text-2: #6B4E64; --text-3: #997E92; --text-4: #BFAEBA;
+  --accent: #6B3D62; --accent-2: #3A2036; --on-accent: #F4EAF0;
+  --accent-glow: rgba(58,32,54,0.24); --accent-soft: rgba(58,32,54,0.10); --accent-line: rgba(58,32,54,0.24);
+  --gold: #A8791F; --gold-2: #8C6212; --gold-soft: rgba(168,121,31,0.13); --gold-glow: rgba(168,121,31,0.24);
+  --green: #4C8C56; --red: #C0524F;
+  --clay-out: 7px 7px 16px rgba(136,158,134,0.45), -6px -6px 14px rgba(255,255,255,0.95);
+  --clay-out-sm: 4px 4px 10px rgba(136,158,134,0.4), -3px -3px 8px rgba(255,255,255,0.9);
+  --clay-in: inset 4px 4px 9px rgba(136,158,134,0.42), inset -3px -3px 8px rgba(255,255,255,0.9);
+}
+
+/* MIDNIGHT — lichte kant: warm wit met ember */
+[data-theme="midnight"][data-mode="light"] {
+  --bg: #F7F2EE; --bg-2: #FCF8F5;
+  --chrome: rgba(247,242,238,0.86);
+  --surface: #FFFFFF; --surface-2: #F0E7E1; --surface-3: #E3D8D0;
+  --line: rgba(40,30,25,0.09); --line-strong: rgba(40,30,25,0.18);
+  --text: #1B2430; --text-2: #55606D; --text-3: #8A939D; --text-4: #B6BDC4;
+  --accent: #E85520; --accent-2: #C44514; --on-accent: #FFFFFF;
+  --accent-glow: rgba(232,85,32,0.26); --accent-soft: rgba(232,85,32,0.11); --accent-line: rgba(232,85,32,0.28);
+  --gold: #C08A1E; --gold-2: #A67612; --gold-soft: rgba(192,138,30,0.13); --gold-glow: rgba(192,138,30,0.24);
+  --green: #3E9E63; --red: #D6453B;
+  --clay-out: 7px 7px 16px rgba(172,152,140,0.42), -6px -6px 14px rgba(255,255,255,0.95);
+  --clay-out-sm: 4px 4px 10px rgba(172,152,140,0.38), -3px -3px 8px rgba(255,255,255,0.9);
+  --clay-in: inset 4px 4px 9px rgba(172,152,140,0.4), inset -3px -3px 8px rgba(255,255,255,0.9);
+}
+[data-theme="midnight"][data-mode="light"] .num { text-shadow: none; }
+
+/* CRIMSON — donkere kant: bijna-zwart met fel rood */
+[data-theme="crimson"][data-mode="dark"] {
+  --bg: #14090C; --bg-2: #1B0D11;
+  --chrome: rgba(20,9,12,0.86);
+  --surface: #241217; --surface-2: #2F181E; --surface-3: #3C2027;
+  --line: rgba(255,45,85,0.15); --line-strong: rgba(255,45,85,0.30);
+  --text: #F7ECEE; --text-2: #C7A9B0; --text-3: #94777E; --text-4: #6A5259;
+  --accent: #FF2D55; --accent-2: #FF6683; --on-accent: #1A0308;
+  --accent-glow: rgba(255,45,85,0.38); --accent-soft: rgba(255,45,85,0.12); --accent-line: rgba(255,45,85,0.30);
+  --gold: #E0B15A; --gold-2: #EFC97E; --gold-soft: rgba(224,177,90,0.14); --gold-glow: rgba(224,177,90,0.30);
+  --green: #5FD39B; --red: #FF2D55;
+  --clay-out: 7px 7px 16px rgba(0,0,0,0.6), -6px -6px 14px rgba(255,255,255,0.04);
+  --clay-out-sm: 4px 4px 10px rgba(0,0,0,0.5), -3px -3px 8px rgba(255,255,255,0.035);
+  --clay-in: inset 4px 4px 9px rgba(0,0,0,0.55), inset -3px -3px 8px rgba(255,255,255,0.045);
+}
+
+/* ESPRESSO — donkere kant: koffiebruin met crème */
+[data-theme="espresso"][data-mode="dark"] {
+  --bg: #241A14; --bg-2: #2E211A;
+  --chrome: rgba(36,26,20,0.86);
+  --surface: #382A21; --surface-2: #45342A; --surface-3: #544032;
+  --line: rgba(240,229,211,0.10); --line-strong: rgba(240,229,211,0.22);
+  --text: #F0E5D3; --text-2: #C4B097; --text-3: #94826D; --text-4: #6B5C4B;
+  --accent: #F0E5D3; --accent-2: #FAF3E7; --on-accent: #2A1E17;
+  --accent-glow: rgba(240,229,211,0.30); --accent-soft: rgba(240,229,211,0.11); --accent-line: rgba(240,229,211,0.26);
+  --gold: #E0B15A; --gold-2: #F0C87E; --gold-soft: rgba(224,177,90,0.15); --gold-glow: rgba(224,177,90,0.32);
+  --green: #A8C87A; --red: #E08063;
+  --clay-out: 7px 7px 16px rgba(0,0,0,0.5), -6px -6px 14px rgba(255,255,255,0.045);
+  --clay-out-sm: 4px 4px 10px rgba(0,0,0,0.42), -3px -3px 8px rgba(255,255,255,0.04);
+  --clay-in: inset 4px 4px 9px rgba(0,0,0,0.48), inset -3px -3px 8px rgba(255,255,255,0.05);
+}
+
+/* BLUSH — lichte kant: zacht roze met slate als accent */
+[data-theme="blush"][data-mode="light"] {
+  --bg: #F9E7E1; --bg-2: #FDF2EE;
+  --chrome: rgba(249,231,225,0.86);
+  --surface: #FFF8F5; --surface-2: #F4DCD4; --surface-3: #EACCC1;
+  --line: rgba(46,63,79,0.10); --line-strong: rgba(46,63,79,0.20);
+  --text: #2E3F4F; --text-2: #5A6B79; --text-3: #8B98A3; --text-4: #B7C0C7;
+  --accent: #2E3F4F; --accent-2: #1E2B37; --on-accent: #F5C5B8;
+  --accent-glow: rgba(46,63,79,0.24); --accent-soft: rgba(46,63,79,0.09); --accent-line: rgba(46,63,79,0.24);
+  --gold: #B8862B; --gold-2: #9C7018; --gold-soft: rgba(184,134,43,0.13); --gold-glow: rgba(184,134,43,0.26);
+  --green: #4E9070; --red: #CC6055;
+  --clay-out: 7px 7px 16px rgba(196,158,146,0.42), -6px -6px 14px rgba(255,255,255,0.95);
+  --clay-out-sm: 4px 4px 10px rgba(196,158,146,0.38), -3px -3px 8px rgba(255,255,255,0.9);
+  --clay-in: inset 4px 4px 9px rgba(196,158,146,0.4), inset -3px -3px 8px rgba(255,255,255,0.9);
+}
+
 /* ── geanimeerde thema-achtergrond (canvas) ──────────────────────── */
 .theme-fx {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -806,10 +893,7 @@ body {
   letter-spacing: 0.22em; text-transform: uppercase; color: var(--text);
   display: flex; align-items: center; gap: 9px;
 }
-.wordmark::before {
-  content: ""; width: 4px; height: 17px; border-radius: 2px;
-  background: var(--accent); box-shadow: 0 0 10px var(--accent-glow);
-}
+/* het merkteken (TitanMark) staat inline in de header — geen accentbalk meer */
 .avatar {
   width: 38px; height: 38px; border-radius: 999px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;

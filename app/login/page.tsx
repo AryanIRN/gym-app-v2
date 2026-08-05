@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
 import { useRouter } from 'next/navigation'
+import { TitanMark } from '@/app/components/ui/titan'
 
 export default function AuthPage() {
   const [email, setEmail] = useState('')
@@ -84,15 +85,7 @@ export default function AuthPage() {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <span
-              style={{
-                width: 5,
-                height: 30,
-                borderRadius: 3,
-                background: 'var(--accent)',
-                boxShadow: '0 0 14px var(--accent-glow)',
-              }}
-            />
+            <TitanMark size={34} />
             <span
               className="num"
               style={{
