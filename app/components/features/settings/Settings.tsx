@@ -24,7 +24,7 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
 const THEMES: {
   id: string; name: string; desc: string
   bg: string; surface: string; accent: string; text: string
-  radius: number; border?: string; mono?: boolean; soft?: boolean; font?: string; hud?: boolean
+  radius: number; border?: string; mono?: boolean; soft?: boolean; shadow?: string; font?: string; hud?: boolean
 }[] = [
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12 },
   { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true },
@@ -38,10 +38,13 @@ const THEMES: {
   { id: 'cosmos', name: 'Cosmos', desc: 'Sterrenveld ✨', bg: '#060914', surface: '#10172B', accent: '#8B7CFF', text: '#EAF0FF', radius: 14 },
   { id: 'forge', name: 'Forge', desc: 'Vonken & vuur', bg: '#120A07', surface: '#211109', accent: '#FF6A2C', text: '#FBEEE6', radius: 10 },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
+  // soft-serie: clay-vormgeving op kleurcombo-paletten
+  { id: 'mulberry', name: 'Mulberry', desc: 'Pruim & mint', bg: '#241320', surface: '#3A2036', accent: '#DCE8DB', text: '#F4EAF0', radius: 16, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.55), -3px -3px 7px rgba(255,255,255,0.05)' },
+  { id: 'midnight', name: 'Midnight', desc: 'Nacht & ember', bg: '#0D1117', surface: '#1A212C', accent: '#FF6B35', text: '#EAF0F7', radius: 15, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.6), -3px -3px 7px rgba(255,255,255,0.045)' },
+  { id: 'crimson', name: 'Crimson', desc: 'Rood & krijt', bg: '#F2EFE7', surface: '#FBF9F4', accent: '#DC143C', text: '#241B1B', radius: 16, soft: true, shadow: '3px 3px 8px rgba(155,138,128,0.45), -3px -3px 7px rgba(255,255,255,0.95)' },
+  { id: 'espresso', name: 'Espresso', desc: 'Koffie & crème', bg: '#F0E5D3', surface: '#FAF3E7', accent: '#4A382C', text: '#382A21', radius: 18, soft: true, shadow: '3px 3px 8px rgba(168,145,112,0.48), -3px -3px 7px rgba(255,252,245,0.95)' },
+  { id: 'blush', name: 'Blush', desc: 'Slate & blush', bg: '#223040', surface: '#2E3F4F', accent: '#F5C5B8', text: '#F5EBE7', radius: 16, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.45), -3px -3px 7px rgba(255,255,255,0.055)' },
   { id: 'godmode', name: 'GODMODE', desc: 'PR-dagen 🔥', bg: '#0A0600', surface: '#1A1206', accent: '#FFC400', text: '#FFF7E0', radius: 14 },
-  { id: 'ocean', name: 'Ocean', desc: 'WebGL golven 🌊', bg: '#04141C', surface: '#0C2A36', accent: '#2BC7E0', text: '#E2F6FF', radius: 18 },
-  { id: 'nebula', name: 'Nebula', desc: 'WebGL halo 🌌', bg: '#0A0618', surface: '#190F35', accent: '#B07CFF', text: '#F0EAFF', radius: 18 },
-  { id: 'circuit', name: 'Circuit', desc: 'WebGL netwerk', bg: '#061410', surface: '#0C2A22', accent: '#2EE6A0', text: '#DFFFF2', radius: 6, mono: true },
 ]
 
 type Mode = 'dark' | 'light'
@@ -256,7 +259,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                     background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1, position: 'relative',
                     border: t.soft ? 'none' : t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
                     boxShadow: t.soft
-                      ? '3px 3px 7px rgba(150,140,195,0.55), -3px -3px 7px rgba(255,255,255,0.9)'
+                      ? (t.shadow ?? '3px 3px 7px rgba(150,140,195,0.55), -3px -3px 7px rgba(255,255,255,0.9)')
                       : t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
                   }}>
                     {/* HUD: hoekhaken in de preview */}

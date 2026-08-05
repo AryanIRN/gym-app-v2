@@ -106,7 +106,7 @@ export default function BodyWeight({ currentUser, onBack }: { currentUser: strin
       <div className="card anim-up d1">
         <Eyebrow icon="plus">Vandaag loggen</Eyebrow>
         <div style={{ display: 'flex', gap: 9, marginTop: 12 }}>
-          <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '0 14px' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 8, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '0 14px' }}>
             <input
               type="number"
               inputMode="decimal"
@@ -114,11 +114,11 @@ export default function BodyWeight({ currentUser, onBack }: { currentUser: strin
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') save() }}
               placeholder={latest ? String(latest.gewicht) : 'bv. 80'}
-              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 18, fontFamily: 'var(--font-num)', fontWeight: 700, padding: '12px 0' }}
+              style={{ flex: 1, minWidth: 0, width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 18, fontFamily: 'var(--font-num)', fontWeight: 700, padding: '12px 0' }}
             />
-            <span className="sub" style={{ color: 'var(--text-4)' }}>kg</span>
+            <span className="sub" style={{ color: 'var(--text-4)', flexShrink: 0 }}>kg</span>
           </div>
-          <button className="btn btn-primary" onClick={save} disabled={saving || !input.trim()} style={{ padding: '0 20px' }}>
+          <button className="btn btn-primary" onClick={save} disabled={saving || !input.trim()} style={{ padding: '0 18px', flexShrink: 0 }}>
             {saving ? '…' : 'Log'}
           </button>
         </div>
