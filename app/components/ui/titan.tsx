@@ -66,6 +66,29 @@ export function Icon({
   )
 }
 
+/* ---------- logo ---------- */
+/**
+ * TITAN-merkteken: een halter die tegelijk de letter T vormt. Neemt de
+ * accentkleur van het actieve thema over (zelfde vorm als public/titan-mark.svg).
+ */
+export function TitanMark({
+  size = 22, color = 'var(--accent)', glow = true, style,
+}: {
+  size?: number; color?: string; glow?: boolean; style?: React.CSSProperties
+}) {
+  return (
+    <svg
+      width={size} height={size} viewBox="0 0 64 64" fill={color} aria-hidden="true"
+      style={{ flexShrink: 0, filter: glow ? 'drop-shadow(0 0 7px var(--accent-glow))' : undefined, ...style }}
+    >
+      <rect x="7" y="17.5" width="50" height="6" rx="3" />
+      <rect x="13" y="10.5" width="7.5" height="20" rx="3.4" />
+      <rect x="43.5" y="10.5" width="7.5" height="20" rx="3.4" />
+      <rect x="27.75" y="23" width="8.5" height="30" rx="4.25" />
+    </svg>
+  )
+}
+
 /* ---------- small primitives ---------- */
 export function Eyebrow({ children, icon, color }: {
   children: React.ReactNode; icon?: string; color?: string

@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
-import { Icon } from '@/app/components/ui/titan'
+import { Icon, TitanMark } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 interface HeaderProps {
@@ -39,7 +39,7 @@ export default function TitanHeader({ currentUser, onSettings, onLogout, wordmar
   return (
     <header className="hdr">
       <div style={{ minWidth: 38 }} />
-      <div className="wordmark">{wordmark}</div>
+      <div className="wordmark"><TitanMark size={21} />{wordmark}</div>
       <div style={{ position: 'relative', minWidth: 38, display: 'flex', justifyContent: 'flex-end' }} ref={menuRef}>
         <button className="avatar" onClick={() => setOpen(o => !o)} title={currentUser}>{currentUser[0]}</button>
         {open && (
