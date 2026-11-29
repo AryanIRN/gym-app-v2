@@ -16,7 +16,7 @@ const STEPS: Step[] = [
   { icon: 'calendar', title: 'Plan je week', text: 'Stel een weekdoel in, vul je schema in en zie je voortgang en streaks terug in de kalender.' },
   { icon: 'trophy', title: 'Volg je groei', text: 'De Codex toont je progressie per oefening, je persoonlijke records en je badges.', gold: true },
   { icon: 'message', title: 'TITAN AI', text: 'Je persoonlijke coach: stelt schema’s voor en analyseert je training op basis van je echte data.' },
-  { icon: 'sparkles', title: 'Maak het van jou', text: 'Kies uit 12 thema’s, stel je War Room-doel in en ga ervoor. Tijd om te knallen. 💪' },
+  { icon: 'sparkles', title: 'Maak het van jou', text: 'Kies je thema, stel je War Room-doel in en ga ervoor. Tijd om te knallen.' },
 ]
 
 export default function Onboarding() {
@@ -127,7 +127,7 @@ export default function Onboarding() {
             className="btn btn-lg"
             style={{ flex: 2, background: accent, color: s.gold ? '#1A0C04' : 'var(--on-accent)' }}
           >
-            {last ? 'Aan de slag 💪' : <>Volgende <Icon name="chevR" size={16} /></>}
+            {last ? 'Aan de slag' : <>Volgende <Icon name="chevR" size={16} /></>}
           </button>
         </div>
       </div>

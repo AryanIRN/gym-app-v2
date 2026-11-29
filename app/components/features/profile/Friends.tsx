@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Icon, ScreenTitle, SubBack, SectionHead, EmptyState, IconBadge } from '@/app/components/ui/titan'
+import { Icon, ScreenTitle, SubBack, SectionHead, EmptyState, IconBadge, SearchField } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
@@ -190,21 +190,7 @@ export default function Friends({
           <SectionHead icon="userPlus">Vrienden toevoegen</SectionHead>
         </div>
         <div className="card">
-          <label className="search-field">
-            <Icon name="search" size={16} color="var(--text-3)" />
-            <input
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder="Zoek op naam of vriendcode"
-              autoCapitalize="none"
-              aria-label="Zoek op naam of vriendcode"
-            />
-            {query && (
-              <button onClick={() => setQuery('')} aria-label="Zoekveld leegmaken" className="search-clear">
-                <Icon name="x" size={15} />
-              </button>
-            )}
-          </label>
+          <SearchField value={query} onChange={setQuery} placeholder="Zoek op naam of vriendcode" />
 
           {query.trim() && (
             <div style={{ marginTop: 'var(--s-3)', display: 'flex', flexDirection: 'column', gap: 'var(--s-3)' }}>

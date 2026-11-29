@@ -105,10 +105,10 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
       {/* ── Consistency heatmap (real workout days) ── */}
       <div className="card anim-up d1">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <Eyebrow icon="calendar">Consistentie · {WEEKS} weken</Eyebrow>
+          <Eyebrow icon="calendar">{WEEKS} weken</Eyebrow>
           {weekStreak > 0 && (
-            <span className="sub" style={{ color: 'var(--text-3)' }}>
-              {weekStreak} {weekStreak === 1 ? 'week' : 'weken'} streak 🔥
+            <span className="tag gold" style={{ gap: 4 }}>
+              <Icon name="flame" size={11} stroke={2} /> {weekStreak} {weekStreak === 1 ? 'week' : 'weken'} streak
             </span>
           )}
         </div>
@@ -163,11 +163,11 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
                       {isToday ? 'Vandaag getraind' : 'Getraind'}
                     </p>
                     <p className="sub" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)', marginTop: 2 }}>
-                      {isPR ? 'Persoonlijk record 🏆' : 'Sessie geregistreerd'}
+                      {isPR ? 'Persoonlijk record' : 'Sessie gelogd'}
                     </p>
                   </div>
                   {isPR && <Icon name="trophy" size={16} color="var(--gold-text)" />}
-                  <Icon name="chevR" size={16} color="var(--text-4)" />
+                  <Icon name="chevR" size={16} color="var(--text-3)" />
                 </div>
               )
             })}

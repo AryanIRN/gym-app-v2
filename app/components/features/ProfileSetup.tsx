@@ -143,7 +143,7 @@ export default function ProfileSetup({
           className="btn btn-primary btn-block btn-lg"
           style={{ marginTop: 16, opacity: saving ? 0.7 : 1 }}
         >
-          {saving ? 'Opslaan…' : 'Klaar — aan de slag 💪'}
+          {saving ? 'Opslaan…' : 'Klaar, aan de slag'}
         </button>
         <button
           onClick={() => finish(false)}

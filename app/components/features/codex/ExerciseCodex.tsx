@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
-import { Icon, Eyebrow, Delta, ScreenTitle, SubBack } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, Delta, ScreenTitle, SubBack, SearchField } from '@/app/components/ui/titan'
 
 interface SessionSet {
   gewicht: number
@@ -558,15 +558,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
       {onBack && <SubBack onBack={onBack} />}
       <ScreenTitle eyebrow="Oefeningen" title="Codex" />
 
-      <div className="anim-up" style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 14, padding: '12px 14px' }}>
-        <Icon name="book" size={18} color="var(--text-3)" />
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Zoek oefening…"
-          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
-        />
-      </div>
+      <SearchField className="anim-up" value={search} onChange={setSearch} placeholder="Zoek oefening" />
 
       <div className="anim-up d1" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
         {cats.map(c => (

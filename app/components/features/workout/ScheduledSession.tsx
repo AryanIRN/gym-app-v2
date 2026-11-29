@@ -167,7 +167,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
                   <span style={{ fontSize: 14.5, fontWeight: 600, color: 'var(--text)' }}>{t.naam}</span>
                   <span className="sub" style={{ color: 'var(--text-3)', marginLeft: 8 }}>{t.template_oefeningen?.length || 0} oef.</span>
                 </div>
-                <Icon name="chevR" size={16} color="var(--text-4)" />
+                <Icon name="chevR" size={16} color="var(--text-3)" />
               </button>
             ))}
             {templates.length === 0 && (

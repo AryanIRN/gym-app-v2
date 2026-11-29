@@ -5,7 +5,7 @@ import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
 import NewExerciseModal from '@/app/components/features/workout/NewExerciseModal'
 import { nameMatch } from '@/lib/logs'
-import { Icon, SubBack } from '@/app/components/ui/titan'
+import { Icon, SubBack, SearchField, EmptyState } from '@/app/components/ui/titan'
 
 interface Exercise {
   id: number
@@ -152,18 +152,7 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
       </div>
 
       {/* ── search ── */}
-      <div
-        className="anim-up d1"
-        style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 14, padding: '12px 14px' }}
-      >
-        <Icon name="book" size={18} color="var(--text-3)" />
-        <input
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Zoek oefening…"
-          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
-        />
-      </div>
+      <SearchField className="anim-up d1" value={search} onChange={setSearch} placeholder="Zoek oefening" />
 
       {/* ── list ── */}
       <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
@@ -172,16 +161,10 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
         )}
 
         {!isLoading && filtered.length === 0 && (
-          <div
-            className="card"
-            style={{ textAlign: 'center', borderStyle: 'dashed', padding: '32px 18px' }}
-          >
-            <p className="sub" style={{ color: 'var(--text-3)' }}>
-              {exercises.length === 0 ? 'Nog geen eigen oefeningen' : 'Geen resultaten'}
-            </p>
-            {exercises.length === 0 && (
-              <p className="sub" style={{ color: 'var(--text-4)', marginTop: 4 }}>Gebruik de + knop hierboven</p>
-            )}
+          <div className="card" style={{ padding: 0 }}>
+            {exercises.length === 0
+              ? <EmptyState icon="dumbbell" title="Nog geen eigen oefeningen" text="Voeg een oefening toe met de + rechtsboven." />
+              : <EmptyState icon="search" title="Geen resultaten" text={`Niets gevonden voor “${search}”.`} />}
           </div>
         )}
 

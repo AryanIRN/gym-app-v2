@@ -221,3 +221,26 @@ export function ListRow({ icon, tone = 'neutral', title, meta, right, onClick }:
     </button>
   )
 }
+
+/** Zoekveld met vergrootglas en wis-knop — één stijl voor de hele app. */
+export function SearchField({ value, onChange, placeholder, className = '' }: {
+  value: string; onChange: (v: string) => void; placeholder: string; className?: string
+}) {
+  return (
+    <label className={`search-field ${className}`}>
+      <Icon name="search" size={16} color="var(--text-3)" />
+      <input
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoCapitalize="none"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange('')} aria-label="Zoekveld leegmaken" className="search-clear">
+          <Icon name="x" size={15} />
+        </button>
+      )}
+    </label>
+  )
+}

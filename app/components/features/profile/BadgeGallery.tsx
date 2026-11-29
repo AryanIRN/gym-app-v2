@@ -99,7 +99,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
             {unlockedCount}<span style={{ fontSize: 14, color: 'var(--text-3)' }}> / {total}</span>
           </p>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
-            {unlockedCount === total ? 'Alles ontgrendeld. Legende. 🏆' : 'badges ontgrendeld — tik op een badge voor details'}
+            {unlockedCount === total ? 'Alles ontgrendeld. Legende.' : 'badges ontgrendeld — tik op een badge voor details'}
           </p>
         </div>
       </div>

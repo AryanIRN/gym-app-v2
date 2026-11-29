@@ -94,7 +94,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
           <div style={{ width: 60, height: 60, borderRadius: 18, margin: '0 auto 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
             <Icon name="logout" size={26} color="var(--text-3)" />
           </div>
-          <h2 className="h2" style={{ marginBottom: 6 }}>Dit profiel is privé 🔒</h2>
+          <h2 className="h2" style={{ marginBottom: 6 }}>Dit profiel is privé</h2>
           <p className="sub" style={{ color: 'var(--text-3)' }}>{username} heeft het profiel verborgen.</p>
         </div>
       )}

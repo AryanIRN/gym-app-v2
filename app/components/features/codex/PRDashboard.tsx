@@ -4,7 +4,7 @@ import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
-import { Icon, Eyebrow, ScreenTitle, SubBack } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, ScreenTitle, SubBack, SearchField } from '@/app/components/ui/titan'
 
 interface PRRecord {
   oefening: string;
@@ -174,20 +174,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
       )}
 
       {/* search */}
-      <div className="anim-up d2" style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 14, padding: '11px 14px' }}>
-        <Icon name="trophy" size={17} color="var(--text-3)" />
-        <input
-          value={searchTerm}
-          onChange={e => setSearchTerm(e.target.value)}
-          placeholder="Zoek record…"
-          style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)' }}
-        />
-        {searchTerm && (
-          <button className="icon-btn" onClick={() => setSearchTerm('')} style={{ width: 28, height: 28, background: 'transparent', border: 'none' }}>
-            <Icon name="x" size={15} />
-          </button>
-        )}
-      </div>
+      <SearchField className="anim-up d2" value={searchTerm} onChange={setSearchTerm} placeholder="Zoek record" />
 
       {/* category filter */}
       <div className="anim-up d2" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 2, margin: '0 -2px', scrollbarWidth: 'none' }}>
