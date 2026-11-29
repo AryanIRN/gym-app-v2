@@ -122,7 +122,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
               fontSize: 11.5,
               padding: '5px 11px',
               background: isGoalMet ? 'var(--gold-soft)' : 'var(--surface-2)',
-              color: isGoalMet ? 'var(--gold)' : 'var(--text-2)',
+              color: isGoalMet ? 'var(--gold-text)' : 'var(--text-2)',
               border: '1px solid ' + (isGoalMet ? 'rgba(245,180,60,0.25)' : 'transparent'),
             }}
           >

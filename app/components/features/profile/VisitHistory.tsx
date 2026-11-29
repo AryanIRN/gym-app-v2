@@ -162,11 +162,11 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
                     <p style={{ fontWeight: 600, fontSize: 14.5 }}>
                       {isToday ? 'Vandaag getraind' : 'Getraind'}
                     </p>
-                    <p className="sub" style={{ color: isPR ? 'var(--gold)' : 'var(--text-3)', marginTop: 2 }}>
+                    <p className="sub" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)', marginTop: 2 }}>
                       {isPR ? 'Persoonlijk record 🏆' : 'Sessie geregistreerd'}
                     </p>
                   </div>
-                  {isPR && <Icon name="trophy" size={16} color="var(--gold)" />}
+                  {isPR && <Icon name="trophy" size={16} color="var(--gold-text)" />}
                   <Icon name="chevR" size={16} color="var(--text-4)" />
                 </div>
               )

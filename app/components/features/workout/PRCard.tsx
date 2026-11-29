@@ -71,13 +71,13 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
               boxShadow: '0 0 50px var(--gold-glow)',
             }}
           >
-            <Icon name="trophy" size={42} color="var(--gold)" stroke={1.7} />
+            <Icon name="trophy" size={42} color="var(--gold-text)" stroke={1.7} />
           </div>
 
-          <span className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.25em' }}>Nieuw record</span>
+          <span className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.25em' }}>Nieuw record</span>
 
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold)' }}>{weight}</span>
+            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold-text)' }}>{weight}</span>
             <span className="num" style={{ fontSize: 28, color: 'var(--gold-2)' }}>kg</span>
           </div>
 

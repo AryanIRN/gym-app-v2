@@ -153,7 +153,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         right={
           <div className="anim-up" style={{ textAlign: 'right' }}>
             <p className="num gold" style={{ fontSize: 30, lineHeight: 1 }}>{prs.length}</p>
-            <p className="stat-label" style={{ color: 'var(--gold)' }}>records</p>
+            <p className="stat-label" style={{ color: 'var(--gold-text)' }}>records</p>
           </div>
         }
       />
@@ -162,7 +162,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
       {best && (
         <div className="card pr-card anim-up d1" style={{ overflow: 'hidden' }}>
           <div style={{ position: 'absolute', top: -30, right: -20, width: 120, height: 120, borderRadius: 999, background: 'var(--gold-glow)', filter: 'blur(50px)', opacity: 0.5 }} />
-          <Eyebrow icon="trophy" color="var(--gold)">Zwaarste lift ooit</Eyebrow>
+          <Eyebrow icon="trophy" color="var(--gold-text)">Zwaarste lift ooit</Eyebrow>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 10 }}>
             <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}>{best.gewicht}<span style={{ fontSize: 22 }}>kg</span></p>
             <p style={{ fontSize: 17, fontWeight: 600, paddingBottom: 8 }}>{best.oefening}</p>
@@ -241,19 +241,19 @@ function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void
         background: p.fresh ? 'var(--gold-soft)' : 'var(--surface-2)',
         border: '1px solid ' + (p.fresh ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
       }}>
-        <Icon name={p.fresh ? 'trophy' : 'dumbbell'} size={17} color={p.fresh ? 'var(--gold)' : 'var(--text-3)'} />
+        <Icon name={p.fresh ? 'trophy' : 'dumbbell'} size={17} color={p.fresh ? 'var(--gold-text)' : 'var(--text-3)'} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.oefening}</span>
-          {p.fresh && <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 9, flexShrink: 0 }}>NIEUW</span>}
+          {p.fresh && <span className="eyebrow" style={{ color: 'var(--gold-text)', fontSize: 9, flexShrink: 0 }}>NIEUW</span>}
         </div>
         <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>
           e1RM <span className="num">{p.e1rm}</span>kg · {fmtDate(p.datum)}
         </p>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold)' : 'var(--text)' }}>{p.gewicht}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
+        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{p.gewicht}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
         <p className="sub num" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 2 }}>×{p.reps}</p>
       </div>
     </div>

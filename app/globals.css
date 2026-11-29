@@ -56,6 +56,8 @@
   --green-line: rgba(81,224,139,0.26);
   --red-soft:   rgba(251,94,94,0.12);
   --red-line:   rgba(251,94,94,0.26);
+  --red-strong: #D23434;   /* vlak achter witte tekst: 4.8:1 */
+  --shadow-pop: 0 12px 34px rgba(0,0,0,.45);   /* zwevende menu's */
 
   --r-card: 22px;
   --r-input: 14px;
@@ -119,6 +121,7 @@
   --text-3: #6B6B72;   /* 5.3:1 op wit */
   --gold-text: #9A6400; /* 4.9:1 op wit */
   --silver: #7D828C;
+  --shadow-pop: 0 12px 34px rgba(0,0,0,.14);
   --bronze: #A6602C;
   --text-4: #9C9CA2;
 }
@@ -479,7 +482,7 @@ body {
 .delta.flat { color: var(--text-4); }
 
 /* PR accents */
-.gold { color: var(--gold); }
+.gold { color: var(--gold-text); }
 .pr-card {
   background: linear-gradient(155deg, rgba(245,180,60,0.10), rgba(245,180,60,0.02) 60%), var(--surface);
   border: 1px solid var(--gold-soft);
@@ -496,7 +499,7 @@ body {
   background: var(--accent-soft); color: var(--accent-2); border: 1px solid var(--accent-line);
   cursor: pointer;
 }
-.set-tag.warm { background: var(--gold-soft); color: var(--gold); border-color: rgba(245,180,60,0.25); }
+.set-tag.warm { background: var(--gold-soft); color: var(--gold-text); border-color: rgba(245,180,60,0.25); }
 .set-tag.done { background: rgba(81,224,139,0.12); color: var(--green); border-color: rgba(81,224,139,0.25); }
 .set-input {
   height: 46px; width: 100%; border-radius: 11px; text-align: center;
@@ -587,7 +590,7 @@ body {
 .icon-badge.sm { width: 30px; height: 30px; border-radius: 9px; }
 .icon-badge.lg { width: 44px; height: 44px; border-radius: 13px; }
 .icon-badge.accent { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
-.icon-badge.gold   { background: var(--gold-soft);   color: var(--gold);     border-color: var(--gold-line); }
+.icon-badge.gold   { background: var(--gold-soft);   color: var(--gold-text);     border-color: var(--gold-line); }
 .icon-badge.red    { background: var(--red-soft);   color: var(--red);   border-color: var(--red-line); }
 .icon-badge.green  { background: var(--green-soft); color: var(--green); border-color: var(--green-line); }
 
@@ -595,6 +598,8 @@ body {
 .btn-soft { background: var(--accent-soft); color: var(--accent-2); border: 1px solid var(--accent-line); }
 .btn-soft:hover { border-color: var(--accent); }
 [data-mode="light"] .btn-soft, [data-mode="light"] .chip.on { color: var(--accent); }
+/* lichte modus, standaard blauw: accent-2 als tekst donkerder (5.0:1 op wit) */
+[data-mode="light"]:not([data-accent]):not([data-theme]) { --accent-2: #3561DE; }
 .btn-sm { padding: 9px 14px; font-size: 13.5px; border-radius: 11px; gap: 6px; }
 .btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-line); }
 
@@ -665,3 +670,66 @@ body {
 }
 .switch.on { background: var(--accent); }
 .switch.on::after { transform: translateX(18px); }
+
+/* genummerde oefeningenlijst (schema's) */
+.ex-list { list-style: none; margin: 0 0 var(--s-4); padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.ex-list li { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.ex-idx { width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; background: var(--surface-2); color: var(--text-2); }
+.ex-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* formulieren */
+.form-label {
+  margin: var(--s-5) 0 var(--s-2); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3);
+}
+.textarea {
+  width: 100%; resize: none; display: block;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-input);
+  padding: 11px 13px; color: var(--text); font-size: 14.5px; line-height: 1.45;
+  font-family: var(--font-ui); outline: none; transition: border-color .2s;
+}
+.textarea:focus { border-color: var(--accent-line); }
+.textarea::placeholder { color: var(--text-3); }
+
+/* uitgeschakelde hoofdknop: neutraal, niet doorzichtig blauw */
+.btn-primary:disabled, .btn-soft:disabled { background: var(--surface-2); color: var(--text-3); border-color: transparent; opacity: 1; }
+.btn-ghost:disabled { opacity: .5; }
+
+/* rusttimer-rij */
+.rest-row { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--stack); }
+.rest-label { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); }
+
+/* popover-menu */
+.menu-item {
+  display: flex; align-items: center; gap: var(--s-3); width: 100%;
+  padding: 8px 10px; border: none; background: none; border-radius: 10px;
+  text-align: left; cursor: pointer; font-family: var(--font-ui); transition: background .15s;
+}
+.menu-item:hover, .menu-item:focus-visible { background: var(--surface-2); outline: none; }
+.menu-item-label { font-size: 13.5px; font-weight: 600; letter-spacing: -0.01em; }
+
+/* bevestigingsdialoog */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 200; padding: var(--s-4);
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.dialog {
+  width: 100%; max-width: 360px; padding: var(--s-6) var(--s-5) var(--s-5);
+  background: var(--surface); color: var(--text); border: 1px solid var(--line-strong);
+  border-radius: var(--r-card); box-shadow: var(--shadow-pop); font-family: var(--font-ui);
+}
+.btn-destructive { background: var(--red-strong); color: #fff; }
+.btn-destructive:hover { filter: brightness(1.08); }
+
+/* rusttimer vast onderin de geleide sessie: effen balk zodat er niets doorheen schijnt */
+.rest-dock {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: var(--s-3) var(--s-4) calc(var(--s-5) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-2);
+  border-top: 1px solid var(--line);
+}
+.rest-dock > * { margin-bottom: 0 !important; }

@@ -104,8 +104,8 @@ export default function FriendProfile({ username, onBack }: { username: string; 
           {summary.prs.length > 0 && (
             <div className="card anim-up d1">
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <Icon name="trophy" size={15} color="var(--gold)" />
-                <span className="eyebrow" style={{ color: 'var(--gold)' }}>Top records</span>
+                <Icon name="trophy" size={15} color="var(--gold-text)" />
+                <span className="eyebrow" style={{ color: 'var(--gold-text)' }}>Top records</span>
               </div>
               <div className="stack" style={{ '--stack': '8px' } as React.CSSProperties}>
                 {summary.prs.map((pr, i) => (

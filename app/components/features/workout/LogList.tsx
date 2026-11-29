@@ -34,7 +34,7 @@ interface LogListProps {
 // Intensity → semantic label + token color (Dutch). Mirrors parseNote output.
 const INTENSITY_META: Record<string, { label: string; color: string }> = {
   easy: { label: 'Makkelijk', color: 'var(--green)' },
-  solid: { label: 'Goed', color: 'var(--gold)' },
+  solid: { label: 'Goed', color: 'var(--gold-text)' },
   fail: { label: 'Tot falen', color: 'var(--red)' },
   failed: { label: 'Mislukt', color: 'var(--text-3)' },
   work: { label: 'Work', color: 'var(--text-3)' },
@@ -357,7 +357,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                             </div>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold)' : 'var(--accent-2)' }}>{max} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-2)' }}>{max} kg</p>
                             </div>
                           </div>
 

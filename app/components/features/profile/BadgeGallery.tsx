@@ -91,8 +91,8 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
 
       {/* voortgang totaal */}
       <div className="card anim-up" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        <Ring pct={total ? (unlockedCount / total) * 100 : 0} size={62} stroke={7} color="var(--gold)">
-          <Icon name="trophy" size={20} color="var(--gold)" />
+        <Ring pct={total ? (unlockedCount / total) * 100 : 0} size={62} stroke={7} color="var(--gold-text)">
+          <Icon name="trophy" size={20} color="var(--gold-text)" />
         </Ring>
         <div style={{ flex: 1 }}>
           <p className="num" style={{ fontSize: 26 }}>
@@ -123,7 +123,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
               }}>
                 <Icon name={selectedBadge.icon} size={32} color={selectedBadge.unlocked ? selectedBadge.color : 'var(--text-4)'} />
               </div>
-              <p className="eyebrow" style={{ color: selectedBadge.unlocked ? 'var(--gold)' : 'var(--text-3)' }}>
+              <p className="eyebrow" style={{ color: selectedBadge.unlocked ? 'var(--gold-text)' : 'var(--text-3)' }}>
                 {selectedBadge.group}
               </p>
               <h2 className="h1" style={{ fontSize: 24, marginTop: 6 }}>{selectedBadge.naam}</h2>

@@ -297,7 +297,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                   style={{
                     fontSize: 11, padding: '5px 6px',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3,
-                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : {}),
+                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold-text)' } : {}),
                   }}
                 >
                   <Icon name="zap" size={10} /> Pro

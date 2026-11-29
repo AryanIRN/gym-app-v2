@@ -84,13 +84,13 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
     switch (set.type) {
       case 'warmup':
       case 'opwarmset':
-        return { label: 'W', icon: 'flame', color: 'var(--gold)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.25)', warm: true }
+        return { label: 'W', icon: 'flame', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.25)', warm: true }
       case 'backoff':
         return { label: 'B', icon: 'trendDown', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'dropset':
         return { label: 'D', icon: 'zap', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'pr':
-        return { label: '★', icon: 'trophy', color: 'var(--gold)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.4)', warm: true }
+        return { label: '★', icon: 'trophy', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.4)', warm: true }
       default:
         return { label: index + 1, icon: 'dumbbell', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
     }
@@ -105,11 +105,13 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
 
         {/* Drag Handle */}
         <div
-          className="cursor-grab active:cursor-grabbing p-1.5 touch-none"
-          style={{ color: 'var(--text-4)' }}
+          className="cursor-grab active:cursor-grabbing touch-none"
+          style={{ color: 'var(--text-3)', padding: '6px 2px' }}
           onPointerDown={(e) => controls.start(e)}
+          aria-label="Sleep om de volgorde te wijzigen"
+          role="button"
         >
-          <Icon name="more" size={14} stroke={1.8} />
+          <Icon name="grip" size={16} stroke={0} />
         </div>
 
         {/* Type Selector Button (.set-tag) */}
@@ -134,32 +136,32 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
               <div
                 className="absolute left-0 top-12 z-50 flex flex-col gap-1 p-1.5 min-w-[160px] animate-in zoom-in-95 duration-100"
                 style={{
-                  background: 'var(--bg-2)',
+                  background: 'var(--surface)',
                   border: '1px solid var(--line-strong)',
-                  borderRadius: 14,
-                  boxShadow: '0 16px 44px rgba(0,0,0,0.55)',
+                  borderRadius: 'var(--r-input)',
+                  boxShadow: 'var(--shadow-pop)',
                 }}
               >
                 {/* 1. WARMUP */}
                 <button
                   type="button"
                   onClick={() => setType('warmup')}
-                  className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-left transition-colors hover:bg-white/5"
+                  className="menu-item"
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px]"
-                    style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+                    style={{ background: 'var(--gold-soft)', color: 'var(--gold-text)' }}
                   >
                     <Icon name="flame" size={12} stroke={2} />
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-tight" style={{ color: 'var(--gold)' }}>Opwarmset</span>
+                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>Opwarmset</span>
                 </button>
 
                 {/* 2. WORKING SET */}
                 <button
                   type="button"
                   onClick={() => setType('work')}
-                  className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-left transition-colors hover:bg-white/5"
+                  className="menu-item"
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px] num text-[11px]"
@@ -167,14 +169,14 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                   >
                     {index + 1}
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-tight" style={{ color: 'var(--accent-2)' }}>Werkset</span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Werkset</span>
                 </button>
 
                 {/* 3. BACK-OFF */}
                 <button
                   type="button"
                   onClick={() => setType('backoff')}
-                  className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-left transition-colors hover:bg-white/5"
+                  className="menu-item"
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px]"
@@ -182,14 +184,14 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                   >
                     <Icon name="trendDown" size={12} stroke={2} />
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-tight" style={{ color: 'var(--accent-2)' }}>Back-off</span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Back-off</span>
                 </button>
 
                 {/* 4. DROP SET */}
                 <button
                   type="button"
                   onClick={() => setType('dropset')}
-                  className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-left transition-colors hover:bg-white/5"
+                  className="menu-item"
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px]"
@@ -197,7 +199,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                   >
                     <Icon name="zap" size={12} stroke={2} />
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-tight" style={{ color: 'var(--accent-2)' }}>Drop Set</span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Drop Set</span>
                 </button>
 
                 <div className="h-px my-1" style={{ background: 'var(--line)' }} />
@@ -206,15 +208,15 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                 <button
                   type="button"
                   onClick={() => setType('pr')}
-                  className="flex items-center gap-3 px-3 py-2 rounded-[10px] text-left transition-colors group hover:bg-white/5"
+                  className="menu-item group"
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px] group-hover:scale-110 transition-transform"
-                    style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}
+                    style={{ background: 'var(--gold-soft)', color: 'var(--gold-text)' }}
                   >
                     <Icon name="trophy" size={12} stroke={2} />
                   </span>
-                  <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: 'var(--gold)' }}>PR Poging</span>
+                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>PR Poging</span>
                 </button>
               </div>
             </>
@@ -222,7 +224,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
         </div>
 
         {/* Weight Input (.set-input) */}
-        <div className="relative flex-1 min-w-[70px]">
+        <div className="field">
           <input
             type="number"
             inputMode="decimal"
@@ -231,12 +233,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
             onChange={e => handleWeightChange(e.target.value)}
             className="set-input"
           />
-          <span
-            className="absolute left-2 bottom-1 pointer-events-none font-semibold tracking-wide"
-            style={{ fontSize: '8.5px', color: 'var(--text-4)' }}
-          >
-            KG
-          </span>
+          <span className="field-label">KG</span>
           {estimated1RM && !isPr && (
             <div
               className="absolute -top-2 right-1 num px-1.5 py-0.5 rounded-md animate-in fade-in zoom-in duration-300 pointer-events-none"
@@ -278,7 +275,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
             })}
           </div>
         ) : (
-          <div className="relative flex-1 min-w-[70px]">
+          <div className="field">
             <input
               type="number"
               inputMode="numeric"
@@ -287,12 +284,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
               onChange={e => handleRepsChange(e.target.value)}
               className="set-input"
             />
-            <span
-              className="absolute left-2 bottom-1 pointer-events-none font-semibold tracking-wide"
-              style={{ fontSize: '8.5px', color: 'var(--text-4)' }}
-            >
-              REPS
-            </span>
+            <span className="field-label">REPS</span>
           </div>
         )}
 

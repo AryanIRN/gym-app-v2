@@ -164,7 +164,7 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
         }}
       />
       <span className="num" style={{ fontSize: 22 }}>{formatDuration(elapsed())}</span>
-      {isPaused && <span className="eyebrow" style={{ color: 'var(--gold)' }}>Pauze</span>}
+      {isPaused && <span className="eyebrow" style={{ color: 'var(--gold-text)' }}>Pauze</span>}
       <div style={{ flex: 1 }} />
       <button
         className="chip"

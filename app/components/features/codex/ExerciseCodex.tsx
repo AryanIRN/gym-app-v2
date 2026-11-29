@@ -59,7 +59,7 @@ interface CodexEntry {
 
 const INTENSITY_META: Record<string, { label: string; color: string }> = {
   easy: { label: 'Makkelijk', color: 'var(--green)' },
-  solid: { label: 'Goed', color: 'var(--gold)' },
+  solid: { label: 'Goed', color: 'var(--gold-text)' },
   fail: { label: 'Tot falen', color: 'var(--red)' },
   failed: { label: 'Mislukt', color: 'var(--text-3)' },
 }
@@ -202,13 +202,13 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
           background: s.isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
           border: '1px solid ' + (s.isPR ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
         }}>
-          <Icon name={s.isPR ? 'trophy' : 'dumbbell'} size={17} color={s.isPR ? 'var(--gold)' : 'var(--text-3)'} />
+          <Icon name={s.isPR ? 'trophy' : 'dumbbell'} size={17} color={s.isPR ? 'var(--gold-text)' : 'var(--text-3)'} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(s.date)}</span>
             {s.isPR && (
-              <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 9, flexShrink: 0 }}>
+              <span className="eyebrow" style={{ color: 'var(--gold-text)', fontSize: 9, flexShrink: 0 }}>
                 PR{s.prDelta > 0 ? ` +${s.prDelta}kg` : ''}
               </span>
             )}
@@ -217,7 +217,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
             {s.summary}
           </p>
         </div>
-        <span className="num" style={{ color: s.isPR ? 'var(--gold)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
+        <span className="num" style={{ color: s.isPR ? 'var(--gold-text)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
           {s.peak}<span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
         </span>
         <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
@@ -237,7 +237,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold)' : 'var(--accent-2)' }}>{s.peak} kg</p>
+                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-2)' }}>{s.peak} kg</p>
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
@@ -254,7 +254,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
                     border: '1px solid ' + (gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
-                    color: gold ? 'var(--gold)' : 'var(--accent-2)',
+                    color: gold ? 'var(--gold-text)' : 'var(--accent-2)',
                   }}>
                     <span className="num" style={{ fontSize: 11 }}>{tag}</span>
                   </span>
@@ -273,7 +273,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
                   <span style={{
                     marginLeft: 'auto', fontSize: 9.5, fontWeight: 600,
                     textTransform: 'uppercase', letterSpacing: '0.08em',
-                    color: gold ? 'var(--gold)' : 'var(--text-3)',
+                    color: gold ? 'var(--gold-text)' : 'var(--text-3)',
                   }}>
                     {typeLabel}
                   </span>
@@ -328,7 +328,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }} className="anim-up d1">
         <div className="card pr-card">
-          <Eyebrow icon="trophy" color="var(--gold)">All-time PR</Eyebrow>
+          <Eyebrow icon="trophy" color="var(--gold-text)">All-time PR</Eyebrow>
           <p className="num gold" style={{ fontSize: 40, marginTop: 8 }}>{ex.allTimeMax}<span style={{ fontSize: 16 }}>kg</span></p>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
             {ex.allTimeMax}kg × {ex.prReps || 1} · {fmtDate(ex.prDate)}

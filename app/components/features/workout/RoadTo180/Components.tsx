@@ -38,8 +38,8 @@ export const TacticalHeader = ({
     </div>
 
     <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-      <Icon name="swords" size={22} color="var(--gold)" />
-      <p className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.2em' }}>
+      <Icon name="swords" size={22} color="var(--gold-text)" />
+      <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>
         War room
       </p>
     </div>
@@ -54,9 +54,9 @@ export const TacticalHeader = ({
           borderRadius: 999, padding: '7px 13px',
         }}
       >
-        <Icon name="timer" size={14} color={isBoss ? 'var(--gold)' : 'var(--text-3)'} />
-        <span className="num" style={{ fontSize: 14, color: isBoss ? 'var(--gold)' : 'var(--text-2)' }}>{daysLeft}</span>
-        <span className="eyebrow" style={{ color: isBoss ? 'var(--gold)' : 'var(--text-3)' }}>dagen</span>
+        <Icon name="timer" size={14} color={isBoss ? 'var(--gold-text)' : 'var(--text-3)'} />
+        <span className="num" style={{ fontSize: 14, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{daysLeft}</span>
+        <span className="eyebrow" style={{ color: isBoss ? 'var(--gold-text)' : 'var(--text-3)' }}>dagen</span>
       </div>
     </div>
     <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>{dates}</p>
@@ -82,7 +82,7 @@ export const ProgressCard = ({
         }}
       />
       <div style={{ position: 'relative' }}>
-        <Eyebrow icon="trophy" color="var(--gold)">Current Output · doel {goal}kg</Eyebrow>
+        <Eyebrow icon="trophy" color="var(--gold-text)">Current Output · doel {goal}kg</Eyebrow>
 
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 14, margin: '14px 0 6px' }}>
           <h2 className="num gold" style={{ fontSize: 84, lineHeight: 0.85 }}>
@@ -90,7 +90,7 @@ export const ProgressCard = ({
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
             <Icon name="arrowR" size={18} color="var(--text-3)" />
-            <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold)' : 'var(--text-2)' }}>{goal}</span>
+            <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{goal}</span>
           </div>
         </div>
 
@@ -124,7 +124,7 @@ export const ClimbCard = ({
           const reached = l.weight >= goal
           return (
             <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold)' : 'var(--text-4)' }}>{l.weight}</span>
+              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{l.weight}</span>
               <div
                 style={{
                   width: '100%',
@@ -175,7 +175,7 @@ export const StepCard = ({
             <Icon
               name={isWarmup ? 'flame' : isPR ? 'trophy' : 'zap'}
               size={14}
-              color={isWarmup ? 'var(--gold)' : accent}
+              color={isWarmup ? 'var(--gold-text)' : accent}
             />
             <span className="eyebrow" style={{ color: isActive ? 'var(--text)' : 'var(--text-3)' }}>
               {step.title}{isPR ? ' · PR' : ''}
@@ -229,8 +229,8 @@ export const StepCard = ({
               }}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon name="trophy" size={16} color={isPR ? 'var(--gold)' : 'var(--text-3)'} />
-                <span className="eyebrow" style={{ color: isPR ? 'var(--gold)' : 'var(--text-3)' }}>Official PR Attempt</span>
+                <Icon name="trophy" size={16} color={isPR ? 'var(--gold-text)' : 'var(--text-3)'} />
+                <span className="eyebrow" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)' }}>Official PR Attempt</span>
               </span>
               <span style={{ width: 44, height: 26, borderRadius: 999, background: isPR ? 'var(--gold)' : 'var(--surface-3)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
                 <span style={{ position: 'absolute', top: 3, left: isPR ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: '#fff', transition: 'left .2s var(--ease)' }} />
@@ -327,7 +327,7 @@ export const TimerPill = ({
       }}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Icon name="clock" size={16} color={isBoss ? 'var(--gold)' : 'var(--accent)'} />
+        <Icon name="clock" size={16} color={isBoss ? 'var(--gold-text)' : 'var(--accent)'} />
         <span className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{formatTime(timer)}</span>
       </span>
       <button className="icon-btn" style={{ width: 30, height: 30 }} onClick={onCancel}>
