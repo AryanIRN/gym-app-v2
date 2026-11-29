@@ -50,6 +50,8 @@
   /* zachte vlakken/randen voor status-iconen en knoppen */
   --gold-line:  rgba(245,180,60,0.28);
   --gold-text:  var(--gold);   /* goud als tekst; donkerder in licht */
+  --silver: #C9CDD6;  /* podium #2 */
+  --bronze: #CD7F45;  /* podium #3 */
   --green-soft: rgba(81,224,139,0.12);
   --green-line: rgba(81,224,139,0.26);
   --red-soft:   rgba(251,94,94,0.12);
@@ -116,6 +118,8 @@
   --text-2: #55555C;
   --text-3: #6B6B72;   /* 5.3:1 op wit */
   --gold-text: #9A6400; /* 4.9:1 op wit */
+  --silver: #7D828C;
+  --bronze: #A6602C;
   --text-4: #9C9CA2;
 }
 [data-mode="light"] .titan-wash { opacity: 0.22; }
@@ -616,3 +620,48 @@ body {
   position: absolute; left: 9px; bottom: 5px; pointer-events: none;
   font-size: 8.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3);
 }
+
+/* gegroepeerde lijst (instellingen-stijl): één kaart, rijen met haarlijn */
+.list { padding: 0; overflow: hidden; }
+.list-row {
+  width: 100%; display: flex; align-items: center; gap: var(--s-3);
+  padding: 13px var(--cardpad); background: none; border: none; cursor: pointer;
+  text-align: left; font-family: var(--font-ui); color: var(--text);
+  transition: background .15s;
+}
+.list-row + .list-row { border-top: 1px solid var(--line); }
+.list-row:hover { background: var(--surface-2); }
+.list-row:active { background: var(--surface-3); }
+.list-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.count-badge {
+  min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill, 999px);
+  background: var(--red); color: #fff; font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+
+/* zoekveld */
+.search-field {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-input);
+  padding: 11px 13px; cursor: text; transition: border-color .2s;
+}
+.search-field:focus-within { border-color: var(--accent-line); }
+.search-field input {
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 15px; font-family: var(--font-ui);
+}
+.search-field input::placeholder { color: var(--text-3); }
+.search-clear { background: none; border: none; cursor: pointer; color: var(--text-3); display: flex; padding: 0; }
+
+/* aan/uit-schakelaar */
+.switch {
+  width: 44px; height: 26px; border-radius: 999px; flex-shrink: 0; position: relative;
+  background: var(--surface-3); transition: background .2s;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25);
+  transition: transform .2s var(--ease);
+}
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(18px); }

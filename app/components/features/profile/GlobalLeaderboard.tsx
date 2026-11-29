@@ -1,12 +1,11 @@
 'use client'
 import { useState, useEffect, type CSSProperties } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Icon, ScreenTitle, SubBack } from '@/app/components/ui/titan'
+import { ScreenTitle, SubBack, EmptyState } from '@/app/components/ui/titan'
 
 type Tab = 'bench' | 'visits'
 
 // allow the `--stack` CSS custom property in inline styles
-const stack8: CSSProperties = { '--stack': '8px' } as CSSProperties
 
 interface RankEntry {
   name: string
@@ -33,11 +32,12 @@ interface VisitLog {
 
 interface GlobalLeaderboardProps {
   onBack: () => void
+  currentUser?: string
 }
 
-const PODIUM_COLORS = ['var(--gold)', '#C9CDD6', '#CD7F45'] as const
+const PODIUM_COLORS = ['var(--gold)', 'var(--silver)', 'var(--bronze)'] as const
 
-export default function GlobalLeaderboard({ onBack }: GlobalLeaderboardProps) {
+export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderboardProps) {
   const [activeTab, setActiveTab] = useState<Tab>('bench')
   const [ranking, setRanking] = useState<RankEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -132,14 +132,19 @@ export default function GlobalLeaderboard({ onBack }: GlobalLeaderboardProps) {
       </div>
 
       {loading ? (
-        <div className="stack" style={stack8}>
+        <div className="stack" style={{ '--stack': '8px' } as CSSProperties}>
           <div className="skel" style={{ height: 150 }} />
           {[0, 1, 2].map(i => <div key={i} className="skel" style={{ height: 64 }} />)}
         </div>
       ) : ranking.length === 0 ? (
-        <div className="card anim-up" style={{ textAlign: 'center', padding: '28px 18px' }}>
-          <Icon name="trophy" size={26} color="var(--text-3)" style={{ margin: '0 auto 10px' }} />
-          <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen prestaties om te ranken.</p>
+        <div className="card anim-up" style={{ padding: 0 }}>
+          <EmptyState
+            icon="trophy"
+            title="Nog niemand op de ranglijst"
+            text={activeTab === 'bench'
+              ? 'Log een PR-poging bij bench press om hier te verschijnen.'
+              : 'Zodra jij of je vrienden trainen, verschijnt hier de stand.'}
+          />
         </div>
       ) : (
         <>
@@ -158,7 +163,7 @@ export default function GlobalLeaderboard({ onBack }: GlobalLeaderboardProps) {
                     fontSize: place === 1 ? 20 : 16,
                     borderColor: col, color: col, background: 'var(--surface-2)',
                   }}>{p.name[0]}</div>
-                  <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{p.name}</p>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{p.name}{p.name === currentUser && <span className="tag accent" style={{ marginLeft: 6 }}>Jij</span>}</p>
                   <p className="num" style={{ fontSize: 16 }}>{p.score}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>{unit}</span></p>
                   <div style={{
                     height: h, marginTop: 8, borderRadius: '10px 10px 0 0',
@@ -174,26 +179,25 @@ export default function GlobalLeaderboard({ onBack }: GlobalLeaderboardProps) {
           </div>
 
           {/* full ranked list */}
-          <div className="stack" style={stack8}>
-            {ranking.map((p, i) => (
-              <div
-                key={p.name}
-                className="card anim-up"
-                style={{
-                  animationDelay: (0.1 + i * 0.05) + 's',
-                  padding: '13px 15px', display: 'flex', alignItems: 'center', gap: 13,
-                }}
-              >
-                <span className="num" style={{ width: 22, fontSize: 17, color: i < 3 ? 'var(--gold)' : 'var(--text-3)', textAlign: 'center' }}>{i + 1}</span>
-                <div className="avatar" style={{ width: 36, height: 36, fontSize: 15, background: 'var(--surface-2)' }}>{p.name[0]}</div>
-                <div style={{ flex: 1 }}>
-                  <p style={{ fontWeight: 600, fontSize: 15 }}>{p.name}</p>
-                  <p className="sub" style={{ color: 'var(--text-3)', marginTop: 1 }}>{subLabel}</p>
-                </div>
-                <p className="num" style={{ fontSize: 20 }}>{p.score}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>{unit}</span></p>
-              </div>
-            ))}
-          </div>
+          {/* plek 4 en verder — de top 3 staat al op het podium */}
+          {ranking.length > 3 && (
+            <div className="card list anim-up d2">
+              {ranking.slice(3).map((p, i) => {
+                const me = p.name === currentUser
+                return (
+                  <div key={p.name} className="list-row" style={{ cursor: 'default', ...(me ? { background: 'var(--accent-soft)' } : {}) }}>
+                    <span className="num" style={{ width: 22, fontSize: 17, color: 'var(--text-3)', textAlign: 'center' }}>{i + 4}</span>
+                    <div className="avatar" style={{ width: 36, height: 36, fontSize: 15 }}>{p.name[0]}</div>
+                    <div className="row-main">
+                      <p className="row-title">{p.name}{me && <span className="tag accent" style={{ marginLeft: 8 }}>Jij</span>}</p>
+                      <p className="row-meta">{subLabel}</p>
+                    </div>
+                    <p className="num" style={{ fontSize: 20 }}>{p.score}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>{unit}</span></p>
+                  </div>
+                )
+              })}
+            </div>
+          )}
         </>
       )}
     </div>

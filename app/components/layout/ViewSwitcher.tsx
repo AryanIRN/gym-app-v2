@@ -186,7 +186,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return <ExerciseManager currentUser={currentUser} onBack={goProfile} />
 
     case 'profile-leaderboard':
-      return <GlobalLeaderboard onBack={goProfile} />
+      return <GlobalLeaderboard onBack={goProfile} currentUser={currentUser} />
 
     case 'settings':
       return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} onBack={goProfile} />
@@ -200,7 +200,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
 
     // ----- Legacy aliases -----
     case 'leaderboard':
-      return <GlobalLeaderboard onBack={goProfile} />
+      return <GlobalLeaderboard onBack={goProfile} currentUser={currentUser} />
     case 'hall-of-fame':
       return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} onBack={goProfile} />
     case 'codex':
