@@ -66,7 +66,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       if (data && data.length > 0) {
         setMessages([...data].reverse().map(m => ({ role: m.role as 'user' | 'titan', content: m.content })))
       } else {
-        setMessages([{ role: 'titan', content: `SYSTEM ONLINE. Welkom, ${currentUser}. Wat kan ik voor je doen?` }])
+        setMessages([{ role: 'titan', content: `Hoi ${currentUser}! Ik ken je trainingen. Vraag me om een schema, advies over je progressie of een analyse van je week.` }])
       }
       setLoadingHistory(false)
     }
@@ -297,7 +297,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                   style={{
                     fontSize: 11, padding: '5px 6px',
                     display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3,
-                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : {}),
+                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold-text)' } : {}),
                   }}
                 >
                   <Icon name="zap" size={10} /> Pro

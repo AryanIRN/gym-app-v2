@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Icon } from '@/app/components/ui/titan'
+import { Icon, IconBadge } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 
 interface CardioEntry {
@@ -117,17 +117,13 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
 
   return (
     <div className="card anim-up">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-        <div style={{
-          width: 32, height: 32, borderRadius: 10, flexShrink: 0,
-          background: 'rgba(251,94,94,0.12)', border: '1px solid rgba(251,94,94,0.25)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-        }}>
-          <Icon name="heart" size={16} color="var(--red)" />
+      <div className="row">
+        <IconBadge icon="heart" tone="red" size="sm" />
+        <div className="row-main">
+          <p className="row-title">Cardio</p>
+          <p className="row-meta">{didCardio ? 'Gedaan' : 'Vandaag gedaan?'}</p>
         </div>
-        <span style={{ fontWeight: 600, fontSize: 14.5, color: 'var(--text)' }}>Cardio</span>
-        <div style={{ flex: 1 }} />
-        <div className="seg" style={{ width: 130, opacity: loaded ? 1 : 0.5 }}>
+        <div className="seg" style={{ width: 116, opacity: loaded ? 1 : 0.5 }}>
           <button className={didCardio ? 'on' : ''} onClick={() => choose(true)} disabled={!loaded || busy}>
             Ja
           </button>
@@ -140,7 +136,7 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
       {didCardio && (
         <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', gap: 8 }}>
-            <div className="relative flex-1 min-w-[70px]">
+            <div className="field">
               <input
                 type="number"
                 inputMode="decimal"
@@ -149,12 +145,9 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
                 onChange={e => onNum(setIncline)(e.target.value)}
                 className="set-input"
               />
-              <span className="absolute left-2 bottom-1 pointer-events-none font-semibold tracking-wide"
-                style={{ fontSize: '8.5px', color: 'var(--text-4)' }}>
-                INCLINE
-              </span>
+              <span className="field-label">INCLINE</span>
             </div>
-            <div className="relative flex-1 min-w-[70px]">
+            <div className="field">
               <input
                 type="number"
                 inputMode="decimal"
@@ -163,12 +156,9 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
                 onChange={e => onNum(setSnelheid)(e.target.value)}
                 className="set-input"
               />
-              <span className="absolute left-2 bottom-1 pointer-events-none font-semibold tracking-wide"
-                style={{ fontSize: '8.5px', color: 'var(--text-4)' }}>
-                KM/U
-              </span>
+              <span className="field-label">KM/U</span>
             </div>
-            <div className="relative flex-1 min-w-[70px]">
+            <div className="field">
               <input
                 type="number"
                 inputMode="numeric"
@@ -177,25 +167,12 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
                 onChange={e => onNum(setDuur)(e.target.value)}
                 className="set-input"
               />
-              <span className="absolute left-2 bottom-1 pointer-events-none font-semibold tracking-wide"
-                style={{ fontSize: '8.5px', color: 'var(--text-4)' }}>
-                MIN
-              </span>
+              <span className="field-label">MIN</span>
             </div>
           </div>
 
           {dirty && (
-            <button
-              onClick={save}
-              disabled={busy}
-              style={{
-                width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
-                background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
-                color: 'var(--accent-2)', borderRadius: 11, padding: '10px',
-                cursor: 'pointer', fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: 13.5,
-                opacity: busy ? 0.6 : 1,
-              }}
-            >
+            <button onClick={save} disabled={busy} className="btn btn-soft btn-sm btn-block">
               <Icon name="check" size={14} stroke={2.2} /> Cardio opslaan
             </button>
           )}

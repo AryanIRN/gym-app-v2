@@ -9,7 +9,7 @@ import {
 import ConfigEditor from './ConfigEditor'
 import { TimerPill, StepCard, ProgressCard, TacticalHeader, ClimbCard, RoadStep } from './Components'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Icon } from '@/app/components/ui/titan'
+import { Icon, SubBack } from '@/app/components/ui/titan'
 import { todayLocal } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
@@ -250,11 +250,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
   if (!configLoaded) {
     return (
       <div className="page stack">
-        <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
-          <button className="chip" style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }} onClick={onBack}>
-            <Icon name="chevL" size={16} /> Terug
-          </button>
-        </div>
+        <SubBack onBack={onBack} />
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="skel" style={{ height: i === 1 ? 180 : 90 }} />
         ))}
@@ -266,20 +262,16 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
   if (!config || !ph) {
     return (
       <div className="page stack">
-        <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
-          <button className="chip" style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }} onClick={onBack}>
-            <Icon name="chevL" size={16} /> Terug
-          </button>
-        </div>
+        <SubBack onBack={onBack} />
         <div className="card anim-up" style={{ textAlign: 'center', padding: '36px 24px' }}>
           <div style={{
             width: 64, height: 64, borderRadius: 20, margin: '0 auto 16px',
-            background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.3)',
+            background: 'var(--gold-soft)', border: '1px solid var(--gold-line)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            <Icon name="swords" size={28} color="var(--gold)" />
+            <Icon name="swords" size={28} color="var(--gold-text)" />
           </div>
-          <p className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.2em' }}>War room</p>
+          <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>War room</p>
           <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Kies je eindbaas</h1>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10, maxWidth: 300, marginInline: 'auto' }}>
             Stel een oefening en doelgewicht in, en bouw je eigen fase-protocol richting D-day —
@@ -289,8 +281,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
             onClick={() => setShowConfig(true)}
             className="btn btn-block btn-lg"
             style={{
-              marginTop: 22, background: 'var(--gold)', color: '#1A0C04',
-              textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 12, fontWeight: 800,
+              marginTop: 22, background: 'var(--gold)', color: 'var(--on-gold)',
             }}
           >
             Stel je doel in
@@ -326,7 +317,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
                 position: 'relative', fontSize: 10, letterSpacing: '0.06em', fontWeight: 800,
                 textTransform: 'uppercase',
                 background: isCurrent ? tint : undefined,
-                color: isCurrent ? (p.kind === 'boss' ? '#1A0C04' : 'var(--on-accent)') : undefined,
+                color: isCurrent ? (p.kind === 'boss' ? 'var(--on-gold)' : 'var(--on-accent)') : undefined,
               }}
             >
               {phaseLabel(p, f)}
@@ -351,15 +342,15 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
             padding: '11px 14px', background: 'var(--gold-soft)', borderColor: 'rgba(245,180,60,0.25)',
           }}
         >
-          <span className="sub" style={{ color: 'var(--gold)' }}>
+          <span className="sub" style={{ color: 'var(--gold-text)' }}>
             Je kijkt naar Fase {currentPhase + 1}, vandaag is Fase {autoPhase + 1}.
           </span>
           <button
             onClick={() => { setCurrentPhase(autoPhase); setCompletedSteps([]); setActiveStep(0); setTimer(null) }}
             className="chip"
-            style={{ background: 'transparent', color: 'var(--gold)', padding: '4px 2px', flexShrink: 0 }}
+            style={{ background: 'transparent', color: 'var(--gold-text)', padding: '4px 2px', flexShrink: 0 }}
           >
-            Spring naar nu <Icon name="arrowR" size={14} color="var(--gold)" />
+            Spring naar nu <Icon name="arrowR" size={14} color="var(--gold-text)" />
           </button>
         </div>
       )}
@@ -407,8 +398,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
             style={{
               minHeight: 60,
               background: isBossPhase ? 'var(--gold)' : 'var(--accent)',
-              color: isBossPhase ? '#1A0C04' : 'var(--on-accent)',
-              textTransform: 'uppercase', letterSpacing: '0.18em', fontSize: 12, fontWeight: 800,
+              color: isBossPhase ? 'var(--on-gold)' : 'var(--on-accent)',
               opacity: loading ? 0.7 : 1,
             }}
           >

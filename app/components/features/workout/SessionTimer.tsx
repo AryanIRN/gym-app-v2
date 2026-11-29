@@ -132,27 +132,8 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
 
   if (!state) {
     return (
-      <button
-        onClick={start}
-        className="anim-up"
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 9,
-          background: 'var(--accent-soft)',
-          border: '1px solid var(--accent-line)',
-          color: 'var(--accent-2)',
-          borderRadius: 14,
-          padding: '13px',
-          cursor: 'pointer',
-          fontFamily: 'var(--font-ui)',
-          fontWeight: 600,
-          fontSize: 14,
-        }}
-      >
-        <Icon name="play" size={15} fill="var(--accent-2)" color="var(--accent-2)" /> Start sessie-timer
+      <button onClick={start} className="btn btn-ghost btn-block btn-sm anim-up">
+        <Icon name="play" size={13} fill="var(--accent-2)" color="var(--accent-2)" /> Start sessie-timer
       </button>
     )
   }
@@ -167,9 +148,9 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
         alignItems: 'center',
         gap: 11,
         padding: '12px 14px',
-        borderRadius: 14,
+        borderRadius: 'var(--r-input)',
         background: isPaused ? 'var(--gold-soft)' : 'var(--accent-soft)',
-        border: '1px solid ' + (isPaused ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
+        border: '1px solid ' + (isPaused ? 'var(--gold-line)' : 'var(--accent-line)'),
       }}
     >
       <span
@@ -183,7 +164,7 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
         }}
       />
       <span className="num" style={{ fontSize: 22 }}>{formatDuration(elapsed())}</span>
-      {isPaused && <span className="eyebrow" style={{ color: 'var(--gold)' }}>Pauze</span>}
+      {isPaused && <span className="eyebrow" style={{ color: 'var(--gold-text)' }}>Pauze</span>}
       <div style={{ flex: 1 }} />
       <button
         className="chip"
@@ -194,9 +175,9 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
         <Icon name={isPaused ? 'play' : 'pause'} size={13} fill="currentColor" /> {isPaused ? 'Hervat' : 'Pauze'}
       </button>
       <button
-        className="icon-btn"
+        className="icon-btn btn-danger"
         onClick={stop}
-        style={{ width: 34, height: 34, background: 'rgba(251,94,94,0.12)', borderColor: 'rgba(251,94,94,0.25)', color: 'var(--red)' }}
+        style={{ width: 34, height: 34 }}
         title="Stop & opslaan"
       >
         <Icon name="x" size={16} stroke={2.4} />

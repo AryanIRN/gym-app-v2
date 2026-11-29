@@ -47,6 +47,10 @@ export const ICON_PATHS: Record<string, string> = {
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   edit2: '<path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   send: '<path d="M21 3 11 13M21 3l-6.5 18-3.5-8-8-3.5L21 3Z"/>',
+  grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+  userPlus: '<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13.5-5.8"/><path d="M19 14v6M16 17h6"/>',
 }
 
 export type IconName = keyof typeof ICON_PATHS
@@ -156,5 +160,87 @@ export function SubBack({ label = 'Profiel', onBack }: { label?: string; onBack:
         <Icon name="chevL" size={16} /> {label}
       </button>
     </div>
+  )
+}
+
+/* ---------- bouwstenen (design system) ---------- */
+type Tone = 'neutral' | 'accent' | 'gold' | 'red' | 'green'
+
+/** Vierkant icoonvlak met een toon — gebruik i.p.v. losse gestylede divs. */
+export function IconBadge({ icon, tone = 'neutral', size = 'md' }: {
+  icon: string; tone?: Tone; size?: 'sm' | 'md' | 'lg'
+}) {
+  const px = size === 'sm' ? 15 : size === 'lg' ? 20 : 17
+  return (
+    <span className={`icon-badge ${size === 'md' ? '' : size} ${tone === 'neutral' ? '' : tone}`}>
+      <Icon name={icon} size={px} />
+    </span>
+  )
+}
+
+/** Kop boven een groep kaarten: eyebrow links, optionele meta rechts. */
+export function SectionHead({ children, icon, meta }: {
+  children: React.ReactNode; icon?: string; meta?: React.ReactNode
+}) {
+  return (
+    <div className="section-head">
+      <Eyebrow icon={icon}>{children}</Eyebrow>
+      {meta != null && <span className="meta">{meta}</span>}
+    </div>
+  )
+}
+
+/** Lege staat: icoon, korte titel, één zin uitleg, optionele actie. */
+export function EmptyState({ icon, title, text, action }: {
+  icon: string; title: string; text?: string; action?: React.ReactNode
+}) {
+  return (
+    <div className="empty">
+      <IconBadge icon={icon} size="lg" />
+      <p className="empty-title">{title}</p>
+      {text && <p className="empty-text">{text}</p>}
+      {action}
+    </div>
+  )
+}
+
+/** Eén rij in een gegroepeerde lijst (`<div className="card list">`). */
+export function ListRow({ icon, tone = 'neutral', title, meta, right, onClick }: {
+  icon: string; tone?: Tone; title: string; meta?: React.ReactNode
+  right?: React.ReactNode; onClick?: () => void
+}) {
+  return (
+    <button className="list-row" onClick={onClick}>
+      <IconBadge icon={icon} tone={tone} size="sm" />
+      <div className="row-main">
+        <p className="row-title" style={{ fontSize: 14.5 }}>{title}</p>
+        {meta && <p className="row-meta">{meta}</p>}
+      </div>
+      {right}
+      <Icon name="chevR" size={16} color="var(--text-3)" />
+    </button>
+  )
+}
+
+/** Zoekveld met vergrootglas en wis-knop — één stijl voor de hele app. */
+export function SearchField({ value, onChange, placeholder, className = '' }: {
+  value: string; onChange: (v: string) => void; placeholder: string; className?: string
+}) {
+  return (
+    <label className={`search-field ${className}`}>
+      <Icon name="search" size={16} color="var(--text-3)" />
+      <input
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        autoCapitalize="none"
+      />
+      {value && (
+        <button type="button" onClick={() => onChange('')} aria-label="Zoekveld leegmaken" className="search-clear">
+          <Icon name="x" size={15} />
+        </button>
+      )}
+    </label>
   )
 }

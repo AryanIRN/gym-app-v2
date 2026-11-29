@@ -1,6 +1,6 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
-import { Icon, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
+import { Icon, ScreenTitle, SubBack, SectionHead, EmptyState, IconBadge, SearchField } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import {
@@ -104,175 +104,167 @@ export default function Friends({
     await removeFriend(currentUser, name)
   }
 
+  const Avatar = ({ name, size = 38, tone = 'neutral' }: { name: string; size?: number; tone?: 'neutral' | 'accent' }) => (
+    <div className="avatar" style={{
+      width: size, height: size, fontSize: Math.round(size * 0.42),
+      ...(tone === 'accent'
+        ? { background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }
+        : { background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text-2)' }),
+    }}>
+      {name[0]?.toUpperCase() || '?'}
+    </div>
+  )
+
   return (
     <div className="page stack">
       <SubBack onBack={onBack} />
       <ScreenTitle eyebrow="Sociaal" title="Vrienden" />
 
-      {/* mijn vriendcode */}
-      <div className="card anim-up d1">
-        <Eyebrow icon="user">Jouw vriendcode</Eyebrow>
-        <button
-          onClick={copyCode}
-          style={{
-            width: '100%', marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: 'var(--surface-2)', border: '1px solid var(--accent-line)', borderRadius: 12,
-            padding: '12px 16px', cursor: 'pointer',
-          }}
-        >
-          <span className="num" style={{ fontSize: 24, letterSpacing: '0.22em', color: 'var(--accent-2)' }}>{code ?? '——————'}</span>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--text-3)' }}>
-            <Icon name="copy" size={15} /> <span className="sub">kopiëren</span>
-          </span>
-        </button>
-        <p className="sub" style={{ color: 'var(--text-3)', marginTop: 9 }}>Deel deze code zodat vrienden jou kunnen toevoegen.</p>
-      </div>
-
-      {/* mensen zoeken (live) */}
-      <div className="card anim-up d2">
-        <Eyebrow icon="plus">Mensen zoeken</Eyebrow>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 12, background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 11, padding: '10px 13px' }}>
-          <Icon name="book" size={16} color="var(--text-3)" />
-          <input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Zoek op naam of vriendcode…"
-            autoCapitalize="none"
-            style={{ flex: 1, background: 'transparent', border: 'none', color: 'var(--text)', fontSize: 14.5, fontFamily: 'var(--font-ui)', outline: 'none' }}
-          />
-          {query && (
-            <button onClick={() => setQuery('')} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-4)', display: 'flex' }}>
-              <Icon name="x" size={15} />
-            </button>
-          )}
-        </div>
-
-        {query.trim() && (
-          <div className="stack" style={{ '--stack': '8px', marginTop: 12 } as React.CSSProperties}>
-            {searching && results.length === 0 ? (
-              <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '10px 0' }}>Zoeken…</p>
-            ) : results.length === 0 ? (
-              <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '10px 0' }}>Niemand gevonden voor &ldquo;{query.trim()}&rdquo;.</p>
-            ) : (
-              results.map(p => {
-                const rel = relation(p.username)
-                return (
-                  <div key={p.username} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                    <button
-                      onClick={() => { if (!p.isPrivate) onViewFriend(p.username) }}
-                      style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 11, background: 'none', border: 'none', cursor: p.isPrivate ? 'default' : 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}
-                    >
-                      <div className="avatar" style={{ width: 36, height: 36, fontSize: 15, background: 'var(--surface-3)', borderColor: 'var(--line)', color: 'var(--text-2)', flexShrink: 0 }}>
-                        {p.username[0]?.toUpperCase() || '?'}
-                      </div>
-                      <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {p.username}{p.isPrivate && <span className="sub" style={{ color: 'var(--text-4)', fontWeight: 400 }}> · 🔒</span>}
-                      </span>
-                    </button>
-                    {rel === 'friend' ? (
-                      <span className="sub" style={{ color: 'var(--green)', fontWeight: 600, flexShrink: 0 }}>✓ Vrienden</span>
-                    ) : rel === 'incoming' ? (
-                      <button className="btn btn-primary" onClick={() => handleAccept(p.username)} style={{ padding: '7px 13px', fontSize: 12.5 }}>Accepteer</button>
-                    ) : rel === 'outgoing' ? (
-                      <span className="sub" style={{ color: 'var(--text-3)', flexShrink: 0 }}>Verzonden</span>
-                    ) : (
-                      <button className="btn btn-primary" onClick={() => handleSend(p.username)} style={{ padding: '7px 13px', fontSize: 12.5 }}>Verstuur</button>
-                    )}
-                  </div>
-                )
-              })
-            )}
-          </div>
-        )}
-        {!query.trim() && (
-          <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 8 }}>Typ een naam of plak een vriendcode. De ander moet je verzoek accepteren.</p>
-        )}
-      </div>
-
-      {/* binnenkomende verzoeken */}
+      {/* binnenkomende verzoeken — bovenaan, want ze vragen om actie */}
       {requests.length > 0 && (
-        <div className="card anim-up" style={{ borderColor: 'var(--accent-line)' }}>
-          <Eyebrow icon="user" color="var(--accent-2)">Verzoeken · {requests.length}</Eyebrow>
-          <div className="stack" style={{ '--stack': '9px', marginTop: 12 } as React.CSSProperties}>
+        <div className="anim-up d1">
+          <div style={{ paddingBottom: 'var(--s-2)' }}>
+            <SectionHead icon="userPlus" meta={requests.length}>Verzoeken</SectionHead>
+          </div>
+          <div className="card list" style={{ borderColor: 'var(--accent-line)' }}>
             {requests.map(name => (
-              <div key={name} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-                <div className="avatar" style={{ width: 38, height: 38, fontSize: 16, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)', flexShrink: 0 }}>
-                  {name[0]?.toUpperCase() || '?'}
+              <div key={name} className="list-row" style={{ cursor: 'default' }}>
+                <Avatar name={name} tone="accent" />
+                <div className="row-main">
+                  <p className="row-title">{name}</p>
+                  <p className="row-meta">Vriendverzoek</p>
                 </div>
-                <span style={{ flex: 1, minWidth: 0, fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span>
-                <button className="btn btn-primary" onClick={() => handleAccept(name)} style={{ padding: '8px 14px', fontSize: 13 }}>Accepteer</button>
-                <button className="icon-btn" onClick={() => handleDecline(name)} style={{ width: 34, height: 34, color: 'var(--text-3)' }} title="Weigeren">
+                <button className="icon-btn" onClick={() => handleDecline(name)} style={{ width: 34, height: 34 }} aria-label={`Verzoek van ${name} weigeren`}>
                   <Icon name="x" size={16} />
                 </button>
+                <button className="btn btn-primary btn-sm" onClick={() => handleAccept(name)}>Accepteer</button>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* privacy */}
-      <button
-        className="card tap anim-up d3"
-        onClick={togglePrivacy}
-        style={{ display: 'flex', alignItems: 'center', gap: 13, textAlign: 'left' }}
-      >
-        <div style={{
-          width: 40, height: 40, borderRadius: 12, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: isPrivate ? 'rgba(251,94,94,0.12)' : 'var(--surface-2)', border: '1px solid ' + (isPrivate ? 'rgba(251,94,94,0.25)' : 'var(--line)'),
-        }}>
-          <Icon name={isPrivate ? 'logout' : 'user'} size={18} color={isPrivate ? 'var(--red)' : 'var(--text-3)'} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontWeight: 600, fontSize: 14.5 }}>Privé profiel</p>
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
-            {isPrivate ? 'Niemand kan je trainingen bekijken' : 'Vrienden kunnen je trainingen bekijken'}
-          </p>
-        </div>
-        <span style={{ width: 44, height: 26, borderRadius: 999, background: isPrivate ? 'var(--red)' : 'var(--surface-3)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
-          <span style={{ position: 'absolute', top: 3, left: isPrivate ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: '#fff', transition: 'left .2s var(--ease)' }} />
-        </span>
-      </button>
-
       {/* vriendenlijst */}
-      <div className="anim-up d4">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 12px' }}>
-          <Eyebrow icon="layers">Je vrienden</Eyebrow>
-          <span className="sub" style={{ color: 'var(--text-3)' }}>{friends.length}</span>
+      <div className="anim-up d2">
+        <div style={{ paddingBottom: 'var(--s-2)' }}>
+          <SectionHead icon="user" meta={loading ? undefined : friends.length}>Je vrienden</SectionHead>
         </div>
         {loading ? (
           <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
             {Array.from({ length: 3 }).map((_, i) => <div key={i} className="skel" style={{ height: 64 }} />)}
           </div>
         ) : friends.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 26 }}>
-            <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen vrienden. Voeg er eentje toe met een code of naam.</p>
+          <div className="card" style={{ padding: 0 }}>
+            <EmptyState icon="user" title="Nog geen vrienden" text="Zoek iemand op naam of deel je vriendcode hieronder." />
           </div>
         ) : (
-          <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
+          <div className="card list">
             {friends.map(f => (
-              <div key={f.username} className="card" style={{ display: 'flex', alignItems: 'center', gap: 13, padding: 14 }}>
+              <div key={f.username} className="list-row" style={{ cursor: 'default', paddingRight: 12 }}>
                 <button
-                  onClick={() => onViewFriend(f.username)}
-                  style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 13, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)' }}
+                  onClick={() => { if (!f.isPrivate) onViewFriend(f.username) }}
+                  className="row"
+                  style={{ flex: 1, background: 'none', border: 'none', padding: 0, textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)', cursor: f.isPrivate ? 'default' : 'pointer' }}
                 >
-                  <div className="avatar" style={{ width: 42, height: 42, fontSize: 18, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)', flexShrink: 0 }}>
-                    {f.username[0]?.toUpperCase() || '?'}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <p style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{f.username}</p>
-                    <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
-                      {f.isPrivate ? '🔒 Privé' : 'Bekijk trainingen'}
+                  <Avatar name={f.username} size={40} tone="accent" />
+                  <div className="row-main">
+                    <p className="row-title">{f.username}</p>
+                    <p className="row-meta" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      {f.isPrivate ? <><Icon name="lock" size={11} /> Privé profiel</> : 'Bekijk trainingen'}
                     </p>
                   </div>
-                  {!f.isPrivate && <Icon name="chevR" size={16} color="var(--text-4)" />}
+                  {!f.isPrivate && <Icon name="chevR" size={16} color="var(--text-3)" />}
                 </button>
-                <button className="icon-btn" onClick={() => handleRemove(f.username)} style={{ width: 32, height: 32, color: 'var(--text-4)' }} title="Verwijderen">
+                <button className="icon-btn" onClick={() => handleRemove(f.username)} style={{ width: 32, height: 32, background: 'transparent', borderColor: 'transparent', color: 'var(--text-3)' }} aria-label={`${f.username} verwijderen`}>
                   <Icon name="trash" size={15} />
                 </button>
               </div>
             ))}
           </div>
         )}
+      </div>
+
+      {/* vrienden toevoegen: zoeken + eigen code */}
+      <div className="anim-up d3">
+        <div style={{ paddingBottom: 'var(--s-2)' }}>
+          <SectionHead icon="userPlus">Vrienden toevoegen</SectionHead>
+        </div>
+        <div className="card">
+          <SearchField value={query} onChange={setQuery} placeholder="Zoek op naam of vriendcode" />
+
+          {query.trim() && (
+            <div style={{ marginTop: 'var(--s-3)', display: 'flex', flexDirection: 'column', gap: 'var(--s-3)' }}>
+              {searching && results.length === 0 ? (
+                <p className="row-meta" style={{ textAlign: 'center', padding: '6px 0' }}>Zoeken…</p>
+              ) : results.length === 0 ? (
+                <p className="row-meta" style={{ textAlign: 'center', padding: '6px 0' }}>Niemand gevonden voor &ldquo;{query.trim()}&rdquo;.</p>
+              ) : (
+                results.map(p => {
+                  const rel = relation(p.username)
+                  return (
+                    <div key={p.username} className="row">
+                      <button
+                        onClick={() => { if (!p.isPrivate) onViewFriend(p.username) }}
+                        className="row"
+                        style={{ flex: 1, background: 'none', border: 'none', padding: 0, textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)', cursor: p.isPrivate ? 'default' : 'pointer' }}
+                      >
+                        <Avatar name={p.username} size={36} />
+                        <div className="row-main">
+                          <p className="row-title" style={{ fontSize: 14.5 }}>{p.username}</p>
+                          {p.isPrivate && <p className="row-meta" style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Icon name="lock" size={11} /> Privé</p>}
+                        </div>
+                      </button>
+                      {rel === 'friend' ? (
+                        <span className="tag" style={{ color: 'var(--green)' }}><Icon name="check" size={11} stroke={2.4} />&nbsp;Vrienden</span>
+                      ) : rel === 'incoming' ? (
+                        <button className="btn btn-primary btn-sm" onClick={() => handleAccept(p.username)}>Accepteer</button>
+                      ) : rel === 'outgoing' ? (
+                        <span className="tag">Verzonden</span>
+                      ) : (
+                        <button className="btn btn-soft btn-sm" onClick={() => handleSend(p.username)}><Icon name="plus" size={13} stroke={2.2} /> Toevoegen</button>
+                      )}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+          )}
+
+          <div className="hr" style={{ margin: 'var(--s-4) 0' }} />
+
+          {/* mijn vriendcode */}
+          <div className="row">
+            <div className="row-main">
+              <p className="eyebrow">Jouw vriendcode</p>
+              <p className="num" style={{ fontSize: 22, letterSpacing: '0.18em', marginTop: 4, color: 'var(--text)' }}>{code ?? '······'}</p>
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={copyCode} disabled={!code}>
+              <Icon name="copy" size={14} /> Kopieer
+            </button>
+          </div>
+          <p className="row-meta" style={{ marginTop: 'var(--s-2)' }}>Deel je code; de ander moet je verzoek accepteren.</p>
+        </div>
+      </div>
+
+      {/* privacy */}
+      <div className="anim-up d4">
+        <div style={{ paddingBottom: 'var(--s-2)' }}>
+          <SectionHead icon="lock">Privacy</SectionHead>
+        </div>
+        <button
+          className="card tap row"
+          onClick={togglePrivacy}
+          role="switch"
+          aria-checked={isPrivate}
+          style={{ width: '100%', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)' }}
+        >
+          <IconBadge icon="lock" tone={isPrivate ? 'red' : 'neutral'} size="sm" />
+          <div className="row-main">
+            <p className="row-title" style={{ fontSize: 14.5 }}>Privé profiel</p>
+            <p className="row-meta">{isPrivate ? 'Niemand ziet je trainingen' : 'Vrienden zien je trainingen'}</p>
+          </div>
+          <span className={'switch' + (isPrivate ? ' on' : '')} aria-hidden="true" />
+        </button>
       </div>
     </div>
   )

@@ -316,15 +316,15 @@ export default function ConfigEditor({
           <Icon name="chevL" size={16} /> War room
         </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
-          <Icon name="settings" size={20} color="var(--gold)" />
-          <p className="eyebrow" style={{ color: 'var(--gold)', letterSpacing: '0.2em' }}>Configuratie</p>
+          <Icon name="settings" size={20} color="var(--gold-text)" />
+          <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>Configuratie</p>
         </div>
         <h1 className="h1" style={{ fontSize: 30, marginTop: 8 }}>Stel je protocol in</h1>
       </div>
 
       {/* ── doel ── */}
       <div className="card anim-up d1" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <Eyebrow icon="target" color="var(--gold)">Doel</Eyebrow>
+        <Eyebrow icon="target" color="var(--gold-text)">Doel</Eyebrow>
         <div style={{ display: 'flex', gap: 10 }}>
           <Field label="Oefening">
             <input style={inputStyle} value={draft.exercise} onChange={e => set('exercise', e.target.value)} />
@@ -352,10 +352,10 @@ export default function ConfigEditor({
         style={{
           display: 'flex', flexDirection: 'column', gap: 12,
           background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
-          borderColor: 'rgba(245,180,60,0.3)',
+          borderColor: 'var(--gold-line)',
         }}
       >
-        <Eyebrow icon="sparkles" color="var(--gold)">Titan AI</Eyebrow>
+        <Eyebrow icon="sparkles" color="var(--gold-text)">Titan AI</Eyebrow>
         <p className="sub" style={{ color: 'var(--text-2)' }}>
           Laat Titan een realistisch fase-programma bouwen richting je doel hierboven. Hij analyseert
           je volledige progressie op <strong style={{ color: 'var(--text)' }}>{draft.exercise.trim() || 'je oefening'}</strong> om
@@ -369,7 +369,6 @@ export default function ConfigEditor({
               className="btn"
               style={{
                 flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line-strong)', color: 'var(--text)',
-                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 opacity: generating ? 0.7 : 1,
               }}
@@ -381,13 +380,12 @@ export default function ConfigEditor({
               disabled={generating}
               className="btn"
               style={{
-                flex: 1, background: 'var(--gold)', color: '#1A0C04',
-                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
+                flex: 1, background: 'var(--gold)', color: 'var(--on-gold)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 opacity: generating ? 0.7 : 1,
               }}
             >
-              <Icon name="zap" size={13} color="#1A0C04" /> Maak met paid
+              <Icon name="zap" size={13} color="var(--on-gold)" /> Maak met Pro
             </button>
           </div>
         ) : (
@@ -396,17 +394,16 @@ export default function ConfigEditor({
             disabled={generating}
             className="btn btn-block"
             style={{
-              background: 'var(--gold)', color: '#1A0C04',
-              textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: 11.5, fontWeight: 800,
+              background: 'var(--gold)', color: 'var(--on-gold)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               opacity: generating ? 0.7 : 1,
             }}
           >
-            <Icon name="sparkles" size={14} color="#1A0C04" /> Genereer programma met AI
+            <Icon name="sparkles" size={14} color="var(--on-gold)" /> Genereer programma met AI
           </button>
         )}
         {generating && (
-          <p className="sub" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold)' }}>
+          <p className="sub" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold-text)' }}>
             <span style={{
               width: 14, height: 14, borderRadius: 999, flexShrink: 0,
               border: '2.5px solid rgba(245,180,60,0.25)', borderTopColor: 'var(--gold)',
@@ -452,8 +449,7 @@ export default function ConfigEditor({
           disabled={saving}
           className="btn btn-block btn-lg"
           style={{
-            background: 'var(--gold)', color: '#1A0C04',
-            textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 12, fontWeight: 800,
+            background: 'var(--gold)', color: 'var(--on-gold)',
             opacity: saving ? 0.7 : 1,
           }}
         >

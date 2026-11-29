@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { toLocalDateString } from '@/lib/date'
-import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, IconBadge, SectionHead, ListRow } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 import { listIncomingRequests } from '@/lib/friends'
@@ -52,16 +52,26 @@ function maxWeight(sets: unknown): number {
   return m
 }
 
-const TILES: { ic: string; label: string; desc: string; view: string; gold?: boolean }[] = [
-  { ic: 'calendar', label: 'Kalender',        desc: 'Bezoeken archief',     view: 'profile-calendar' },
-  { ic: 'book',     label: 'Oefeningen',      desc: 'Codex & progressie',   view: 'profile-codex' },
-  { ic: 'chart',    label: 'Gewicht',         desc: 'Log & grafiek',        view: 'profile-weight' },
-  { ic: 'trophy',   label: 'Records',         desc: 'Hall of Fame',         view: 'profile-prs', gold: true },
-  { ic: 'award',    label: 'Badges',          desc: 'Prestaties & mijlpalen', view: 'profile-badges', gold: true },
-  { ic: 'layers',   label: "Schema's",        desc: 'Templates',            view: 'profile-templates' },
-  { ic: 'dumbbell', label: 'Mijn oefeningen', desc: 'Beheer & bewerk',      view: 'profile-exercises' },
-  { ic: 'user',     label: 'Vrienden',        desc: 'Volg & bekijk',        view: 'profile-friends' },
-  { ic: 'trophy',   label: 'Leaderboard',     desc: 'Globale ranglijst',    view: 'profile-leaderboard' },
+type Tone = 'neutral' | 'accent' | 'gold'
+interface Entry { ic: string; label: string; desc: string; view: string; tone?: Tone }
+
+/* Profiel in drie groepen: sociaal eerst (daar draait de app om). */
+const GROUPS: { title: string; icon: string; items: Entry[] }[] = [
+  { title: 'Sociaal', icon: 'user', items: [
+    { ic: 'user',     label: 'Vrienden',        desc: 'Volg en bekijk elkaars trainingen', view: 'profile-friends', tone: 'accent' },
+    { ic: 'trophy',   label: 'Ranglijst',       desc: 'Wie tilt het meest?',              view: 'profile-leaderboard', tone: 'accent' },
+  ] },
+  { title: 'Prestaties', icon: 'award', items: [
+    { ic: 'trophy',   label: 'Records',         desc: 'Hall of Fame',             view: 'profile-prs', tone: 'gold' },
+    { ic: 'award',    label: 'Badges',          desc: 'Prestaties en mijlpalen',  view: 'profile-badges', tone: 'gold' },
+    { ic: 'book',     label: 'Oefeningen',      desc: 'Codex en progressie',      view: 'profile-codex' },
+    { ic: 'calendar', label: 'Kalender',        desc: 'Al je bezoeken',           view: 'profile-calendar' },
+  ] },
+  { title: 'Beheer', icon: 'settings', items: [
+    { ic: 'layers',   label: "Schema's",        desc: 'Templates',                view: 'profile-templates' },
+    { ic: 'dumbbell', label: 'Mijn oefeningen', desc: 'Toevoegen en bewerken',    view: 'profile-exercises' },
+    { ic: 'chart',    label: 'Gewicht',         desc: 'Log en grafiek',           view: 'profile-weight' },
+  ] },
 ]
 
 export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger }: ProfileHubProps) {
@@ -121,12 +131,19 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
         const m = maxWeight(log.sets_data)
         if (m > (priorMax[log.oefening_naam] || 0)) priorMax[log.oefening_naam] = m
       })
+      // Chronologisch: een PR telt alleen als hij een eerder record verbetert
+      // (ook een eerder record van eerder deze week). Een eerste log is geen PR.
       const newPRs: Record<string, number> = {}
-      weekLogs?.forEach(log => {
-        const m = maxWeight(log.sets_data)
-        const benchmark = priorMax[log.oefening_naam] || 0
-        if (m > benchmark && m > (newPRs[log.oefening_naam] || 0)) newPRs[log.oefening_naam] = m
-      })
+      const running: Record<string, number> = { ...priorMax }
+      ;[...(weekLogs || [])]
+        .sort((a, b) => String(a.datum).localeCompare(String(b.datum)))
+        .forEach(log => {
+          const name = log.oefening_naam
+          const m = maxWeight(log.sets_data)
+          const best = running[name] || 0
+          if (best > 0 && m > best) newPRs[name] = m
+          if (m > best) running[name] = m
+        })
       const prs = Object.keys(newPRs).length
 
       // Day-streak = consecutive days with a workout, ending today or yesterday
@@ -156,16 +173,13 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
       {/* ── Athlete identity hero ── */}
       <div className="card anim-up" style={{ padding: 'var(--cardpad)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: 999, flexShrink: 0,
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: 24, color: 'var(--accent-2)',
-            background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
-            boxShadow: '0 0 18px var(--accent-glow)',
+          <div className="avatar" style={{
+            width: 56, height: 56, fontSize: 24, color: 'var(--accent-2)',
+            background: 'var(--accent-soft)', borderColor: 'var(--accent-line)',
           }}>{currentUser[0]}</div>
-          <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="row-main">
             <Eyebrow>Atleet</Eyebrow>
-            <h1 style={{ fontSize: 24, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 3 }}>{currentUser}</h1>
+            <h1 className="h1" style={{ fontSize: 24, marginTop: 3 }}>{currentUser}</h1>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'stretch', marginTop: 16, paddingTop: 15, borderTop: '1px solid var(--line)' }}>
@@ -173,8 +187,8 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
             <div key={s.label} style={{ display: 'contents' }}>
               {i > 0 && <div style={{ width: 1, background: 'var(--line)', margin: '2px 0' }} />}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                <span className="num" style={{ fontSize: 26, lineHeight: 1, color: s.gold ? 'var(--gold)' : 'var(--text)' }}>{s.v}</span>
-                <span className="stat-label" style={{ fontSize: 8.5 }}>{s.label}</span>
+                <span className="num" style={{ fontSize: 26, lineHeight: 1, color: s.gold ? 'var(--gold-text)' : 'var(--text)' }}>{s.v}</span>
+                <span className="stat-label">{s.label}</span>
               </div>
             </div>
           ))}
@@ -184,58 +198,46 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
       {/* ── Weekly chart with metric toggle (reskinned separately) ── */}
       <WeeklyChart currentUser={currentUser} refreshTrigger={refreshTrigger} />
 
-      {/* ── Tile grid ── */}
-      <div className="anim-up d2" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 11 }}>
-        {TILES.map(tl => (
-          <button
-            key={tl.view}
-            className="tile"
-            onClick={() => setCurrentView(tl.view)}
-            style={{ position: 'relative', ...(tl.gold ? { borderColor: 'rgba(245,180,60,0.2)' } : {}) }}
-          >
-            <div className="tile-ic" style={tl.gold ? { background: 'var(--gold-soft)', color: 'var(--gold)' } : undefined}>
-              <Icon name={tl.ic} size={20} />
-            </div>
-            <p style={{ fontWeight: 600, fontSize: 14.5 }}>{tl.label}</p>
-            <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>{tl.desc}</p>
-            {tl.view === 'profile-friends' && requestCount > 0 && (
-              <span style={{
-                position: 'absolute', top: 12, right: 12, minWidth: 20, height: 20, padding: '0 5px',
-                borderRadius: 999, background: 'var(--red)', color: '#fff', fontSize: 11, fontWeight: 700,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                {requestCount > 9 ? '9+' : requestCount}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
-      {/* ── War Room ── */}
-      <button
-        className="tile anim-up d3"
-        onClick={() => setCurrentView('road-to-180')}
-        style={{
-          width: '100%', display: 'flex', alignItems: 'center', gap: 13,
-          borderColor: 'rgba(245,180,60,0.2)',
-        }}
-      >
-        <div className="tile-ic" style={{ background: 'var(--gold-soft)', color: 'var(--gold)', marginBottom: 0, flexShrink: 0 }}>
-          <Icon name="swords" size={20} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ fontWeight: 600, fontSize: 14.5 }}>War Room</p>
-          <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+      {/* ── War Room: eigen doel, uitgelicht ── */}
+      <button className="card tap anim-up d2 row" onClick={() => setCurrentView('road-to-180')} style={{ width: '100%', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)', cursor: 'pointer' }}>
+        <IconBadge icon="swords" tone="gold" />
+        <div className="row-main">
+          <p className="row-title">War Room</p>
+          <p className="row-meta" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {warRoom ? `${warRoom.exercise} · jouw protocol naar het doel` : 'Stel je doel in en bouw je protocol'}
           </p>
         </div>
         {warRoom && (
-          <span className="num gold" style={{ fontSize: 19, flexShrink: 0 }}>
+          <span className="num" style={{ fontSize: 19, flexShrink: 0, color: 'var(--gold-text)' }}>
             {warRoom.goal}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
           </span>
         )}
-        <Icon name="chevR" size={17} color="var(--text-4)" style={{ flexShrink: 0 }} />
+        <Icon name="chevR" size={16} color="var(--text-3)" />
       </button>
+
+      {/* ── Gegroepeerde lijsten ── */}
+      {GROUPS.map((g, gi) => (
+        <div key={g.title} className={`anim-up d${Math.min(gi + 3, 5)}`}>
+          <div style={{ paddingBottom: 'var(--s-2)' }}>
+            <SectionHead>{g.title}</SectionHead>
+          </div>
+          <div className="card list">
+            {g.items.map(it => (
+              <ListRow
+                key={it.view}
+                icon={it.ic}
+                tone={it.tone}
+                title={it.label}
+                meta={it.desc}
+                onClick={() => setCurrentView(it.view)}
+                right={it.view === 'profile-friends' && requestCount > 0
+                  ? <span className="count-badge" aria-label={`${requestCount} vriendverzoeken`}>{requestCount > 9 ? '9+' : requestCount}</span>
+                  : undefined}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

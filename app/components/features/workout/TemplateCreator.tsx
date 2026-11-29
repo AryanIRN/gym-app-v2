@@ -150,7 +150,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
           onChange={e => { setTemplateNaam(e.target.value.toUpperCase()); if (naamError) setFoutmelding(null); }}
           style={{
             ...inputBase, height: 52, letterSpacing: '0.04em', textTransform: 'uppercase',
-            ...(naamError ? { borderColor: 'var(--red)', background: 'rgba(251,94,94,0.06)' } : {}),
+            ...(naamError ? { borderColor: 'var(--red)', background: 'var(--red-soft)' } : {}),
           }}
         />
       </div>
@@ -286,7 +286,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
             style={{
               padding: '32px 20px', borderRadius: 'var(--r-card)', textAlign: 'center',
               border: '1px dashed ' + (lijstError ? 'var(--accent-line)' : 'var(--line-strong)'),
-              background: lijstError ? 'rgba(251,94,94,0.06)' : 'transparent',
+              background: lijstError ? 'var(--red-soft)' : 'transparent',
             }}
           >
             <p className="eyebrow" style={{ color: lijstError ? 'var(--red)' : 'var(--text-4)' }}>Kies oefeningen hierboven</p>
@@ -305,7 +305,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
               className="eyebrow"
               style={{
                 padding: '12px 14px', borderRadius: 'var(--r-input)', textAlign: 'center',
-                background: 'rgba(251,94,94,0.10)', border: '1px solid rgba(251,94,94,0.30)', color: 'var(--red)',
+                background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red)',
               }}
             >
               {foutmelding}

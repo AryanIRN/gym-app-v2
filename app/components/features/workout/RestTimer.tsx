@@ -2,6 +2,9 @@
 import { useState, useEffect, useRef } from 'react'
 import { Icon } from '@/app/components/ui/titan'
 
+/** 90 → "1:30" */
+const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
+
 export default function RestTimer() {
   const [seconds, setSeconds] = useState(0)
   const [isActive, setIsActive] = useState(false)
@@ -111,8 +114,8 @@ export default function RestTimer() {
   // RENDERING
   if (!isActive) {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
-        <Icon name="timer" size={15} color="var(--text-3)" />
+      <div className="rest-row">
+        <span className="rest-label"><Icon name="timer" size={14} /> Rust</span>
         <div style={{ display: 'flex', gap: 6, flex: 1 }}>
           {[60, 90, 120, 180].map((t) => (
             <button
@@ -121,8 +124,9 @@ export default function RestTimer() {
               onClick={() => startTimer(t)}
               className="chip"
               style={{ flex: 1, justifyContent: 'center' }}
+              aria-label={`Start rusttimer van ${t} seconden`}
             >
-              <span className="num">{t}</span>s
+              <span className="num">{fmt(t)}</span>
             </button>
           ))}
         </div>
@@ -136,12 +140,11 @@ export default function RestTimer() {
     <div
       style={{
         position: 'relative',
-        marginBottom: 24,
+        marginBottom: 'var(--stack)',
         overflow: 'hidden',
         background: 'var(--surface)',
         border: '1px solid var(--accent-line)',
-        borderRadius: 18,
-        boxShadow: '0 10px 30px rgba(0,0,0,.4)',
+        borderRadius: 'var(--r-card)',
         padding: '14px 16px',
         display: 'flex',
         alignItems: 'center',
@@ -175,8 +178,8 @@ export default function RestTimer() {
         />
         <div style={{ minWidth: 0 }}>
           <p className="eyebrow" style={{ color: 'var(--accent-2)', marginBottom: 2 }}>Rust</p>
-          <span className="num" style={{ fontSize: 26, lineHeight: 1, color: 'var(--text)' }}>
-            {seconds}<span style={{ fontSize: 14, color: 'var(--text-3)', marginLeft: 2 }}>s</span>
+          <span className="num" style={{ fontSize: 26, lineHeight: 1, color: 'var(--text)' }} aria-live="polite">
+            {fmt(seconds)}
           </span>
         </div>
       </div>
@@ -184,21 +187,19 @@ export default function RestTimer() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
         <button
           type="button"
-          className="btn btn-ghost"
-          style={{ padding: '10px 12px', fontSize: 13 }}
+          className="btn btn-ghost btn-sm"
           onClick={() => startTimer(seconds + 15)}
+          aria-label="15 seconden erbij"
         >
           <Icon name="plus" size={15} />
           <span className="num">15</span>s
         </button>
         <button
           type="button"
-          className="btn btn-primary"
-          style={{ padding: '10px 14px', fontSize: 13 }}
+          className="btn btn-soft btn-sm"
           onClick={stopTimer}
         >
-          <Icon name="x" size={15} />
-          Skip
+          Klaar
         </button>
       </div>
     </div>

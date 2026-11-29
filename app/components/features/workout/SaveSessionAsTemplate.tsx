@@ -77,19 +77,12 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="btn btn-ghost btn-block"
-        style={{
-          borderRadius: 'var(--r-input)',
-          border: '1px dashed var(--line-strong)',
-          background: 'transparent',
-          color: 'var(--text-3)',
-          fontSize: 13,
-          marginBottom: 12,
-        }}
+        className="btn btn-ghost btn-sm btn-block"
+        style={{ marginTop: 2 }}
       >
         <Icon name="layers" size={15} />
         <span>
-          Sla deze sessie op als schema (<span className="num">{uniqueExercises.length}</span> oef.)
+          Opslaan als schema · <span className="num">{uniqueExercises.length}</span> oefeningen
         </span>
       </button>
 

@@ -18,7 +18,7 @@ interface GhostRecord {
 
 const INTENSITY_TAGS: Record<string, { label: string; color: string }> = {
   EASY: { label: 'Makkelijk', color: 'var(--green)' },
-  SOLID: { label: 'Goed', color: 'var(--gold)' },
+  SOLID: { label: 'Goed', color: 'var(--gold-text)' },
   FAIL: { label: 'Tot falen', color: 'var(--red)' },
 }
 
@@ -83,8 +83,8 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
                     width: 26, height: 26, borderRadius: 8, flexShrink: 0,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
-                    border: '1px solid ' + (gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
-                    color: gold ? 'var(--gold)' : 'var(--accent-2)',
+                    border: '1px solid ' + (gold ? 'var(--gold-line)' : 'var(--accent-line)'),
+                    color: gold ? 'var(--gold-text)' : 'var(--accent-2)',
                   }}
                 >
                   <span className="num" style={{ fontSize: 12 }}>{tag}</span>
@@ -109,7 +109,7 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
                   style={{
                     marginLeft: 'auto', fontSize: 10, fontWeight: 600,
                     textTransform: 'uppercase', letterSpacing: '0.08em',
-                    color: gold ? 'var(--gold)' : 'var(--text-3)',
+                    color: gold ? 'var(--gold-text)' : 'var(--text-3)',
                   }}
                 >
                   {typeLabel}

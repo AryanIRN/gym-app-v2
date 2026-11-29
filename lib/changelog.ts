@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.1'
+export const CHANGELOG_VERSION = '2.2'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,22 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.2',
+    date: '29 november 2026',
+    features: [
+      'Nieuw, strakker design door de hele app: rustiger dashboard, beter leesbare teksten en alles werkt netjes in licht én donker.',
+      'Profiel opgedeeld in Sociaal, Prestaties en Beheer. Vrienden en de Ranglijst staan nu bovenaan.',
+      'Vriendenprofiel vernieuwd: dagen, laatste training, beste lifts en recente sessies in één oogopslag.',
+      'Ranglijst laat zien waar jij staat met een “Jij”-label.',
+      'Schema’s overzichtelijker, met de oefeningen op een rij en één duidelijke Start-knop.',
+      'Rusttimer toont nu minuten (1:30) en zit in de geleide sessie vast onderin.',
+      'Thema’s teruggebracht tot Titan (licht/donker + accentkleuren), Clay en Crimson. Had je een ander thema? Dan sta je nu op Titan.',
+    ],
+    fixes: [
+      'Een PR telt nu pas als je een eerder record verbetert — je allereerste log van een oefening is een startpunt.',
+    ],
+  },
   {
     version: '2.1',
     date: '13 juni 2026',

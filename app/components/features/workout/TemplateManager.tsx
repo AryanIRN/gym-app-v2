@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import TemplateCreator from './TemplateCreator'
-import { Icon, ScreenTitle, SubBack } from '@/app/components/ui/titan'
+import { Icon, ScreenTitle, SubBack, IconBadge, EmptyState } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
 
@@ -26,23 +26,6 @@ interface TemplateRow {
   username?: string
   created_at?: string
   template_oefeningen?: TemplateExercise[]
-}
-
-/* Stabiele kleur per template — geen opgeslagen kleur in de database,
-   dus afgeleid van een eenvoudige naam-hash over een klein palet. */
-const PALETTE = ['var(--accent)', '#9B7BFF', '#FF7A38', '#51E08B']
-const colorFor = (t: TemplateRow): string => {
-  let h = 0
-  const key = t.naam || String(t.id)
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0
-  return PALETTE[Math.abs(h) % PALETTE.length]
-}
-
-const formatLaatst = (iso?: string): string => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return '—'
-  return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
 }
 
 export default function TemplateManager({ selectedDate, onStart, currentUser, onBack }: TemplateManagerProps) {
@@ -92,7 +75,7 @@ export default function TemplateManager({ selectedDate, onStart, currentUser, on
     onStart(template)
   }
 
-  /* "Naar vandaag" — plan dit schema in op de geselecteerde dag. */
+  /* "Inplannen" — plan dit schema in op de geselecteerde dag. */
   const applyToToday = async (template: TemplateRow) => {
     if (!template?.template_oefeningen?.length) {
       toast({ message: 'Dit schema heeft geen oefeningen — voeg er eerst een paar toe.' })
@@ -111,15 +94,15 @@ export default function TemplateManager({ selectedDate, onStart, currentUser, on
       toast({ message: 'Inplannen mislukt — probeer opnieuw' })
       return
     }
-    toast({ message: 'Template geladen' })
+    toast({ message: `${template.naam} ingepland` })
   }
 
   if (isCreating) {
     return (
       <div className="page stack">
-        <SubBack label="Templates" onBack={() => { setIsCreating(false); setEditingTemplate(null) }} />
+        <SubBack label="Schema's" onBack={() => { setIsCreating(false); setEditingTemplate(null) }} />
         <ScreenTitle
-          eyebrow="Jouw schema's"
+          eyebrow="Schema's"
           title={editingTemplate ? 'Bewerk schema' : 'Nieuw schema'}
         />
         <TemplateCreator
@@ -136,112 +119,101 @@ export default function TemplateManager({ selectedDate, onStart, currentUser, on
       <SubBack onBack={onBack} />
 
       <ScreenTitle
-        eyebrow="Jouw schema's"
-        title="Templates"
+        eyebrow="Training"
+        title="Schema's"
         right={
-          <button
-            className="icon-btn anim-up"
-            onClick={() => openCreator(null)}
-            aria-label="Nieuw schema"
-            style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
-          >
-            <Icon name="plus" size={20} />
+          <button className="btn btn-soft btn-sm anim-up" onClick={() => openCreator(null)}>
+            <Icon name="plus" size={14} stroke={2.2} /> Nieuw
           </button>
         }
       />
 
-      <div className="stack" style={{ '--stack': '12px' } as React.CSSProperties}>
-        {templates.map((t, i) => {
-          const color = colorFor(t)
-          const open = sel === t.id
-          const oefeningen = t.template_oefeningen ?? []
-          return (
-            <div
-              key={t.id}
-              className={'card tap anim-up d' + Math.min(i + 1, 6)}
-              onClick={() => setSel(open ? null : t.id)}
-              style={{ borderColor: open ? color : 'var(--line)', overflow: 'hidden' }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                <div style={{ width: 4, alignSelf: 'stretch', borderRadius: 99, background: color, minHeight: 44 }} />
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <p className="eyebrow" style={{ color }}>Schema</p>
-                  <p style={{ fontWeight: 600, fontSize: 16.5, marginTop: 4 }}>{t.naam}</p>
-                  <p className="sub" style={{ color: 'var(--text-3)', marginTop: 3 }}>
-                    <span className="num">{oefeningen.length}</span> oefeningen · laatst {formatLaatst(t.created_at)}
-                  </p>
-                </div>
-                <Icon name={open ? 'chevD' : 'chevR'} size={18} color="var(--text-4)" />
-              </div>
+      {templates.length === 0 ? (
+        <div className="card anim-up" style={{ padding: 0 }}>
+          <EmptyState
+            icon="layers"
+            title="Nog geen schema's"
+            text="Bouw een schema met je vaste oefeningen en start het met één tik."
+            action={<button className="btn btn-primary btn-sm" style={{ marginTop: 'var(--s-2)' }} onClick={() => openCreator(null)}><Icon name="plus" size={14} stroke={2.2} /> Schema bouwen</button>}
+          />
+        </div>
+      ) : (
+        <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
+          {templates.map((t, i) => {
+            const open = sel === t.id
+            const oefeningen = [...(t.template_oefeningen ?? [])].sort((x, y) => (x.volgorde ?? 0) - (y.volgorde ?? 0))
+            const preview = oefeningen.map(e => e.oefening_naam).join(', ')
+            return (
+              <div
+                key={t.id}
+                className={'card anim-up d' + Math.min(i + 1, 6)}
+                style={{ padding: 0, overflow: 'hidden', borderColor: open ? 'var(--accent-line)' : undefined }}
+              >
+                <button
+                  className="row"
+                  onClick={() => setSel(open ? null : t.id)}
+                  aria-expanded={open}
+                  style={{ width: '100%', padding: '14px 15px', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)' }}
+                >
+                  <IconBadge icon="layers" tone={open ? 'accent' : 'neutral'} />
+                  <div className="row-main">
+                    <p className="row-title">{t.naam}</p>
+                    <p className="row-meta" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {oefeningen.length === 0
+                        ? 'Nog leeg'
+                        : <><span className="num">{oefeningen.length}</span> {oefeningen.length === 1 ? 'oefening' : 'oefeningen'} · {preview}</>}
+                    </p>
+                  </div>
+                  <Icon name="chevD" size={17} color="var(--text-3)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
+                </button>
 
-              {open && (
-                <div className="anim-up" style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-                  {oefeningen.length > 0 ? (
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-                      {oefeningen.map((e, j) => (
-                        <span key={e.id ?? j} style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-2)', background: 'var(--surface-2)', padding: '5px 10px', borderRadius: 8 }}>
-                          {e.oefening_naam}
-                        </span>
-                      ))}
+                {open && (
+                  <div className="anim-up" style={{ padding: '0 15px 15px' }}>
+                    <div className="hr" style={{ marginBottom: 'var(--s-3)' }} />
+                    {oefeningen.length > 0 ? (
+                      <ol className="ex-list">
+                        {oefeningen.map((e, j) => (
+                          <li key={e.id ?? j}>
+                            <span className="num ex-idx">{j + 1}</span>
+                            <span className="ex-name">{e.oefening_naam}</span>
+                            {e.categorie && <span className="row-meta" style={{ marginTop: 0 }}>{e.categorie}</span>}
+                          </li>
+                        ))}
+                      </ol>
+                    ) : (
+                      <p className="row-meta" style={{ marginBottom: 'var(--s-3)' }}>Voeg oefeningen toe via Bewerk.</p>
+                    )}
+
+                    <button
+                      className="btn btn-primary btn-block"
+                      disabled={oefeningen.length === 0}
+                      onClick={() => startSession(t)}
+                    >
+                      <Icon name="play" size={15} fill="var(--on-accent)" color="var(--on-accent)" /> Start nu
+                    </button>
+                    <div style={{ display: 'flex', gap: 'var(--s-2)', marginTop: 'var(--s-2)' }}>
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        style={{ flex: 1 }}
+                        disabled={applyingId === t.id || oefeningen.length === 0}
+                        onClick={() => applyToToday(t)}
+                      >
+                        <Icon name="calendar" size={14} /> Inplannen
+                      </button>
+                      <button className="btn btn-ghost btn-sm" style={{ flex: 1 }} onClick={() => openCreator(t)}>
+                        <Icon name="edit2" size={14} /> Bewerk
+                      </button>
+                      <button className="icon-btn" style={{ width: 40, height: 40, color: 'var(--red)' }} onClick={() => deleteTemplate(t.id)} aria-label={`${t.naam} verwijderen`}>
+                        <Icon name="trash" size={16} />
+                      </button>
                     </div>
-                  ) : (
-                    <p className="sub" style={{ color: 'var(--text-3)', marginBottom: 14 }}>Nog geen oefeningen in dit schema.</p>
-                  )}
-
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button
-                      className="btn btn-ghost"
-                      style={{ flex: 1, opacity: applyingId === t.id ? 0.6 : 1 }}
-                      disabled={applyingId === t.id}
-                      onClick={(ev) => { ev.stopPropagation(); applyToToday(t) }}
-                    >
-                      <Icon name="copy" size={16} /> Naar vandaag
-                    </button>
-                    <button
-                      className="btn btn-primary"
-                      style={{ flex: 1.3 }}
-                      onClick={(ev) => { ev.stopPropagation(); startSession(t) }}
-                    >
-                      <Icon name="play" size={16} fill="var(--on-accent)" color="var(--on-accent)" /> Start nu
-                    </button>
                   </div>
-
-                  <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-                    <button
-                      className="btn btn-ghost"
-                      style={{ flex: 1 }}
-                      onClick={(ev) => { ev.stopPropagation(); openCreator(t) }}
-                    >
-                      <Icon name="edit2" size={16} /> Bewerk
-                    </button>
-                    <button
-                      className="btn btn-ghost"
-                      style={{ flex: 1, color: 'var(--red)' }}
-                      onClick={(ev) => { ev.stopPropagation(); deleteTemplate(t.id) }}
-                    >
-                      <Icon name="trash" size={16} color="var(--red)" /> Verwijder
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          )
-        })}
-
-        {templates.length === 0 && (
-          <div className="card flat anim-up" style={{ textAlign: 'center', padding: '34px 20px' }}>
-            <p className="sub" style={{ color: 'var(--text-3)' }}>Geen schema&apos;s gevonden</p>
-          </div>
-        )}
-      </div>
-
-      <button
-        className="btn btn-ghost btn-block anim-up d4"
-        onClick={() => openCreator(null)}
-        style={{ borderRadius: 'var(--r-card)', padding: 18, border: '1px dashed var(--line-strong)', background: 'transparent', color: 'var(--text-3)', marginTop: 4 }}
-      >
-        <Icon name="plus" size={18} /> Nieuw schema bouwen
-      </button>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
     </div>
   )
 }

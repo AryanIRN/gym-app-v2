@@ -38,7 +38,7 @@ export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProp
               }}
           >
               <div>
-                  <Eyebrow icon="flame" color="var(--gold)">Opwarmschema</Eyebrow>
+                  <Eyebrow icon="flame" color="var(--gold-text)">Opwarmschema</Eyebrow>
                   <p className="sub" style={{ marginTop: 4, color: 'var(--text-3)' }}>
                       Doel: <span className="num" style={{ color: 'var(--text)' }}>{targetWeight}</span>
                       <span style={{ color: 'var(--text-3)' }}> kg</span>
@@ -72,7 +72,7 @@ export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProp
                       <div style={{ flex: 1, minWidth: 0 }}>
                           <p
                               className="eyebrow"
-                              style={{ color: 'var(--gold)', fontSize: 9.5, letterSpacing: '0.12em' }}
+                              style={{ color: 'var(--gold-text)', fontSize: 9.5, letterSpacing: '0.12em' }}
                           >
                               {s.label}
                           </p>

@@ -222,7 +222,10 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     if (workSets.length > 0) {
       const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
       if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
-        confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+        // confetti in de kleuren van het actieve thema
+        const css = getComputedStyle(document.documentElement)
+        const tone = (v: string, fb: string) => css.getPropertyValue(v).trim() || fb
+        confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: [tone('--accent', '#4F7CFF'), tone('--gold', '#F5B43C')] })
         prJustSet = {
           exercise: currentExercise.oefening_naam,
           weight: currentMax,
@@ -331,8 +334,8 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           {sessionStats.prs.length > 0 && (
             <div className="anim-up d2 pr-card" style={{ borderRadius: 'var(--r-card)', padding: 'var(--cardpad)', marginBottom: 18 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 12 }}>
-                <Icon name="trophy" size={15} color="var(--gold)" />
-                <p className="eyebrow" style={{ color: 'var(--gold)' }}>
+                <Icon name="trophy" size={15} color="var(--gold-text)" />
+                <p className="eyebrow" style={{ color: 'var(--gold-text)' }}>
                   {sessionStats.prs.length} {sessionStats.prs.length === 1 ? 'nieuwe PR' : 'nieuwe PRs'}
                 </p>
               </div>
@@ -368,7 +371,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           display: 'flex', alignItems: 'center', gap: 10,
           background: 'var(--surface)', border: '1px solid var(--accent-line)',
           borderRadius: 16, padding: '10px 10px 10px 15px',
-          boxShadow: '0 12px 40px rgba(0,0,0,0.5)',
+          boxShadow: 'var(--shadow-pop)',
         }}
       >
         <div
@@ -455,7 +458,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
               onClick={() => setShowWarmupWizard(!showWarmupWizard)}
               className={'chip' + (showWarmupWizard ? ' on' : '')}
               style={showWarmupWizard
-                ? { background: 'var(--gold-soft)', color: 'var(--gold)', borderColor: 'rgba(245,180,60,0.30)' }
+                ? { background: 'var(--gold-soft)', color: 'var(--gold-text)', borderColor: 'var(--gold-line)' }
                 : undefined}
             >
               <Icon name="flame" size={14} /> Opwarmen
@@ -469,7 +472,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
         {showWarmupWizard && (
           <div className="card anim-up" style={{ marginBottom: 16 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
-              <label className="eyebrow" style={{ color: 'var(--gold)' }}>Doelgewicht (kg)</label>
+              <label className="eyebrow" style={{ color: 'var(--gold-text)' }}>Doelgewicht (kg)</label>
               <input
                 type="number"
                 autoFocus
@@ -528,9 +531,10 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
             type="text"
             value={note}
             onChange={e => setNote(e.target.value)}
-            placeholder="Notitie (optioneel)…"
-            className="set-input"
-            style={{ marginTop: 12, height: 44, textAlign: 'left', padding: '0 14px', fontFamily: 'var(--font-ui)', fontWeight: 500, fontSize: 14 }}
+            placeholder="Notitie (optioneel)"
+            className="textarea"
+            aria-label="Notitie"
+            style={{ marginTop: 12 }}
           />
         </div>
 
@@ -539,7 +543,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           <button
             className="btn btn-ghost"
             disabled={currentIndex === 0}
-            style={{ flex: 1, opacity: currentIndex === 0 ? 0.4 : 1 }}
+            style={{ flex: 1 }}
             onClick={goPrev}
           >
             <Icon name="chevL" size={16} /> Vorige
@@ -560,7 +564,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
       </div>
 
       {/* rest timer banner (existing component — preserved integration via window event) */}
-      <div style={{ position: 'absolute', left: 16, right: 16, bottom: 20, zIndex: 10 }}>
+      <div className="rest-dock">
         <RestTimer />
       </div>
 

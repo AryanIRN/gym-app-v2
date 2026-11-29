@@ -223,11 +223,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     <section className="anim-up d3">
       {!initialLog && <RestTimer />}
 
-      <form onSubmit={save} className="card" style={{ marginTop: !initialLog ? 'var(--stack)' : undefined }}>
+      <form onSubmit={save} className="card">
         {/* HEADER — eyebrow + warmup toggle (or edit-mode bar) */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 }}>
           {initialLog ? (
-            <Eyebrow icon="pen" color="var(--gold)">Log bewerken</Eyebrow>
+            <Eyebrow icon="pen" color="var(--accent-2)">Log bewerken</Eyebrow>
           ) : (
             <Eyebrow icon="pen">Snel loggen</Eyebrow>
           )}
@@ -238,7 +238,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                 type="button"
                 onClick={onCancelEdit}
                 className="chip"
-                style={{ background: 'var(--surface-2)', color: 'var(--text-3)', fontSize: 11.5 }}
               >
                 <Icon name="x" size={12} /> Annuleer
               </button>
@@ -247,27 +246,16 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               <button
                 type="button"
                 onClick={() => setShowWarmupWizard(!showWarmupWizard)}
-                className="chip"
-                aria-label="Opwarm-wizard"
-                style={
-                  showWarmupWizard
-                    ? { background: 'var(--gold-soft)', color: 'var(--gold)', border: '1px solid rgba(245,180,60,0.30)', fontSize: 13 }
-                    : { background: 'var(--surface-2)', color: 'var(--text-3)', fontSize: 13 }
-                }
-              >🔥</button>
+                className={'chip' + (showWarmupWizard ? ' on' : '')}
+                aria-pressed={showWarmupWizard}
+              ><Icon name="flame" size={13} /> Opwarmen</button>
             )}
           </div>
         </div>
 
         {/* EXERCISE TYPEAHEAD */}
         <div style={{ position: 'relative' }} ref={dropdownRef}>
-          <div style={{
-            display: 'flex', alignItems: 'center', gap: 10,
-            background: 'var(--surface-2)',
-            border: '1px solid ' + (isDropdownOpen ? 'var(--accent-line)' : 'var(--line)'),
-            borderRadius: 12, padding: '12px 14px',
-            transition: 'border-color .2s',
-          }}>
+          <div className="search-field">
             <Icon name="dumbbell" size={17} color="var(--text-3)" />
             <input
               type="text"
@@ -276,11 +264,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               onChange={e => { setNaam(e.target.value); setIsDropdownOpen(true); }}
               placeholder="Kies of typ een oefening…"
               required
-              style={{
-                flex: 1, background: 'transparent', border: 'none', outline: 'none',
-                color: 'var(--text)', fontSize: 15, fontWeight: 500, fontFamily: 'var(--font-ui)',
-                minWidth: 0,
-              }}
+              aria-label="Oefening"
+              style={{ fontWeight: 500 }}
             />
             {!initialLog && ghostSets && (
               <span
@@ -292,9 +277,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               <button
                 type="button"
                 onClick={() => { setNaam(''); setIsDropdownOpen(true); }}
-                className="icon-btn"
+                className="search-clear"
                 aria-label="Wis oefening"
-                style={{ width: 28, height: 28, background: 'transparent', border: 'none', color: 'var(--text-4)' }}
               >
                 <Icon name="x" size={15} />
               </button>
@@ -306,9 +290,9 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               className="anim-pop no-scrollbar"
               style={{
                 position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 6, zIndex: 100,
-                background: 'var(--bg-2)', border: '1px solid var(--line-strong)', borderRadius: 14,
-                overflow: 'hidden', maxHeight: 210, overflowY: 'auto', overflowX: 'hidden',
-                boxShadow: '0 12px 34px rgba(0,0,0,.45)',
+                background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 'var(--r-input)',
+                overflow: 'hidden', maxHeight: 230, overflowY: 'auto', overflowX: 'hidden',
+                boxShadow: 'var(--shadow-pop)',
               }}
             >
               {filteredOefeningen.map((o, i) => (
@@ -322,8 +306,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                     borderTop: i ? '1px solid var(--line)' : 'none', cursor: 'pointer', textAlign: 'left',
                   }}
                 >
-                  <span style={{ flex: 1, fontWeight: 600, fontSize: 14, color: 'var(--text)' }}>{o.naam}</span>
-                  <span className="sub" style={{ color: 'var(--text-3)', fontSize: 12 }}>{o.categorie}</span>
+                  <span className="row-title" style={{ flex: 1, fontSize: 14 }}>{o.naam}</span>
+                  <span className="row-meta" style={{ marginTop: 0 }}>{o.categorie}</span>
                 </button>
               ))}
               {filteredOefeningen.length === 0 && (
@@ -346,7 +330,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         {/* CATEGORY CHIPS */}
         {availableCategories.length > 0 && (
-          <div className="no-scrollbar" style={{ display: 'flex', gap: 7, overflowX: 'auto', marginTop: 12 }}>
+          <div className="no-scrollbar" style={{ display: 'flex', gap: 7, overflowX: 'auto', marginTop: 'var(--s-3)' }}>
             {availableCategories.map(c => (
               <button
                 key={c}
@@ -366,11 +350,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           <div
             className="anim-up"
             style={{
-              background: 'var(--bg-2)', border: '1px solid var(--line)', borderRadius: 14,
-              padding: 14, marginTop: 14,
+              background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-input)',
+              padding: 14, marginTop: 'var(--s-4)',
             }}
           >
-            <p className="stat-label" style={{ marginBottom: 8 }}>Target gewicht (kg)</p>
+            <p className="form-label" style={{ marginTop: 0 }}>Werkgewicht (kg)</p>
             <input
               type="number"
               autoFocus
@@ -405,7 +389,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         )}
 
         {/* SETS */}
-        <p className="stat-label" style={{ margin: '18px 0 8px' }}>Sets</p>
+        <p className="form-label">Sets</p>
         <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ ['--stack' as string]: '8px' }}>
           {sets.map((s, i) => (
             <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
@@ -414,38 +398,34 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         <button
           type="button"
           onClick={addSet}
-          className="btn btn-ghost btn-block"
-          style={{ marginTop: 9, borderRadius: 11, fontSize: 13, padding: '10px' }}
+          className="btn btn-ghost btn-sm btn-block"
+          style={{ marginTop: 'var(--s-2)' }}
         >
           <Icon name="plus" size={15} /> Set toevoegen
         </button>
 
         {/* INTENSITY */}
-        <p className="stat-label" style={{ margin: '16px 0 8px' }}>Intensiteit</p>
+        <p className="form-label">Intensiteit</p>
         <IntensitySelector value={intensity} onChange={setIntensity} />
 
         {/* NOTE */}
-        <p className="stat-label" style={{ margin: '16px 0 8px' }}>Notitie</p>
+        <p className="form-label">Notitie <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>· optioneel</span></p>
         <textarea
           value={notitie}
           onChange={(e) => setNotitie(e.target.value)}
           rows={2}
-          placeholder="Notitie (optioneel)…"
-          style={{
-            width: '100%', resize: 'none', background: 'var(--surface-2)',
-            border: '1px solid var(--line)', borderRadius: 12, padding: '11px 13px',
-            color: 'var(--text)', fontSize: 14, lineHeight: 1.45, fontFamily: 'var(--font-ui)',
-            outline: 'none',
-          }}
+          placeholder="Hoe voelde het?"
+          className="textarea"
+          aria-label="Notitie"
         />
 
         <button
           type="submit"
           disabled={!canSave}
           className="btn btn-primary btn-block btn-lg"
-          style={{ marginTop: 16, opacity: canSave ? 1 : 0.4 }}
+          style={{ marginTop: 'var(--s-5)' }}
         >
-          <Icon name="check" size={18} stroke={2.4} color="var(--on-accent)" />
+          <Icon name="check" size={18} stroke={2.4} />
           {isSaving ? 'Opslaan…' : (initialLog ? 'Update log' : 'Opslaan')}
         </button>
       </form>

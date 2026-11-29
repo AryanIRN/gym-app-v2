@@ -39,7 +39,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
+            className="dialog-backdrop"
             onClick={() => close(false)}
           >
             <motion.div
@@ -49,24 +49,22 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
               exit={{ scale: 0.95, opacity: 0, y: 12 }}
               transition={{ type: 'spring', duration: 0.25 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm bg-surface border border-white/10 rounded-2xl p-6 shadow-2xl"
+              className="dialog"
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="confirm-title"
             >
-              <h3 className="text-base font-bold text-white mb-1">{opts.title}</h3>
-              {opts.message && <p className="text-sm text-neutral-400 mb-5 leading-relaxed">{opts.message}</p>}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => close(false)}
-                  className="flex-1 py-3 rounded-xl bg-white/5 border border-white/5 text-neutral-300 text-sm font-semibold hover:bg-white/10 transition-all active:scale-95"
-                >
+              <h3 id="confirm-title" className="h2">{opts.title}</h3>
+              {opts.message && <p className="sub" style={{ marginTop: 6 }}>{opts.message}</p>}
+              <div style={{ display: 'flex', gap: 'var(--s-2)', marginTop: 'var(--s-5)' }}>
+                <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => close(false)}>
                   {opts.cancelLabel || 'Annuleer'}
                 </button>
                 <button
+                  autoFocus
+                  className={'btn ' + (opts.destructive ? 'btn-destructive' : 'btn-primary')}
+                  style={{ flex: 1 }}
                   onClick={() => close(true)}
-                  className={`flex-1 py-3 rounded-xl text-white text-sm font-semibold transition-all active:scale-95 ${
-                    opts.destructive
-                      ? 'bg-red-500/90 hover:bg-red-500 shadow-lg shadow-red-500/20'
-                      : 'bg-primary hover:bg-accent shadow-lg shadow-primary/20'
-                  }`}
                 >
                   {opts.confirmLabel || 'OK'}
                 </button>

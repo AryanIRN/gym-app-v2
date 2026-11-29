@@ -152,7 +152,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
               Voer een gewicht in om plaat-breakdown te zien
             </p>
           ) : targetWeight < bar ? (
-            <p className="sub" style={{ textAlign: 'center', color: 'var(--gold)', padding: '8px 0', fontWeight: 600 }}>
+            <p className="sub" style={{ textAlign: 'center', color: 'var(--gold-text)', padding: '8px 0', fontWeight: 600 }}>
               <span className="num">{targetWeight}</span>kg is onder bar gewicht (<span className="num">{bar}</span>kg)
             </p>
           ) : (
@@ -242,7 +242,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                 )}
 
                 {!exact && targetWeight > bar && (
-                  <p className="sub" style={{ textAlign: 'center', color: 'var(--gold)', fontWeight: 600, marginTop: 12 }}>
+                  <p className="sub" style={{ textAlign: 'center', color: 'var(--gold-text)', fontWeight: 600, marginTop: 12 }}>
                     {remainder > 0
                       ? <>+<span className="num">{remainder.toFixed(2)}</span>kg te kort — voeg kleinere platen toe</>
                       : <><span className="num">{remainder.toFixed(2)}</span>kg te zwaar</>}

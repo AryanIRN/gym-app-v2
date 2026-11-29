@@ -8,7 +8,7 @@ import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { SetRow, type EditableSet } from './SetRow'
 import SaveSessionAsTemplate from './SaveSessionAsTemplate'
-import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { Icon, IconBadge, SectionHead, EmptyState } from '@/app/components/ui/titan'
 
 import { LogEntry, SetData } from '@/app/types'
 import { todayLocal } from '@/lib/date'
@@ -34,7 +34,7 @@ interface LogListProps {
 // Intensity → semantic label + token color (Dutch). Mirrors parseNote output.
 const INTENSITY_META: Record<string, { label: string; color: string }> = {
   easy: { label: 'Makkelijk', color: 'var(--green)' },
-  solid: { label: 'Goed', color: 'var(--gold)' },
+  solid: { label: 'Goed', color: 'var(--gold-text)' },
   fail: { label: 'Tot falen', color: 'var(--red)' },
   failed: { label: 'Mislukt', color: 'var(--text-3)' },
   work: { label: 'Work', color: 'var(--text-3)' },
@@ -232,7 +232,9 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
             .filter((s: SetData) => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
             .reduce((m: number, s: SetData) => Math.max(m, parseFloat(String(s.gewicht)) || 0), 0)
           if (top > runMax && top > 0) {
-            ids.add(String(l.id))
+            // Alleen een PR als er al een eerder record was om te verbeteren —
+            // de allereerste log van een oefening is een startpunt, geen record.
+            if (runMax > 0) ids.add(String(l.id))
             runMax = top
           }
         }
@@ -281,17 +283,20 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
 
   return (
     <>
-      <SaveSessionAsTemplate currentUser={currentUser} logs={logs} />
-
       <div className="anim-up d4" style={{ paddingTop: 4 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px 12px' }}>
-          <Eyebrow icon="clock">{isToday ? 'Vandaag gelogd' : `Gelogd · ${shortDate(selectedDate)}`}</Eyebrow>
-          <span className="sub" style={{ color: 'var(--text-3)' }}>{processedLogs.length} oefeningen</span>
+        <div style={{ paddingBottom: 'var(--s-3)' }}>
+          <SectionHead icon="clock" meta={processedLogs.length > 0 ? `${processedLogs.length} ${processedLogs.length === 1 ? 'oefening' : 'oefeningen'}` : undefined}>
+            {isToday ? 'Vandaag gelogd' : `Gelogd · ${shortDate(selectedDate)}`}
+          </SectionHead>
         </div>
 
         {processedLogs.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: 28 }}>
-            <p className="sub" style={{ color: 'var(--text-3)' }}>{isToday ? 'Nog niks gelogd vandaag.' : 'Niks gelogd op deze dag.'}</p>
+          <div className="card" style={{ padding: 0 }}>
+            <EmptyState
+              icon="dumbbell"
+              title={isToday ? 'Nog niks gelogd vandaag' : 'Niks gelogd op deze dag'}
+              text={isToday ? 'Start een schema of log je eerste oefening.' : undefined}
+            />
           </div>
         ) : (
           <div>
@@ -313,35 +318,29 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                     zIndex: isOpen ? 20 : 10,
                   }}
                 >
-                  <div className={'card ' + (isPR ? 'pr-card' : '')} style={{ padding: 0, overflow: 'hidden' }}>
+                  <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                     {/* header — tap to toggle / unfold editor */}
                     <div
                       onClick={() => toggleExpand(log.id)}
-                      style={{ padding: 15, display: 'flex', alignItems: 'center', gap: 13, cursor: 'pointer' }}
+                      className="row"
+                      style={{ padding: '14px 15px', cursor: 'pointer' }}
                     >
-                      <div style={{
-                        width: 42, height: 42, borderRadius: 12, flexShrink: 0,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        background: isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
-                        border: '1px solid ' + (isPR ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
-                      }}>
-                        <Icon name={isPR ? 'trophy' : 'dumbbell'} size={19} color={isPR ? 'var(--gold)' : 'var(--text-3)'} />
-                      </div>
+                      <IconBadge icon={isPR ? 'trophy' : 'dumbbell'} tone={isPR ? 'gold' : 'neutral'} />
 
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{log.oefening_naam}</span>
-                          {isPR && <span className="eyebrow" style={{ color: 'var(--gold)', fontSize: 9, flexShrink: 0 }} title="Persoonlijk record toen gezet">PR</span>}
-                          {isWarRoom && phaseName && (
-                            <span className="eyebrow" style={{ color: 'var(--accent-2)', fontSize: 9, flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{phaseName}</span>
-                          )}
+                      <div className="row-main">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0 }}>
+                          <span className="row-title">{log.oefening_naam}</span>
+                          {isPR && <span className="tag gold" title="Persoonlijk record toen gezet">PR</span>}
+                          {isWarRoom && phaseName && <span className="tag accent">{phaseName}</span>}
                         </div>
+                        {setCount > 0 && (
+                          <p className="row-meta">
+                            {setCount} {setCount === 1 ? 'set' : 'sets'}{max > 0 ? <> · top <span className="num">{max}</span> kg</> : null}
+                          </p>
+                        )}
                       </div>
 
-                      {!isOpen && setCount > 0 && (
-                        <span className="num" style={{ color: 'var(--text-4)', fontSize: 12, flexShrink: 0 }}>{setCount} {setCount === 1 ? 'set' : 'sets'}</span>
-                      )}
-                      <Icon name="chevD" size={17} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: isOpen ? 'rotate(180deg)' : 'none' }} />
+                      <Icon name="chevD" size={17} color="var(--text-3)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: isOpen ? 'rotate(180deg)' : 'none' }} />
                     </div>
 
                     {/* unfolding editor */}
@@ -358,7 +357,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                             </div>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold)' : 'var(--accent-2)' }}>{max} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-2)' }}>{max} kg</p>
                             </div>
                           </div>
 
@@ -464,6 +463,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
           </div>
         )}
       </div>
+      <SaveSessionAsTemplate currentUser={currentUser} logs={logs} />
     </>
   )
 }

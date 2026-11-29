@@ -178,10 +178,10 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
             borderLeft: '1px solid var(--gold-soft)',
           }}
         >
-          <Icon name="flame" size={12} color="var(--gold)" fill="var(--gold-soft)" />
+          <Icon name="flame" size={12} color="var(--gold-text)" fill="var(--gold-soft)" />
           <span
             className="num"
-            style={{ fontSize: 11, color: 'var(--gold)', letterSpacing: '0.06em', textTransform: 'uppercase' }}
+            style={{ fontSize: 11, color: 'var(--gold-text)', letterSpacing: '0.06em', textTransform: 'uppercase' }}
           >
             {streak} {streak === 1 ? 'week' : 'weken'}
           </span>
@@ -220,13 +220,13 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
             style={{
               fontSize: 34, lineHeight: 1, marginTop: 6,
               display: 'flex', alignItems: 'baseline', gap: 5,
-              color: thisWeek.prs > 0 ? 'var(--gold)' : 'var(--text)',
+              color: thisWeek.prs > 0 ? 'var(--gold-text)' : 'var(--text)',
             }}
           >
             {thisWeek.prs}
-            {thisWeek.prs > 0 && <Icon name="trophy" size={13} color="var(--gold)" />}
+            {thisWeek.prs > 0 && <Icon name="trophy" size={13} color="var(--gold-text)" />}
           </p>
-          <p className="sub" style={{ marginTop: 6, fontSize: 11, color: thisWeek.prs > 0 ? 'var(--gold)' : 'var(--text-3)' }}>
+          <p className="sub" style={{ marginTop: 6, fontSize: 11, color: thisWeek.prs > 0 ? 'var(--gold-text)' : 'var(--text-3)' }}>
             {thisWeek.prs > 0 ? 'nieuwe records' : 'nog geen'}
           </p>
         </div>
