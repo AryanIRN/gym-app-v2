@@ -10,8 +10,6 @@ import TitanHeader from '@/app/components/layout/TitanHeader'
 import TitanBottomNav from '@/app/components/layout/TitanBottomNav'
 import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
 import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
-import ThemeFX from '@/app/components/effects/ThemeFX'
-import HypeMode from '@/app/components/effects/HypeMode'
 import WhatsNew from '@/app/components/features/WhatsNew'
 import Onboarding from '@/app/components/features/Onboarding'
 import ProfileSetup from '@/app/components/features/ProfileSetup'
@@ -49,8 +47,6 @@ export default function Home() {
   return (
     <div className={'titan' + (ready ? ' go' : '')}>
       <div className={'titan-wash' + (goldWash ? ' gold' : '')} />
-      <ThemeFX />
-      <HypeMode />
 
       <TitanHeader
         currentUser={auth.currentUser}

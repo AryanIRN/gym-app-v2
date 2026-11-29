@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.1'
+export const CHANGELOG_VERSION = '2.2'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.2',
+    date: '29 november 2026',
+    features: [
+      'Strakker en rustiger design: duidelijkere kaarten, beter leesbare labels en een opgeruimd dashboard.',
+      'Thema’s teruggebracht tot Titan (licht/donker + accentkleuren), Clay en Crimson. Had je een ander thema? Dan sta je nu op Titan.',
+    ],
+    fixes: [
+      'Een PR telt nu pas als je een eerder record verbetert — je allereerste log van een oefening is een startpunt.',
+    ],
+  },
   {
     version: '2.1',
     date: '13 juni 2026',

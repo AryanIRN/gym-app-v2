@@ -19,42 +19,16 @@ const ACCENTS: { name: string; hex: string; attr: string }[] = [
   { name: 'Magma', hex: '#FF4D4D', attr: 'magma' },
 ]
 
-/* Volledige thema's → [data-theme]. '' = Titan (default). De preview-kleuren
+/* Thema's → [data-theme]. '' = Titan (standaard). De preview-kleuren
    spiegelen de blokken in globals.css. */
 const THEMES: {
   id: string; name: string; desc: string
   bg: string; surface: string; accent: string; text: string
-  radius: number; border?: string; mono?: boolean; soft?: boolean; shadow?: string; font?: string; hud?: boolean
-  group: 'calm' | 'playful' | 'extreme'; modes?: boolean
+  radius: number; soft?: boolean; shadow?: string; modes?: boolean
 }[] = [
-  // ── rustig: strak en ingetogen ──
-  { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12, group: 'calm', modes: true },
-  { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true, group: 'calm' },
-  { id: 'espresso', name: 'Espresso', desc: 'Koffie & crème', bg: '#F0E5D3', surface: '#FAF3E7', accent: '#4A382C', text: '#382A21', radius: 18, soft: true, shadow: '3px 3px 8px rgba(168,145,112,0.48), -3px -3px 7px rgba(255,252,245,0.95)', group: 'calm', modes: true },
-  { id: 'crimson', name: 'Crimson', desc: 'Rood & krijt', bg: '#F2EFE7', surface: '#FBF9F4', accent: '#DC143C', text: '#241B1B', radius: 16, soft: true, shadow: '3px 3px 8px rgba(155,138,128,0.45), -3px -3px 7px rgba(255,255,255,0.95)', group: 'calm', modes: true },
-  { id: 'mulberry', name: 'Mulberry', desc: 'Pruim & mint', bg: '#241320', surface: '#3A2036', accent: '#DCE8DB', text: '#F4EAF0', radius: 16, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.55), -3px -3px 7px rgba(255,255,255,0.05)', group: 'calm', modes: true },
-  { id: 'blush', name: 'Blush', desc: 'Slate & blush', bg: '#223040', surface: '#2E3F4F', accent: '#F5C5B8', text: '#F5EBE7', radius: 16, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.45), -3px -3px 7px rgba(255,255,255,0.055)', group: 'calm', modes: true },
-  { id: 'midnight', name: 'Midnight', desc: 'Nacht & ember', bg: '#0D1117', surface: '#1A212C', accent: '#FF6B35', text: '#EAF0F7', radius: 15, soft: true, shadow: '3px 3px 8px rgba(0,0,0,0.6), -3px -3px 7px rgba(255,255,255,0.045)', group: 'calm', modes: true },
-  { id: 'blueprint', name: 'Blueprint', desc: 'Technisch raster', bg: '#0C1116', surface: '#131A21', accent: '#5AA9E6', text: '#DCE6F0', radius: 4, mono: true, group: 'calm' },
-  // ── speels: kleur en karakter ──
-  { id: 'notebook', name: 'Notebook', desc: 'Ruitjespapier', bg: '#FBFAF3', surface: '#FFFFFF', accent: '#2C5BD8', text: '#2A3550', radius: 8, font: 'var(--font-hand), cursive', group: 'playful' },
-  { id: 'cosmos', name: 'Cosmos', desc: 'Sterrenveld ✨', bg: '#060914', surface: '#10172B', accent: '#8B7CFF', text: '#EAF0FF', radius: 14, group: 'playful' },
-  { id: 'comic', name: 'Comic', desc: 'Pop-art halftoon', bg: '#FFF1CC', surface: '#FFFFFF', accent: '#2B6CFF', text: '#141414', radius: 8, border: '#141414', group: 'playful' },
-  { id: 'synthwave', name: 'Synthwave', desc: 'Neon nachtrit', bg: '#0E0524', surface: '#1B0F3B', accent: '#FF2E97', text: '#F4ECFF', radius: 16, group: 'playful' },
-  // ── extreem: volle bak ──
-  { id: 'brutal', name: 'Brutaal', desc: 'Papier & inkt', bg: '#EDE8DF', surface: '#FAF7F0', accent: '#FF3B30', text: '#111111', radius: 2, border: '#111111', group: 'extreme' },
-  { id: 'terminal', name: 'Terminal', desc: 'Fosfor CRT', bg: '#050805', surface: '#0A120A', accent: '#33FF66', text: '#C8FFD4', radius: 3, mono: true, group: 'extreme' },
-  { id: 'hud', name: 'HUD', desc: 'Tactical scanner', bg: '#04090C', surface: '#0A1A1F', accent: '#2EE6D6', text: '#DFF7F3', radius: 3, mono: true, hud: true, group: 'extreme' },
-  { id: 'arcade', name: 'Arcade', desc: '8-bit pixels', bg: '#0A0118', surface: '#190A33', accent: '#00F0FF', text: '#FDF6FF', radius: 2, font: 'var(--font-pixel), monospace', group: 'extreme' },
-  { id: 'forge', name: 'Forge', desc: 'Vonken & vuur', bg: '#120A07', surface: '#211109', accent: '#FF6A2C', text: '#FBEEE6', radius: 10, group: 'extreme' },
-  { id: 'godmode', name: 'GODMODE', desc: 'PR-dagen 🔥', bg: '#0A0600', surface: '#1A1206', accent: '#FFC400', text: '#FFF7E0', radius: 14, group: 'extreme' },
-]
-
-/* Thema-groepen, van ingetogen naar volledig losgeslagen. */
-const THEME_GROUPS: { key: 'calm' | 'playful' | 'extreme'; label: string; hint: string }[] = [
-  { key: 'calm', label: 'Rustig', hint: 'strak en ingetogen' },
-  { key: 'playful', label: 'Speels', hint: 'kleur en karakter' },
-  { key: 'extreme', label: 'Extreem', hint: 'volle bak effecten' },
+  { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12, modes: true },
+  { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
+  { id: 'crimson', name: 'Crimson', desc: 'Rood & krijt', bg: '#F2EFE7', surface: '#FBF9F4', accent: '#DC143C', text: '#241B1B', radius: 16, soft: true, shadow: '3px 3px 8px rgba(155,138,128,0.45), -3px -3px 7px rgba(255,255,255,0.95)', modes: true },
 ]
 
 type Mode = 'dark' | 'light'
@@ -124,7 +98,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
     const root = document.documentElement
     if (val) root.setAttribute('data-theme', val)
     else root.removeAttribute('data-theme')
-    window.dispatchEvent(new Event('titan-theme-change'))
   }
 
   const changeAccent = (val: string) => {
@@ -245,17 +218,11 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         </div>
       </div>
 
-      {/* thema-kiezer, gegroepeerd van rustig naar extreem */}
+      {/* thema-kiezer */}
       <div className="card anim-up d2">
         <Eyebrow icon="layers">Thema</Eyebrow>
-        {THEME_GROUPS.map((g, gi) => (
-          <div key={g.key} style={{ marginTop: gi === 0 ? 14 : 22 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 7, marginBottom: 10 }}>
-              <span className="stat-label">{g.label}</span>
-              <span className="sub" style={{ fontSize: 10.5, color: 'var(--text-4)' }}>· {g.hint}</span>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-              {THEMES.filter(t => t.group === g.key).map(t => {
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 14 }}>
+              {THEMES.map(t => {
                 const on = t.id === theme
                 return (
                   <button
@@ -276,30 +243,24 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                     }}>
                       <div style={{
                         background: t.surface, borderRadius: t.radius, padding: '7px 9px', flex: 1, position: 'relative',
-                        border: t.soft ? 'none' : t.border ? `2px solid ${t.border}` : '1px solid rgba(128,128,128,0.18)',
+                        border: t.soft ? 'none' : '1px solid rgba(128,128,128,0.18)',
                         boxShadow: t.soft
                           ? (t.shadow ?? '3px 3px 7px rgba(150,140,195,0.55), -3px -3px 7px rgba(255,255,255,0.9)')
-                          : t.border ? `2.5px 2.5px 0 ${t.border}` : 'none',
+                          : 'none',
                       }}>
-                        {/* HUD: hoekhaken in de preview */}
-                        {t.hud && <>
-                          <span style={{ position: 'absolute', top: 3, left: 3, width: 7, height: 7, borderTop: `1.5px solid ${t.accent}`, borderLeft: `1.5px solid ${t.accent}` }} />
-                          <span style={{ position: 'absolute', bottom: 3, right: 3, width: 7, height: 7, borderBottom: `1.5px solid ${t.accent}`, borderRight: `1.5px solid ${t.accent}` }} />
-                        </>}
                         <div style={{
                           fontSize: 10, fontWeight: 700, color: t.text,
-                          fontFamily: t.font ?? (t.mono ? 'var(--font-geist-mono), monospace' : 'inherit'),
-                          letterSpacing: t.mono ? 0 : '-0.01em',
+                          letterSpacing: '-0.01em',
                         }}>
                           120<span style={{ opacity: 0.5, fontSize: 8 }}>kg</span>
                         </div>
                         <div style={{ marginTop: 5, height: 4, borderRadius: 99, background: 'rgba(128,128,128,0.22)', overflow: 'hidden' }}>
-                          <div style={{ width: '62%', height: '100%', background: t.accent, boxShadow: t.id === 'synthwave' ? `0 0 6px ${t.accent}` : 'none' }} />
+                          <div style={{ width: '62%', height: '100%', background: t.accent, }} />
                         </div>
                       </div>
                       <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
                         <span style={{ width: 22, height: 8, borderRadius: t.radius / 2, background: t.accent }} />
-                        <span style={{ width: 22, height: 8, borderRadius: t.radius / 2, background: t.surface, border: t.border ? `1.5px solid ${t.border}` : '1px solid rgba(128,128,128,0.25)' }} />
+                        <span style={{ width: 22, height: 8, borderRadius: t.radius / 2, background: t.surface, border: '1px solid rgba(128,128,128,0.25)' }} />
                         {t.modes && (
                           <span title="licht + donker" style={{ marginLeft: 'auto', fontSize: 10, lineHeight: 1, color: t.text, opacity: 0.5 }}>◐</span>
                         )}
@@ -312,9 +273,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                   </button>
                 )
               })}
-            </div>
-          </div>
-        ))}
+        </div>
       </div>
 
       {/* uiterlijk: modus, accent (Titan) en dichtheid */}

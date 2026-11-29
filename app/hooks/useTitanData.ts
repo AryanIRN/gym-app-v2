@@ -23,7 +23,13 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
   useEffect(() => {
     if (typeof window === 'undefined') return
-    const theme = localStorage.getItem('titan_theme') || ''   // '' = Titan (default)
+    // Alleen Titan (''), Clay en Crimson bestaan nog; een oud thema valt terug op Titan.
+    const KNOWN_THEMES = ['', 'clay', 'crimson']
+    let theme = localStorage.getItem('titan_theme') || ''   // '' = Titan (default)
+    if (!KNOWN_THEMES.includes(theme)) {
+      theme = ''
+      localStorage.setItem('titan_theme', '')
+    }
     const accent = localStorage.getItem('titan_accent') || '' // '' = electric (default)
     const mode = localStorage.getItem('titan_mode') || 'dark'
     const density = localStorage.getItem('titan_density') || 'cozy'
@@ -34,7 +40,6 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     else root.removeAttribute('data-accent')
     root.setAttribute('data-mode', mode)
     root.setAttribute('data-density', density)
-    window.dispatchEvent(new Event('titan-theme-change'))
   }, [])
 
   // --- openstaande vriendverzoeken (voor de indicator) ---
