@@ -37,6 +37,10 @@ interface ViewSwitcherProps {
   onLogout: () => void
 }
 
+function todayLabel(): string {
+  return new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
 function timeGreeting(): string {
   const h = new Date().getHours()
   return h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond'
@@ -62,8 +66,8 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
   return (
     <div className="page stack">
       <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
-        <p className="sub" style={{ color: 'var(--text-3)' }}>{timeGreeting()},</p>
-        <h1 className="h1" style={{ fontSize: 30, marginTop: 2 }}>{currentUser}</h1>
+        <p className="eyebrow" style={{ marginBottom: 6 }}>{todayLabel()}</p>
+        <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
 
       <div className="anim-up">
@@ -78,24 +82,13 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         currentUser={currentUser}
       />
 
-      {/* key remounts the card per day, so its state never leaks across dates */}
-      <CardioCard key={data.selectedDate} currentUser={currentUser} selectedDate={data.selectedDate} />
-
-      {/* per-day choice: plan a session vs. log manually */}
-      <div className="seg anim-up">
-        <button
-          className={!showForm ? 'on' : ''}
-          onClick={() => choose('session')}
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-        >
-          <Icon name="calendar" size={14} /> Sessie inplannen
+      {/* per-day choice: follow a planned session vs. log freely */}
+      <div className="seg seg-icons anim-up" role="tablist" aria-label="Manier van loggen">
+        <button role="tab" aria-selected={!showForm} className={!showForm ? 'on' : ''} onClick={() => choose('session')}>
+          <Icon name="calendar" size={14} /> Met schema
         </button>
-        <button
-          className={showForm ? 'on' : ''}
-          onClick={() => choose('manual')}
-          style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-        >
-          <Icon name="pen" size={14} /> Handmatig loggen
+        <button role="tab" aria-selected={showForm} className={showForm ? 'on' : ''} onClick={() => choose('manual')}>
+          <Icon name="pen" size={14} /> Zelf loggen
         </button>
       </div>
 
@@ -123,6 +116,9 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         onAutoEditStarted={() => data.setPendingLogs(null)}
         currentUser={currentUser}
       />
+
+      {/* key remounts the card per day, so its state never leaks across dates */}
+      <CardioCard key={data.selectedDate} currentUser={currentUser} selectedDate={data.selectedDate} />
     </div>
   )
 }

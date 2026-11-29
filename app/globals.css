@@ -28,8 +28,8 @@
   /* text */
   --text:   #F5F5F6;
   --text-2: #A6A6AE;
-  --text-3: #6E6E78;
-  --text-4: #474751;
+  --text-3: #8C8C96;   /* 5.4:1 op surface — labels moeten leesbaar zijn */
+  --text-4: #5C5C66;   /* alleen decoratief / inactief */
 
   /* accent (overridable per [data-accent]) */
   --accent:      #4F7CFF;
@@ -47,6 +47,13 @@
 
   --green: #51E08B;
   --red:   #FB5E5E;
+  /* zachte vlakken/randen voor status-iconen en knoppen */
+  --gold-line:  rgba(245,180,60,0.28);
+  --gold-text:  var(--gold);   /* goud als tekst; donkerder in licht */
+  --green-soft: rgba(81,224,139,0.12);
+  --green-line: rgba(81,224,139,0.26);
+  --red-soft:   rgba(251,94,94,0.12);
+  --red-line:   rgba(251,94,94,0.26);
 
   --r-card: 22px;
   --r-input: 14px;
@@ -61,6 +68,14 @@
   --gut: 20px;
   --stack: 18px;
   --cardpad: 19px;
+
+  /* vaste ruimteschaal — gebruik deze i.p.v. losse pixelwaarden */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
 
   /* ── back-compat aliases ──────────────────────────────────────────
      Legacy components reference these older names via Tailwind utilities
@@ -99,8 +114,9 @@
   --line-strong: rgba(0,0,0,0.14);
   --text:   #1A1A1B;
   --text-2: #55555C;
-  --text-3: #8A8A90;
-  --text-4: #B6B6BC;
+  --text-3: #6B6B72;   /* 5.3:1 op wit */
+  --gold-text: #9A6400; /* 4.9:1 op wit */
+  --text-4: #9C9CA2;
 }
 [data-mode="light"] .titan-wash { opacity: 0.22; }
 [data-mode="light"] .card { box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
@@ -877,6 +893,7 @@ body {
   border-radius: 9px; cursor: pointer; transition: all .18s var(--ease);
 }
 .seg button.on { background: var(--surface-3); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.seg-icons button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 /* ── divider ─────────────────────────────────────────────────────── */
 .hr { height: 1px; background: var(--line); border: none; margin: 0; }
@@ -1051,3 +1068,64 @@ body {
 /* scrollbar hide helper (legacy) */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+
+/* ===================================================================
+   BOUWSTENEN — herbruikbare patronen (zie design system TITAN).
+   Liever deze klassen dan inline style={{…}}.
+   =================================================================== */
+
+/* rij: icoon · tekst · actie */
+.row { display: flex; align-items: center; gap: var(--s-3); min-width: 0; }
+.row-main { flex: 1; min-width: 0; }
+.row-title { font-size: 15px; font-weight: 600; color: var(--text); letter-spacing: -0.01em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-meta { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+
+/* sectiekop boven een groep kaarten */
+.section-head { display: flex; align-items: center; justify-content: space-between;
+  gap: var(--s-2); padding: var(--s-2) var(--s-1) 0; }
+.section-head .meta { font-size: 12.5px; color: var(--text-3); }
+
+/* vierkant icoonvlak met toon */
+.icon-badge {
+  width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line);
+}
+.icon-badge.sm { width: 30px; height: 30px; border-radius: 9px; }
+.icon-badge.lg { width: 44px; height: 44px; border-radius: 13px; }
+.icon-badge.accent { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent-line); }
+.icon-badge.gold   { background: var(--gold-soft);   color: var(--gold);     border-color: var(--gold-line); }
+.icon-badge.red    { background: var(--red-soft);   color: var(--red);   border-color: var(--red-line); }
+.icon-badge.green  { background: var(--green-soft); color: var(--green); border-color: var(--green-line); }
+
+/* zachte accentknop (secundaire actie met accent) */
+.btn-soft { background: var(--accent-soft); color: var(--accent-2); border: 1px solid var(--accent-line); }
+.btn-soft:hover { border-color: var(--accent); }
+[data-mode="light"] .btn-soft, [data-mode="light"] .chip.on { color: var(--accent); }
+.btn-sm { padding: 9px 14px; font-size: 13.5px; border-radius: 11px; gap: 6px; }
+.btn-danger { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-line); }
+
+/* klein label naast een titel (PR, NIEUW…) */
+.tag {
+  display: inline-flex; align-items: center; height: 18px; padding: 0 6px; border-radius: 6px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; flex-shrink: 0;
+  background: var(--surface-2); color: var(--text-2);
+}
+.tag.gold { background: var(--gold-soft); color: var(--gold-text); }
+.tag.accent { background: var(--accent-soft); color: var(--accent-2); }
+
+/* lege staat */
+.empty { display: flex; flex-direction: column; align-items: center; text-align: center;
+  gap: var(--s-2); padding: var(--s-6) var(--s-4); }
+.empty .icon-badge { margin-bottom: var(--s-1); }
+.empty-title { font-size: 15px; font-weight: 600; color: var(--text); }
+.empty-text { font-size: 13px; color: var(--text-3); line-height: 1.45; max-width: 280px; }
+
+/* invoerveld met label in het veld */
+.field { position: relative; flex: 1; min-width: 70px; }
+.field-label {
+  position: absolute; left: 9px; bottom: 5px; pointer-events: none;
+  font-size: 8.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3);
+}

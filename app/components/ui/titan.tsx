@@ -158,3 +158,44 @@ export function SubBack({ label = 'Profiel', onBack }: { label?: string; onBack:
     </div>
   )
 }
+
+/* ---------- bouwstenen (design system) ---------- */
+type Tone = 'neutral' | 'accent' | 'gold' | 'red' | 'green'
+
+/** Vierkant icoonvlak met een toon — gebruik i.p.v. losse gestylede divs. */
+export function IconBadge({ icon, tone = 'neutral', size = 'md' }: {
+  icon: string; tone?: Tone; size?: 'sm' | 'md' | 'lg'
+}) {
+  const px = size === 'sm' ? 15 : size === 'lg' ? 20 : 17
+  return (
+    <span className={`icon-badge ${size === 'md' ? '' : size} ${tone === 'neutral' ? '' : tone}`}>
+      <Icon name={icon} size={px} />
+    </span>
+  )
+}
+
+/** Kop boven een groep kaarten: eyebrow links, optionele meta rechts. */
+export function SectionHead({ children, icon, meta }: {
+  children: React.ReactNode; icon?: string; meta?: React.ReactNode
+}) {
+  return (
+    <div className="section-head">
+      <Eyebrow icon={icon}>{children}</Eyebrow>
+      {meta != null && <span className="meta">{meta}</span>}
+    </div>
+  )
+}
+
+/** Lege staat: icoon, korte titel, één zin uitleg, optionele actie. */
+export function EmptyState({ icon, title, text, action }: {
+  icon: string; title: string; text?: string; action?: React.ReactNode
+}) {
+  return (
+    <div className="empty">
+      <IconBadge icon={icon} size="lg" />
+      <p className="empty-title">{title}</p>
+      {text && <p className="empty-text">{text}</p>}
+      {action}
+    </div>
+  )
+}

@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, IconBadge } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 interface TemplateOefening {
@@ -179,18 +179,15 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
     }
 
     return (
-      <div className="card anim-up d2" style={{ marginBottom: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div style={{ minWidth: 0 }}>
-            <Eyebrow icon="calendar">Geen sessie · vandaag</Eyebrow>
-            <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>Niets gepland voor deze dag.</p>
+      <div className="card anim-up d2">
+        <div className="row">
+          <IconBadge icon="calendar" />
+          <div className="row-main">
+            <p className="row-title">Niets gepland</p>
+            <p className="row-meta">Kies een schema</p>
           </div>
-          <button
-            className="btn btn-ghost"
-            onClick={() => { setIsPlanning(true); loadTemplates() }}
-            style={{ flexShrink: 0 }}
-          >
-            <Icon name="calendar" size={16} /> Inplannen
+          <button className="btn btn-soft btn-sm" onClick={() => { setIsPlanning(true); loadTemplates() }}>
+            <Icon name="plus" size={14} stroke={2.2} /> Inplannen
           </button>
         </div>
       </div>
