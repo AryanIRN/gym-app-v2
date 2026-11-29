@@ -121,12 +121,19 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
         const m = maxWeight(log.sets_data)
         if (m > (priorMax[log.oefening_naam] || 0)) priorMax[log.oefening_naam] = m
       })
+      // Chronologisch: een PR telt alleen als hij een eerder record verbetert
+      // (ook een eerder record van eerder deze week). Een eerste log is geen PR.
       const newPRs: Record<string, number> = {}
-      weekLogs?.forEach(log => {
-        const m = maxWeight(log.sets_data)
-        const benchmark = priorMax[log.oefening_naam] || 0
-        if (m > benchmark && m > (newPRs[log.oefening_naam] || 0)) newPRs[log.oefening_naam] = m
-      })
+      const running: Record<string, number> = { ...priorMax }
+      ;[...(weekLogs || [])]
+        .sort((a, b) => String(a.datum).localeCompare(String(b.datum)))
+        .forEach(log => {
+          const name = log.oefening_naam
+          const m = maxWeight(log.sets_data)
+          const best = running[name] || 0
+          if (best > 0 && m > best) newPRs[name] = m
+          if (m > best) running[name] = m
+        })
       const prs = Object.keys(newPRs).length
 
       // Day-streak = consecutive days with a workout, ending today or yesterday

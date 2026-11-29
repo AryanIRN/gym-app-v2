@@ -232,7 +232,9 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
             .filter((s: SetData) => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
             .reduce((m: number, s: SetData) => Math.max(m, parseFloat(String(s.gewicht)) || 0), 0)
           if (top > runMax && top > 0) {
-            ids.add(String(l.id))
+            // Alleen een PR als er al een eerder record was om te verbeteren —
+            // de allereerste log van een oefening is een startpunt, geen record.
+            if (runMax > 0) ids.add(String(l.id))
             runMax = top
           }
         }
