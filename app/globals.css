@@ -49,6 +49,7 @@
   --red:   #FB5E5E;
   /* zachte vlakken/randen voor status-iconen en knoppen */
   --gold-line:  rgba(245,180,60,0.28);
+  --on-gold:    #1A0C04;   /* tekst op een gouden vlak */
   --gold-text:  var(--gold);   /* goud als tekst; donkerder in licht */
   --silver: #C9CDD6;  /* podium #2 */
   --bronze: #CD7F45;  /* podium #3 */
@@ -733,3 +734,15 @@ body {
   border-top: 1px solid var(--line);
 }
 .rest-dock > * { margin-bottom: 0 !important; }
+
+/* drie kerncijfers onder een profielkop */
+.hero-stats { display: flex; margin-top: var(--s-4); padding-top: 15px; border-top: 1px solid var(--line); }
+.hero-stats > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
+.hero-stats > div + div { border-left: 1px solid var(--line); }
+.hero-stats .num { font-size: 22px; line-height: 1; color: var(--text); }
+
+/* datumblokje in lijsten */
+.date-chip { width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 0; border-radius: 10px; background: var(--surface-2); }
+.date-chip .num { font-size: 17px; line-height: 1; color: var(--text); }
+.date-chip span:last-child { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }

@@ -18,7 +18,12 @@ export const CHANGELOG: ChangelogEntry[] = [
     version: '2.2',
     date: '29 november 2026',
     features: [
-      'Strakker en rustiger design: duidelijkere kaarten, beter leesbare labels en een opgeruimd dashboard.',
+      'Nieuw, strakker design door de hele app: rustiger dashboard, beter leesbare teksten en alles werkt netjes in licht én donker.',
+      'Profiel opgedeeld in Sociaal, Prestaties en Beheer. Vrienden en de Ranglijst staan nu bovenaan.',
+      'Vriendenprofiel vernieuwd: dagen, laatste training, beste lifts en recente sessies in één oogopslag.',
+      'Ranglijst laat zien waar jij staat met een “Jij”-label.',
+      'Schema’s overzichtelijker, met de oefeningen op een rij en één duidelijke Start-knop.',
+      'Rusttimer toont nu minuten (1:30) en zit in de geleide sessie vast onderin.',
       'Thema’s teruggebracht tot Titan (licht/donker + accentkleuren), Clay en Crimson. Had je een ander thema? Dan sta je nu op Titan.',
     ],
     fixes: [

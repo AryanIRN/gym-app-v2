@@ -352,7 +352,7 @@ export default function ConfigEditor({
         style={{
           display: 'flex', flexDirection: 'column', gap: 12,
           background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
-          borderColor: 'rgba(245,180,60,0.3)',
+          borderColor: 'var(--gold-line)',
         }}
       >
         <Eyebrow icon="sparkles" color="var(--gold-text)">Titan AI</Eyebrow>
@@ -369,7 +369,6 @@ export default function ConfigEditor({
               className="btn"
               style={{
                 flex: 1, background: 'var(--surface-2)', border: '1px solid var(--line-strong)', color: 'var(--text)',
-                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 opacity: generating ? 0.7 : 1,
               }}
@@ -381,13 +380,12 @@ export default function ConfigEditor({
               disabled={generating}
               className="btn"
               style={{
-                flex: 1, background: 'var(--gold)', color: '#1A0C04',
-                textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 11, fontWeight: 800,
+                flex: 1, background: 'var(--gold)', color: 'var(--on-gold)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 opacity: generating ? 0.7 : 1,
               }}
             >
-              <Icon name="zap" size={13} color="#1A0C04" /> Maak met paid
+              <Icon name="zap" size={13} color="var(--on-gold)" /> Maak met Pro
             </button>
           </div>
         ) : (
@@ -396,13 +394,12 @@ export default function ConfigEditor({
             disabled={generating}
             className="btn btn-block"
             style={{
-              background: 'var(--gold)', color: '#1A0C04',
-              textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: 11.5, fontWeight: 800,
+              background: 'var(--gold)', color: 'var(--on-gold)',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               opacity: generating ? 0.7 : 1,
             }}
           >
-            <Icon name="sparkles" size={14} color="#1A0C04" /> Genereer programma met AI
+            <Icon name="sparkles" size={14} color="var(--on-gold)" /> Genereer programma met AI
           </button>
         )}
         {generating && (
@@ -452,8 +449,7 @@ export default function ConfigEditor({
           disabled={saving}
           className="btn btn-block btn-lg"
           style={{
-            background: 'var(--gold)', color: '#1A0C04',
-            textTransform: 'uppercase', letterSpacing: '0.14em', fontSize: 12, fontWeight: 800,
+            background: 'var(--gold)', color: 'var(--on-gold)',
             opacity: saving ? 0.7 : 1,
           }}
         >

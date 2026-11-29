@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
-import { Icon, SubBack } from '@/app/components/ui/titan'
+import { SubBack, SectionHead, EmptyState, IconBadge } from '@/app/components/ui/titan'
 
 interface FLog {
   oefening_naam: string
@@ -58,7 +58,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
       const prs = [...byEx.values()].sort((a, b) => b.w - a.w).slice(0, 6)
       const recent = [...byDate.keys()].sort((a, b) => b.localeCompare(a)).slice(0, 5).map(datum => ({
         datum,
-        items: byDate.get(datum)!.slice(0, 4).map(x => `${x.naam} ${x.w}kg×${x.r}`),
+        items: byDate.get(datum)!.slice(0, 4).map(x => `${x.naam} · ${x.w} kg × ${x.r}`),
       }))
       setSummary({ sessions: days.size, prs, recent })
       setState('ready')
@@ -67,20 +67,30 @@ export default function FriendProfile({ username, onBack }: { username: string; 
     return () => { cancelled = true }
   }, [username])
 
+  const last = summary?.recent[0]?.datum
+
   return (
     <div className="page stack">
       <SubBack label="Vrienden" onBack={onBack} />
 
-      <div className="anim-up" style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '4px 4px 8px' }}>
-        <div className="avatar" style={{ width: 58, height: 58, fontSize: 26, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}>
-          {username[0]?.toUpperCase() || '?'}
+      {/* identiteit + kerncijfers, zelfde opbouw als je eigen profiel */}
+      <div className="card anim-up">
+        <div className="row" style={{ gap: 14 }}>
+          <div className="avatar" style={{ width: 56, height: 56, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}>
+            {username[0]?.toUpperCase() || '?'}
+          </div>
+          <div className="row-main">
+            <p className="eyebrow">Vriend</p>
+            <h1 className="h1" style={{ fontSize: 24, marginTop: 3 }}>{username}</h1>
+          </div>
         </div>
-        <div>
-          <h1 className="h1" style={{ fontSize: 26 }}>{username}</h1>
-          {state === 'ready' && summary && (
-            <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{summary.sessions} trainingsdagen</p>
-          )}
-        </div>
+        {state === 'ready' && summary && (
+          <div className="hero-stats">
+            <div><span className="num">{summary.sessions}</span><span className="stat-label">{summary.sessions === 1 ? 'Dag' : 'Dagen'}</span></div>
+            <div><span className="num">{summary.prs.length}</span><span className="stat-label">{summary.prs.length === 1 ? 'Oefening' : 'Oefeningen'}</span></div>
+            <div><span className="num">{last ? fmt(last) : '—'}</span><span className="stat-label">Laatst</span></div>
+          </div>
+        )}
       </div>
 
       {state === 'loading' && (
@@ -90,48 +100,59 @@ export default function FriendProfile({ username, onBack }: { username: string; 
       )}
 
       {state === 'private' && (
-        <div className="card anim-up" style={{ textAlign: 'center', padding: '40px 24px' }}>
-          <div style={{ width: 60, height: 60, borderRadius: 18, margin: '0 auto 14px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--surface-2)', border: '1px solid var(--line)' }}>
-            <Icon name="logout" size={26} color="var(--text-3)" />
-          </div>
-          <h2 className="h2" style={{ marginBottom: 6 }}>Dit profiel is privé</h2>
-          <p className="sub" style={{ color: 'var(--text-3)' }}>{username} heeft het profiel verborgen.</p>
+        <div className="card anim-up" style={{ padding: 0 }}>
+          <EmptyState icon="lock" title="Dit profiel is privé" text={`${username} heeft de trainingen verborgen.`} />
         </div>
       )}
 
       {state === 'ready' && summary && (
         <>
-          {summary.prs.length > 0 && (
-            <div className="card anim-up d1">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                <Icon name="trophy" size={15} color="var(--gold-text)" />
-                <span className="eyebrow" style={{ color: 'var(--gold-text)' }}>Top records</span>
-              </div>
-              <div className="stack" style={{ '--stack': '8px' } as React.CSSProperties}>
-                {summary.prs.map((pr, i) => (
-                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                    <span className="sub" style={{ color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pr.naam}</span>
-                    <span className="num gold" style={{ fontSize: 15, flexShrink: 0 }}>{pr.w}kg × {pr.r}</span>
-                  </div>
-                ))}
-              </div>
+          <div className="anim-up d1">
+            <div style={{ paddingBottom: 'var(--s-2)' }}>
+              <SectionHead icon="trophy" meta={summary.prs.length || undefined}>Beste lifts</SectionHead>
             </div>
-          )}
-
-          <div className="anim-up d2">
-            <div style={{ padding: '4px 4px 10px' }}><span className="eyebrow">Recente sessies</span></div>
-            {summary.recent.length === 0 ? (
-              <div className="card" style={{ textAlign: 'center', padding: 24 }}>
-                <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen trainingen gelogd.</p>
+            {summary.prs.length === 0 ? (
+              <div className="card" style={{ padding: 0 }}>
+                <EmptyState icon="trophy" title="Nog geen records" text={`Zodra ${username} traint, verschijnen hier de zwaarste lifts.`} />
               </div>
             ) : (
-              <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
-                {summary.recent.map(s => (
-                  <div key={s.datum} className="card" style={{ padding: 14 }}>
-                    <p className="num" style={{ fontSize: 13, color: 'var(--accent-2)', marginBottom: 6 }}>{fmt(s.datum)}</p>
-                    <p className="sub" style={{ color: 'var(--text-2)', lineHeight: 1.5 }}>{s.items.join(' · ')}</p>
+              <div className="card list">
+                {summary.prs.map((pr, i) => (
+                  <div key={i} className="list-row" style={{ cursor: 'default' }}>
+                    <IconBadge icon={i === 0 ? 'trophy' : 'dumbbell'} tone={i === 0 ? 'gold' : 'neutral'} size="sm" />
+                    <div className="row-main"><p className="row-title" style={{ fontSize: 14.5 }}>{pr.naam}</p></div>
+                    <p className="num" style={{ fontSize: 18, flexShrink: 0, color: i === 0 ? 'var(--gold-text)' : 'var(--text)' }}>
+                      {pr.w}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg × {pr.r}</span>
+                    </p>
                   </div>
                 ))}
+              </div>
+            )}
+          </div>
+
+          <div className="anim-up d2">
+            <div style={{ paddingBottom: 'var(--s-2)' }}>
+              <SectionHead icon="calendar">Recente sessies</SectionHead>
+            </div>
+            {summary.recent.length === 0 ? (
+              <div className="card" style={{ padding: 0 }}>
+                <EmptyState icon="calendar" title="Nog geen trainingen" />
+              </div>
+            ) : (
+              <div className="card list">
+                {summary.recent.map(s => {
+                  const [d, m] = fmt(s.datum).split(' ')
+                  return (
+                    <div key={s.datum} className="list-row" style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                      <div className="date-chip"><span className="num">{d}</span><span>{m}</span></div>
+                      <div className="row-main">
+                        {s.items.map((it, j) => (
+                          <p key={j} className={j === 0 ? 'row-title' : 'row-meta'} style={j === 0 ? { fontSize: 14.5 } : undefined}>{it}</p>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             )}
           </div>

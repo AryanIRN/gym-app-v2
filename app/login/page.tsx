@@ -125,7 +125,7 @@ export default function AuthPage() {
               <p className="eyebrow" style={{ marginBottom: 8 }}>Wachtwoord</p>
               <input
                 type="password"
-                placeholder="••••••••"
+                placeholder="Je wachtwoord"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 onFocus={focusOn}

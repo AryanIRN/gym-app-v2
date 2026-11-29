@@ -30,7 +30,7 @@ export const TacticalHeader = ({
         style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }}
         onClick={onBack}
       >
-        <Icon name="chevL" size={16} /> Terug
+        <Icon name="chevL" size={16} /> Profiel
       </button>
       <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={onConfig} title="War Room instellen">
         <Icon name="settings" size={16} color="var(--text-3)" />
@@ -50,7 +50,7 @@ export const TacticalHeader = ({
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0,
           background: isBoss ? 'var(--gold-soft)' : 'var(--surface-2)',
-          border: `1px solid ${isBoss ? 'rgba(245,180,60,0.3)' : 'var(--line)'}`,
+          border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line)'}`,
           borderRadius: 999, padding: '7px 13px',
         }}
       >
@@ -164,7 +164,7 @@ export const StepCard = ({
       className={`card ${isPR ? 'pr-card' : ''}`}
       style={{
         opacity: isActive ? 1 : isDone ? 0.55 : 0.3,
-        borderColor: isActive ? (isPR ? 'rgba(245,180,60,0.4)' : isBoss ? 'var(--gold-soft)' : 'var(--accent-line)') : 'var(--line)',
+        borderColor: isActive ? (isPR ? 'var(--gold-line)' : isBoss ? 'var(--gold-soft)' : 'var(--accent-line)') : 'var(--line)',
         boxShadow: isActive ? '0 8px 30px rgba(0,0,0,0.35)' : 'none',
         transition: 'opacity .4s var(--ease), border-color .3s, box-shadow .3s',
       }}
@@ -225,7 +225,7 @@ export const StepCard = ({
                 width: '100%', marginTop: 16, padding: '13px 15px',
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 background: isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
-                borderColor: isPR ? 'rgba(245,180,60,0.3)' : 'var(--line)',
+                borderColor: isPR ? 'var(--gold-line)' : 'var(--line)',
               }}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -275,12 +275,12 @@ export const StepCard = ({
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
                       fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 9, letterSpacing: '0.08em',
                       background: on ? (danger ? 'var(--red)' : 'var(--gold)') : 'var(--surface-2)',
-                      color: on ? (danger ? '#fff' : '#1A0C04') : 'var(--text-3)',
+                      color: on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)',
                       border: `1px solid ${on ? 'transparent' : 'var(--line)'}`,
                       transition: 'all .18s var(--ease)',
                     }}
                   >
-                    <Icon name={s.icon} size={13} color={on ? (danger ? '#fff' : '#1A0C04') : 'var(--text-3)'} />
+                    <Icon name={s.icon} size={13} color={on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)'} />
                     {s.label}
                   </button>
                 )
@@ -294,11 +294,10 @@ export const StepCard = ({
             style={{
               marginTop: 18,
               background: isBoss || isPR ? 'var(--gold)' : 'var(--accent)',
-              color: isBoss || isPR ? '#1A0C04' : 'var(--on-accent)',
-              textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: 12, fontWeight: 800,
+              color: isBoss || isPR ? 'var(--on-gold)' : 'var(--on-accent)',
             }}
           >
-            Confirm objective
+            Stap voltooid
           </button>
         </motion.div>
       )}
@@ -322,7 +321,7 @@ export const TimerPill = ({
         padding: '13px 18px', borderRadius: 18,
         background: 'var(--chrome)', backdropFilter: 'blur(20px) saturate(160%)',
         WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-        border: `1px solid ${isBoss ? 'rgba(245,180,60,0.4)' : 'var(--line-strong)'}`,
+        border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line-strong)'}`,
         boxShadow: '0 10px 40px rgba(0,0,0,.5)',
       }}
     >
