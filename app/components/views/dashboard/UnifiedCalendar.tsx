@@ -8,13 +8,13 @@ interface UnifiedCalendarProps {
   selectedDate: string
   onDateSelect: (date: string) => void
   refreshTrigger: number
-  weeklyGoal: number
+  weeklyGoal?: number // doel staat nu in de Vandaag-kaart
   currentUser: string
 }
 
 const DAY_LETTERS = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z']
 
-export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, weeklyGoal, currentUser }: UnifiedCalendarProps) {
+export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, currentUser }: UnifiedCalendarProps) {
   const [activeDays, setActiveDays] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
   const [viewDate, setViewDate] = useState(new Date(selectedDate))
@@ -83,8 +83,6 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
   }
 
   const days = getDays()
-  const goal = weeklyGoal || 4
-  const isGoalMet = activeDays.length >= goal
 
   return (
     <div className="card anim-up d1" style={{ padding: '12px 12px 14px' }}>
@@ -114,20 +112,6 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-          {/* GOAL BADGE — compact */}
-          <span
-            className="chip"
-            style={{
-              cursor: 'default',
-              fontSize: 11.5,
-              padding: '5px 11px',
-              background: isGoalMet ? 'var(--gold-soft)' : 'var(--surface-2)',
-              color: isGoalMet ? 'var(--gold-text)' : 'var(--text-2)',
-              border: '1px solid ' + (isGoalMet ? 'rgba(245,180,60,0.25)' : 'transparent'),
-            }}
-          >
-            <span className="num" style={{ fontSize: 12 }}>{activeDays.length}/{goal}</span> doel
-          </span>
 
           {/* VANDAAG — only when selected day is not today */}
           {selectedDate !== todayStr && (

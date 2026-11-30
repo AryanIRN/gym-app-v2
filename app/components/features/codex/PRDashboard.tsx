@@ -4,7 +4,7 @@ import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
-import { Icon, Eyebrow, ScreenTitle, SubBack, SearchField } from '@/app/components/ui/titan'
+import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge } from '@/app/components/ui/titan'
 
 interface PRRecord {
   oefening: string;
@@ -70,8 +70,9 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         const prList: PRRecord[] = Object.values(lifts).map(({ naam, items: all }) => {
           all.sort((a, b) => b.weight - a.weight);
           const top = all[0];
-          // Second-best lift below top weight (we want a real gain, not equal lifts)
-          const secondBest = all.find(l => l.weight < top.weight)?.weight || 0;
+          // Vorige record = zwaarste lift van vóór de dag van het record.
+          // (Lichtere sets van dezelfde dag tellen niet: een eerste keer is geen verbetering.)
+          const secondBest = all.filter(l => l.datum < top.datum).reduce((m, l) => Math.max(m, l.weight), 0);
           const daysSince = Math.max(0, Math.floor((todayMs - new Date(top.datum).getTime()) / 86400000));
           const gainKg = secondBest > 0 ? top.weight - secondBest : 0;
           return {
@@ -218,31 +219,27 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
 
 function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void }) {
   return (
-    <div
-      className={'card tap anim-up' + (p.fresh ? ' pr-card' : '')}
-      style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 12 }}
+    <button
+      className="card tap anim-up row"
+      style={{ width: '100%', padding: '12px 14px', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)' }}
       onClick={() => onSelect?.(p.oefening)}
     >
-      <div style={{
-        width: 38, height: 38, borderRadius: 11, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: p.fresh ? 'var(--gold-soft)' : 'var(--surface-2)',
-        border: '1px solid ' + (p.fresh ? 'rgba(245,180,60,0.25)' : 'var(--line)'),
-      }}>
-        <Icon name={p.fresh ? 'trophy' : 'dumbbell'} size={17} color={p.fresh ? 'var(--gold-text)' : 'var(--text-3)'} />
-      </div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <span style={{ fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.oefening}</span>
-          {p.fresh && <span className="eyebrow" style={{ color: 'var(--gold-text)', fontSize: 9, flexShrink: 0 }}>NIEUW</span>}
+      <IconBadge icon={p.fresh ? 'trophy' : 'dumbbell'} tone={p.fresh ? 'gold' : 'neutral'} />
+      <div className="row-main">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0 }}>
+          <span className="row-title" style={{ fontSize: 14.5 }}>{p.oefening}</span>
+          {p.fresh && <span className="tag gold">Nieuw</span>}
         </div>
-        <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11.5, marginTop: 2 }}>
-          e1RM <span className="num">{p.e1rm}</span>kg · {fmtDate(p.datum)}
+        <p className="row-meta">
+          {p.gainKg > 0
+            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{Math.round(p.gainKg * 10) / 10} kg</span> sinds vorige · {fmtDate(p.datum)}</>
+            : <>Eerste record · {fmtDate(p.datum)}</>}
         </p>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
         <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{p.gewicht}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
-        <p className="sub num" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 2 }}>×{p.reps}</p>
+        <p className="row-meta num" style={{ marginTop: 3 }}>×{p.reps} · e1RM {p.e1rm}</p>
       </div>
-    </div>
+    </button>
   )
 }

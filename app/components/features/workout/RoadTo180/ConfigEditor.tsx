@@ -319,7 +319,7 @@ export default function ConfigEditor({
           <Icon name="settings" size={20} color="var(--gold-text)" />
           <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>Configuratie</p>
         </div>
-        <h1 className="h1" style={{ fontSize: 30, marginTop: 8 }}>Stel je protocol in</h1>
+        <h1 className="h1" style={{ marginTop: 8 }}>Stel je protocol in</h1>
       </div>
 
       {/* ── doel ── */}

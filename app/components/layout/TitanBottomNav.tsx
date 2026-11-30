@@ -38,7 +38,7 @@ export default function TitanBottomNav({ currentView, setCurrentView, editingLog
     <nav className="nav">
       <div className="nav-inner" style={{ justifyContent: 'space-between', padding: '9px 28px' }}>
         <button className={'nav-btn ' + (isChat ? 'on' : '')} onClick={() => setCurrentView('chat')} style={{ flex: 'none', width: 64 }}>
-          <Icon name="message" size={22} stroke={isChat ? 2.1 : 1.8} /><span>AI</span>
+          <Icon name="message" size={22} stroke={isChat ? 2.1 : 1.8} /><span>Coach</span>
         </button>
 
         <button className={'fab' + (isWorkout ? '' : ' idle')} onClick={() => setCurrentView('workout')}>

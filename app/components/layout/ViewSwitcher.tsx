@@ -9,9 +9,9 @@ import type { useTitanData } from '@/app/hooks/useTitanData'
 import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
-import SessionTimer from '@/app/components/features/workout/SessionTimer'
 import CardioCard from '@/app/components/features/workout/CardioCard'
 import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
+import TodayCard from '@/app/components/views/dashboard/TodayCard'
 
 // Dynamic imports for the profile sub-views.
 const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
@@ -71,9 +71,13 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
 
-      <div className="anim-up">
-        <SessionTimer currentUser={currentUser} onSessionEnd={data.triggerRefresh} />
-      </div>
+      <TodayCard
+        currentUser={currentUser}
+        selectedDate={data.selectedDate}
+        weeklyGoal={data.weeklyGoal}
+        refreshTrigger={data.refreshTrigger}
+        onSessionEnd={data.triggerRefresh}
+      />
 
       <UnifiedCalendar
         selectedDate={data.selectedDate}

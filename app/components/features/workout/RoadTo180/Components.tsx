@@ -45,7 +45,7 @@ export const TacticalHeader = ({
     </div>
 
     <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
-      <h1 className="h1" style={{ fontSize: 32 }}>{name}</h1>
+      <h1 className="h1 title-xl">{name}</h1>
       <div
         style={{
           display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0,

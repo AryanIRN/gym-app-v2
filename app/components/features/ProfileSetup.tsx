@@ -99,7 +99,7 @@ export default function ProfileSetup({
           }}>
             <Icon name="user" size={32} color="var(--accent-text)" />
           </div>
-          <h1 className="h1" style={{ fontSize: 26 }}>Hoi {currentUser}!</h1>
+          <h1 className="h1">Hoi {currentUser}!</h1>
           <p className="sub" style={{ color: 'var(--text-2)', marginTop: 8 }}>
             Even kort instellen, dan staat alles klaar.
           </p>

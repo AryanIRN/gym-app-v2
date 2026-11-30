@@ -312,7 +312,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
               <Icon name="check" size={42} color="var(--accent-text)" stroke={2.4} />
             </div>
             <p className="eyebrow">{template.naam}</p>
-            <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Workout voltooid</h1>
+            <h1 className="h1" style={{ marginTop: 8 }}>Workout voltooid</h1>
           </div>
 
           <div className="anim-up d1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
@@ -443,7 +443,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div style={{ minWidth: 0 }}>
               <span className="chip on" style={{ marginBottom: 9 }}>{currentExercise.categorie}</span>
-              <h1 className="h1" style={{ fontSize: 28, marginTop: 9 }}>{currentExercise.oefening_naam}</h1>
+              <h1 className="h1 title-xl" style={{ marginTop: 9 }}>{currentExercise.oefening_naam}</h1>
             </div>
             <Ring pct={exPct} size={50} stroke={5}>
               <span className="num" style={{ fontSize: 14 }}>{filledSetCount}/{totalRows}</span>
@@ -616,7 +616,7 @@ function FinishSheet({
         <div className="sheet-grab" />
         <div style={{ textAlign: 'center', padding: '6px 0 18px' }}>
           <p className="eyebrow">Sessie afronden</p>
-          <h2 className="h1" style={{ fontSize: 24, marginTop: 6 }}>Sterk werk 💪</h2>
+          <h2 className="h1" style={{ marginTop: 6 }}>Sterk werk 💪</h2>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
           {([

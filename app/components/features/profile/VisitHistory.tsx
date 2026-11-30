@@ -1,6 +1,8 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
+import { logVolume } from '@/lib/stats'
+import type { SetData } from '@/app/types'
 import { todayLocal, toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, SubBack } from '@/app/components/ui/titan'
 
@@ -25,11 +27,12 @@ function startOfWeek(d: Date): Date {
 export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitHistoryProps) {
   const [visits, setVisits] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
+  const [volumes, setVolumes] = useState<Map<string, number>>(new Map())
 
   useEffect(() => {
     const fetchHistory = async () => {
       // paged fetch — chronological, past the 1000-row cap
-      const data = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: { gewicht?: string | number; type?: string; status?: string }[] | null }>(
+      const data = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: SetData[] | null }>(
         currentUser,
         'datum, oefening_naam, sets_data'
       )
@@ -39,11 +42,13 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
         const prDates = new Set<string>()
         const exerciseRecords: { [key: string]: number } = {}
 
+        const vol = new Map<string, number>()
         data.forEach(log => {
           uniqueVisits.add(log.datum)
+          vol.set(log.datum, (vol.get(log.datum) ?? 0) + logVolume({ sets_data: log.sets_data ?? [] }))
           let sessionMax = 0
           if (Array.isArray(log.sets_data)) {
-            log.sets_data.forEach((s: { gewicht?: string | number; type?: string; status?: string }) => {
+            log.sets_data.forEach((s: SetData) => {
               if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') return
               const g = parseFloat(String(s.gewicht)) || 0
               if (g > sessionMax) sessionMax = g
@@ -58,6 +63,7 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
         })
         setVisits(Array.from(uniqueVisits))
         setPrDays(Array.from(prDates))
+        setVolumes(vol)
       }
     }
     fetchHistory()
@@ -69,18 +75,28 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
 
   // ── Heatmap: last WEEKS weeks (Mon→Sun columns), real workout days lit ──
   const thisWeekStart = startOfWeek(new Date())
-  const heat: { date: string; trained: boolean; isToday: boolean }[][] = []
+  // intensiteit: dagen in dit venster verdeeld in drie gelijke groepen (licht / middel / zwaar)
+  type Cell = { date: string; trained: boolean; isToday: boolean; level: number; pr: boolean }
+  const heat: Cell[][] = []
   for (let w = WEEKS - 1; w >= 0; w--) {
     const weekStart = new Date(thisWeekStart)
     weekStart.setDate(weekStart.getDate() - w * 7)
-    const days: { date: string; trained: boolean; isToday: boolean }[] = []
+    const days: Cell[] = []
     for (let d = 0; d < 7; d++) {
       const cell = new Date(weekStart)
       cell.setDate(cell.getDate() + d)
       const date = toLocalDateString(cell)
-      days.push({ date, trained: visitSet.has(date), isToday: date === today })
+      days.push({ date, trained: visitSet.has(date), isToday: date === today, level: 0, pr: prSet.has(date) })
     }
     heat.push(days)
+  }
+  const trainedVols = heat.flat().filter(c => c.trained).map(c => volumes.get(c.date) ?? 0).sort((a, b) => a - b)
+  const cut = (q: number) => trainedVols[Math.min(trainedVols.length - 1, Math.floor(trainedVols.length * q))] ?? 0
+  const [t1, t2] = [cut(1 / 3), cut(2 / 3)]
+  for (const c of heat.flat()) {
+    if (!c.trained) continue
+    const v = volumes.get(c.date) ?? 0
+    c.level = trainedVols.length < 3 ? 3 : v <= t1 ? 1 : v <= t2 ? 2 : 3
   }
 
   // ── Streak: consecutive weeks (ending this week) with ≥1 workout ──
@@ -118,12 +134,16 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
               {wk.map((cell, di) => (
                 <div
                   key={di}
-                  className={'cell' + (cell.trained ? ' l3' : '') + (cell.isToday ? ' today' : '')}
-                  title={cell.date}
+                  className={'cell' + (cell.level ? ` l${cell.level}` : '') + (cell.pr ? ' pr' : '') + (cell.isToday ? ' today' : '')}
+                  title={cell.trained ? `${cell.date} · ${Math.round(volumes.get(cell.date) ?? 0)} kg${cell.pr ? ' · PR' : ''}` : cell.date}
                 />
               ))}
             </div>
           ))}
+        </div>
+        <div className="heat-legend">
+          <span>Licht</span><i className="cell l1" /><i className="cell l2" /><i className="cell l3" /><span>Zwaar</span>
+          <i className="cell l2 pr" style={{ marginLeft: 'auto' }} /><span>PR</span>
         </div>
       </div>
 

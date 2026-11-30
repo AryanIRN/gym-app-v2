@@ -81,7 +81,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
           </div>
           <div className="row-main">
             <p className="eyebrow">Vriend</p>
-            <h1 className="h1" style={{ fontSize: 24, marginTop: 3 }}>{username}</h1>
+            <h1 className="title-card" style={{ marginTop: 3 }}>{username}</h1>
           </div>
         </div>
         {state === 'ready' && summary && (

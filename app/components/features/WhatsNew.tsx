@@ -75,7 +75,7 @@ export default function WhatsNew() {
             }}>
               <Icon name="sparkles" size={28} color="var(--accent-text)" />
             </div>
-            <h2 className="h1" style={{ fontSize: 24 }}>Wat is er nieuw</h2>
+            <h2 className="h1">Wat is er nieuw</h2>
             <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Versie {entry.version} · {entry.date}</p>
           </div>
         </div>

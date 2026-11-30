@@ -15,20 +15,19 @@ interface GlobalLeaderboardProps {
   currentUser?: string
 }
 
-const PODIUM_COLORS = ['var(--gold)', 'var(--silver)', 'var(--bronze)'] as const
 
 export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderboardProps) {
   const [metric, setMetric] = useState<Metric>('volume')
   const [period, setPeriod] = useState<Period>('week')
-  const [ranking, setRanking] = useState<RankEntry[]>([])
-  const [loading, setLoading] = useState(true)
+  // resultaat + voor welke keuze het geldt; 'laden' = resultaat hoort nog niet bij de huidige keuze
+  const [result, setResult] = useState<{ key: string; ranking: RankEntry[] } | null>(null)
+  const key = `${metric}:${period}`
+  const loading = result?.key !== key
+  const ranking = result?.ranking ?? []
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
-    rank(metric, period).then(r => {
-      if (!cancelled) { setRanking(r); setLoading(false) }
-    })
+    rank(metric, period).then(r => { if (!cancelled) setResult({ key: `${metric}:${period}`, ranking: r }) })
     return () => { cancelled = true }
   }, [metric, period])
 
@@ -76,35 +75,53 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
         </div>
       ) : (
         <>
-          {/* podium */}
-          <div className="anim-up d1" style={{ display: 'flex', alignItems: 'flex-end', gap: 10, padding: '8px 0 4px' }}>
+          {/* podium met medailles */}
+          <div className="podium anim-up d1">
             {podium.map((p, i) => {
               if (!p) return <div key={i} style={{ flex: 1 }} />
               const place = i === 0 ? 2 : i === 1 ? 1 : 3
-              const h = place === 1 ? 96 : place === 2 ? 74 : 60
-              const col = PODIUM_COLORS[place - 1]
+              const medal = ['gold', 'silver', 'bronze'][place - 1]
+              const me = p.name === currentUser
               return (
-                <div key={p.name} style={{ flex: 1, textAlign: 'center' }}>
-                  <div className="avatar" style={{
-                    margin: '0 auto 8px',
-                    width: place === 1 ? 50 : 42, height: place === 1 ? 50 : 42,
-                    fontSize: place === 1 ? 20 : 16,
-                    borderColor: col, color: col, background: 'var(--surface-2)',
-                  }}>{p.name[0]}</div>
-                  <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{p.name}{p.name === currentUser && <span className="tag accent" style={{ marginLeft: 6 }}>Jij</span>}</p>
-                  <p className="num" style={{ fontSize: 16 }}>{fmt(p.score)}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>{fmtUnit(p.score)}</span></p>
-                  <div style={{
-                    height: h, marginTop: 8, borderRadius: '10px 10px 0 0',
-                    background: place === 1 ? 'linear-gradient(var(--gold-soft), transparent)' : 'var(--surface)',
-                    border: '1px solid var(--line)', borderBottom: 'none',
-                    display: 'flex', alignItems: 'flex-start', justifyContent: 'center', paddingTop: 10,
-                  }}>
-                    <span className="num" style={{ fontSize: 24, color: col }}>{place}</span>
+                <div key={p.name} className={`podium-col p${place}`}>
+                  <div className="podium-avatar" style={{ borderColor: `var(--${medal})` }}>
+                    <span>{p.name[0]}</span>
+                    <i className={`medal ${medal}`}>{place}</i>
                   </div>
+                  <p className="podium-name">{me ? 'Jij' : p.name}</p>
+                  <p className="num podium-score">{fmt(p.score)}<span>{fmtUnit(p.score)}</span></p>
+                  <div className={`podium-block ${medal}`} />
                 </div>
               )
             })}
           </div>
+
+          {/* jouw positie */}
+          {currentUser && (() => {
+            const idx = ranking.findIndex(r => r.name === currentUser)
+            if (idx < 0) return (
+              <div className="card anim-up d2 row" style={{ padding: '12px 15px' }}>
+                <span className="row-meta" style={{ marginTop: 0 }}>Je staat er nog niet in. {period === 'week' ? 'Train deze week om mee te doen.' : 'Train om mee te doen.'}</span>
+              </div>
+            )
+            const mine = ranking[idx]
+            const other = idx === 0 ? ranking[1] : ranking[idx - 1]
+            const gap = other ? Math.abs(mine.score - other.score) : 0
+            const gapTxt = `${fmt(gap)} ${fmtUnit(gap)}`
+            return (
+              <div className="card anim-up d2 row my-rank" style={{ padding: '12px 15px' }}>
+                <span className="num my-rank-place">{idx + 1}<small>e</small></span>
+                <div className="row-main">
+                  <p className="row-title" style={{ fontSize: 14.5 }}>
+                    {idx === 0 ? (other ? `Je staat bovenaan` : 'Je staat bovenaan') : `Je staat ${idx + 1}e`}
+                  </p>
+                  <p className="row-meta">
+                    {!other ? 'Nog niemand om in te halen' : idx === 0 ? `${gapTxt} voor ${other.name}` : gap === 0 ? `Gelijk met ${other.name}` : `${gapTxt} achter ${other.name}`}
+                  </p>
+                </div>
+              </div>
+            )
+          })()}
 
           {/* full ranked list */}
           {/* plek 4 en verder — de top 3 staat al op het podium */}

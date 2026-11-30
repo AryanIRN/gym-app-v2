@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.4'
+export const CHANGELOG_VERSION = '2.5'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,20 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.5',
+    date: '30 november 2026',
+    features: [
+      'Nieuw beginscherm: één Vandaag-kaart met je weekdoel als ring, vandaag getild, sets en tijd.',
+      'Ranglijst met podium en medailles, en je ziet precies hoeveel je achter (of voor) staat.',
+      'Records tonen hoeveel je erbij hebt gedaan sinds je vorige record.',
+      'Kalender kleurt mee met hoe zwaar je trainde; PR-dagen krijgen een gouden rand.',
+      'Weekdoel als ring op je profiel, duidelijkere navigatie (Coach) en een warmere lichte modus.',
+    ],
+    fixes: [
+      'Een eerste keer een oefening doen werd soms als nieuw record met +kg getoond.',
+    ],
+  },
   {
     version: '2.4',
     date: '30 november 2026',
