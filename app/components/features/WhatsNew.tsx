@@ -42,7 +42,7 @@ export default function WhatsNew() {
       style={{
         position: 'fixed', inset: 0, zIndex: 200,
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 22,
-        background: 'rgba(8,8,10,0.92)',
+        background: 'rgba(0,0,0,0.6)',
         backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)',
       }}
       onClick={close}
@@ -112,7 +112,7 @@ export default function WhatsNew() {
               <div className="stack" style={{ ['--stack' as string]: '10px' }}>
                 {entry.fixes.map((f, i) => (
                   <div key={i} style={{ display: 'flex', gap: 11, alignItems: 'flex-start' }}>
-                    <Icon name="check" size={13} color="var(--text-4)" style={{ marginTop: 3, flexShrink: 0 }} />
+                    <Icon name="check" size={13} color="var(--green-text)" style={{ marginTop: 3, flexShrink: 0 }} />
                     <p className="sub" style={{ color: 'var(--text-2)', lineHeight: 1.45 }}>{f}</p>
                   </div>
                 ))}

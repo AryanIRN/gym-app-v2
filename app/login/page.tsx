@@ -105,7 +105,7 @@ export default function AuthPage() {
         </div>
 
         {/* ── form card ────────────────────────────────────────── */}
-        <div className="card" style={{ boxShadow: '0 24px 60px rgba(0,0,0,0.5)' }}>
+        <div className="card" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div>
               <p className="eyebrow" style={{ marginBottom: 8 }}>E-mailadres</p>

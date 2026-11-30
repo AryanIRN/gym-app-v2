@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
+import { nl } from '@/lib/format'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { todayLocal } from '@/lib/date'
@@ -75,7 +76,7 @@ function PhaseEditor({
         <span className="chip on" style={{ flexShrink: 0, fontSize: 10, padding: '5px 10px' }}>{phaseLabel(phase, index)}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <p style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{phase.name}</p>
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{fmtPhaseDates(phase)} · top {phase.topSingle}kg</p>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{fmtPhaseDates(phase)} · top {nl(phase.topSingle)} kg</p>
         </div>
         <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
       </div>
@@ -147,7 +148,7 @@ function PhaseEditor({
               <button
                 onClick={onRemove}
                 className="chip"
-                style={{ alignSelf: 'flex-start', background: 'rgba(251,94,94,0.12)', border: '1px solid rgba(251,94,94,0.25)', color: 'var(--red)' }}
+                style={{ alignSelf: 'flex-start', background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red)' }}
               >
                 <Icon name="trash" size={13} /> Fase verwijderen
               </button>
@@ -351,11 +352,11 @@ export default function ConfigEditor({
         className="card anim-up d1"
         style={{
           display: 'flex', flexDirection: 'column', gap: 12,
-          background: 'linear-gradient(135deg, rgba(245,180,60,0.14), rgba(245,180,60,0.03) 55%), var(--bg-2)',
+          background: 'linear-gradient(135deg, var(--gold-soft), rgba(245,180,60,0.03) 55%), var(--bg-2)',
           borderColor: 'var(--gold-line)',
         }}
       >
-        <Eyebrow icon="sparkles" color="var(--gold-text)">Titan AI</Eyebrow>
+        <Eyebrow icon="sparkles" color="var(--gold-text)">Coach</Eyebrow>
         <p className="sub" style={{ color: 'var(--text-2)' }}>
           Laat Titan een realistisch fase-programma bouwen richting je doel hierboven. Hij analyseert
           je volledige progressie op <strong style={{ color: 'var(--text)' }}>{draft.exercise.trim() || 'je oefening'}</strong> om
@@ -406,7 +407,7 @@ export default function ConfigEditor({
           <p className="sub" style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--gold-text)' }}>
             <span style={{
               width: 14, height: 14, borderRadius: 999, flexShrink: 0,
-              border: '2.5px solid rgba(245,180,60,0.25)', borderTopColor: 'var(--gold)',
+              border: '2.5px solid var(--gold-line)', borderTopColor: 'var(--gold)',
               animation: 'spin 0.7s linear infinite',
             }} />
             Progressie analyseren en programma bouwen…

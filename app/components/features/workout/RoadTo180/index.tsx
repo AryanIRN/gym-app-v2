@@ -119,44 +119,44 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
     if (isDeload) {
         const pomp = Math.max(20, Math.round((ph.workWeight * 0.75) / 5) * 5)
         steps.push(
-            { type: 'warmup', title: "Activatie", work: "20kg x 20", desc: "Bloedtoevoer naar de polsen.", objective: "MOBILITY" },
-            { type: 'warmup', title: "Lichte Pomp", work: `${pomp}kg x 10`, desc: "Focus op techniek.", objective: "FLOW" },
-            { type: 'main', title: "Deload Single", work: `${ph.topSingle}kg x 1`, desc: "Snelheid boven gewicht.", objective: "SPEED" }
+            { type: 'warmup', title: "Activatie", work: "20 kg × 20", desc: "Bloedtoevoer naar de polsen.", objective: "Mobiliteit" },
+            { type: 'warmup', title: "Lichte pomp", work: `${pomp} kg × 10`, desc: "Focus op techniek.", objective: "Techniek" },
+            { type: 'main', title: "Deload-single", work: `${ph.topSingle} kg × 1`, desc: "Snelheid boven gewicht.", objective: "Snelheid" }
         )
     } else {
         const top = isBossPhase ? goal : ph.topSingle
 
         // Stap 1: Barbell Only
-        steps.push({ type: 'warmup', title: "Tactical Activation", work: "20kg x 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "READY" })
+        steps.push({ type: 'warmup', title: "Activatie", work: "20 kg × 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "Klaarzetten" })
 
         // Stap 2: 50-60%
         const w2 = Math.round((top * 0.45) / 5) * 5
-        steps.push({ type: 'warmup', title: "CNS Primer", work: `${w2}kg x 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "PRIME" })
+        steps.push({ type: 'warmup', title: "Scherp zetten", work: `${w2} kg × 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "Explosief" })
 
         // Stap 3: 75%
         const w3 = Math.round((top * 0.70) / 5) * 5
-        steps.push({ type: 'warmup', title: "Power Drive", work: `${w3}kg x 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "DRIVE" })
+        steps.push({ type: 'warmup', title: "Opbouwen", work: `${w3} kg × 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "Drive" })
 
         // Stap 4: 90% (The Feeler)
         const w4 = Math.round((top * 0.88) / 5) * 5
-        steps.push({ type: 'warmup', title: "The Feeler", work: `${w4}kg x 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "FEEL", warning: "🛡️ WRAPS STRAK" })
+        steps.push({ type: 'warmup', title: "Voelset", work: `${w4} kg × 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "Voelen", warning: "Polsbanden strak" })
 
         if (isBossPhase) {
             const gatekeeper = Math.round((goal - 20) / 5) * 5
-            steps.push({ type: 'warmup', title: "Final Gatekeeper", work: `${gatekeeper}kg x 1`, desc: "Laatste techniek check.", objective: "ASCEND", warning: "⚡ 5 MIN RUST" })
-            steps.push({ type: 'main', title: `THE ${goal} ATTEMPT`, work: `${goal}kg x 1`, desc: "TIME TO ASCEND.", objective: "GOLIATH", badge: "D-DAY" })
+            steps.push({ type: 'warmup', title: "Laatste check", work: `${gatekeeper} kg × 1`, desc: "Laatste techniekcheck.", objective: "Bijna", warning: "5 min rust" })
+            steps.push({ type: 'main', title: `De ${goal} kg-poging`, work: `${goal} kg × 1`, desc: "Nu of nooit.", objective: "Eindbaas", badge: "D-day" })
         } else {
-            steps.push({ type: 'main', title: "The Prime Single", work: `${ph.topSingle}kg x 1`, desc: "100% Focus. Geen twijfel.", objective: "EXECUTED" })
+            steps.push({ type: 'main', title: "Topsingle", work: `${ph.topSingle} kg × 1`, desc: "100% focus. Geen twijfel.", objective: "Uitvoeren" })
 
             if (ph.workWeight > 0) {
-               steps.push({ type: 'main', title: "Volume Protocol", work: `${ph.workWeight}kg x ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie is key.`, objective: "VOLUME", badge: `${ph.workSets} SETS` })
+               steps.push({ type: 'main', title: "Volume", work: `${ph.workWeight} kg × ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie wint.`, objective: "Volume", badge: `${ph.workSets} sets` })
             }
         }
     }
 
     // Accessory altijd erbij (mits ingesteld)
     if (ph.accessory.trim()) {
-      steps.push({ type: 'acc', title: "Accessory: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "HYPERTROPHY" })
+      steps.push({ type: 'acc', title: "Extra: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "Spiergroei" })
     }
 
     return steps
@@ -275,7 +275,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
           <h1 className="h1" style={{ marginTop: 8 }}>Kies je eindbaas</h1>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10, maxWidth: 300, marginInline: 'auto' }}>
             Stel een oefening en doelgewicht in, en bouw je eigen fase-protocol richting D-day —
-            of laat Titan AI er een maken op basis van je echte progressie.
+            of laat de Coach er een maken op basis van je echte progressie.
           </p>
           <button
             onClick={() => setShowConfig(true)}
@@ -339,7 +339,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
           className="card anim-up"
           style={{
             display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-            padding: '11px 14px', background: 'var(--gold-soft)', borderColor: 'rgba(245,180,60,0.25)',
+            padding: '11px 14px', background: 'var(--gold-soft)', borderColor: 'var(--gold-line)',
           }}
         >
           <span className="sub" style={{ color: 'var(--gold-text)' }}>

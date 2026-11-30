@@ -102,16 +102,16 @@ export const DEFAULT_WAR_ROOM_CONFIG: WarRoomConfig = {
       workSets: 0,
       workReps: '0',
       focus: 'Hielen in de grond. Ademhaling vast. DRIVE!',
-      accessory: 'Victory',
-      accSets: 'Legend Status',
+      accessory: 'Overwinning',
+      accSets: 'Legende',
       accDesc: 'Alleen de recordpoging telt vandaag.',
     },
   ],
 }
 
-/** Pill-label voor een fase: F1/F2/…, DLOAD of BOSS. */
+/** Pill-label voor een fase: F1/F2/…, Deload of Boss. */
 export function phaseLabel(phase: WarRoomPhase, index: number): string {
-  return phase.kind === 'boss' ? 'BOSS' : phase.kind === 'deload' ? 'DLOAD' : `F${index + 1}`
+  return phase.kind === 'boss' ? 'Boss' : phase.kind === 'deload' ? 'Deload' : `F${index + 1}`
 }
 
 function isoAddDays(iso: string, days: number): string {

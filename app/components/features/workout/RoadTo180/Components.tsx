@@ -33,7 +33,7 @@ export const TacticalHeader = ({
       >
         <Icon name="chevL" size={16} /> Profiel
       </button>
-      <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={onConfig} title="War Room instellen">
+      <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={onConfig} title="War Room instellen" aria-label="War Room instellen">
         <Icon name="settings" size={16} color="var(--text-3)" />
       </button>
     </div>
@@ -83,7 +83,7 @@ export const ProgressCard = ({
         }}
       />
       <div style={{ position: 'relative' }}>
-        <Eyebrow icon="trophy" color="var(--gold-text)">Current Output · doel {nl(goal)}kg</Eyebrow>
+        <Eyebrow icon="trophy" color="var(--gold-text)">Huidig record · doel {nl(goal)} kg</Eyebrow>
 
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 14, margin: '14px 0 6px' }}>
           <h2 className="num gold" style={{ fontSize: 84, lineHeight: 0.85 }}>
@@ -99,7 +99,7 @@ export const ProgressCard = ({
           <i style={{ width: `${percentage}%`, background: barColor }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span className="num sub" style={{ color: 'var(--text-4)' }}>Base {base}kg</span>
+          <span className="num sub" style={{ color: 'var(--text-4)' }}>Start {nl(base)} kg</span>
           <span className="num sub gold">{percentage}%</span>
         </div>
       </div>
@@ -146,6 +146,9 @@ export const ClimbCard = ({
   )
 }
 
+/** Zelfde woorden als de intensiteit elders in de app. */
+const SIGNAL_LABEL: Record<string, string> = { easy: 'Makkelijk', solid: 'Goed', fail: 'Tot falen', failed: 'Mislukt' }
+
 /* ── one objective / step card ───────────────────────────────────── */
 export const StepCard = ({
   isActive, isDone, step, isBoss, note, onNoteChange, onComplete, isPR, onIsPRChange,
@@ -166,7 +169,7 @@ export const StepCard = ({
       style={{
         opacity: isActive ? 1 : isDone ? 0.55 : 0.3,
         borderColor: isActive ? (isPR ? 'var(--gold-line)' : isBoss ? 'var(--gold-soft)' : 'var(--accent-line)') : 'var(--line)',
-        boxShadow: isActive ? '0 8px 30px rgba(0,0,0,0.35)' : 'none',
+        boxShadow: isActive ? 'var(--shadow-pop)' : 'none',
         transition: 'opacity .4s var(--ease), border-color .3s, box-shadow .3s',
       }}
     >
@@ -202,7 +205,7 @@ export const StepCard = ({
             style={{
               width: 34, height: 34, borderRadius: 999, flexShrink: 0,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'rgba(81,224,139,0.12)', border: '1px solid rgba(81,224,139,0.25)', color: 'var(--green)',
+              background: 'var(--green-soft)', border: '1px solid var(--green-line)', color: 'var(--green)',
             }}
           >
             <Icon name="check" size={16} stroke={3} color="var(--green)" />
@@ -231,7 +234,7 @@ export const StepCard = ({
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Icon name="trophy" size={16} color={isPR ? 'var(--gold-text)' : 'var(--text-3)'} />
-                <span className="eyebrow" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)' }}>Official PR Attempt</span>
+                <span className="eyebrow" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)' }}>Officiële PR-poging</span>
               </span>
               <span style={{ width: 44, height: 26, borderRadius: 999, background: isPR ? 'var(--gold)' : 'var(--surface-3)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
                 <span style={{ position: 'absolute', top: 3, left: isPR ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: '#fff', transition: 'left .2s var(--ease)' }} />
@@ -244,7 +247,7 @@ export const StepCard = ({
               style={{
                 marginTop: 14, padding: '12px 15px', borderRadius: 'var(--r-input)',
                 display: 'flex', alignItems: 'center', gap: 10,
-                background: 'rgba(251,94,94,0.08)', border: '1px solid rgba(251,94,94,0.22)',
+                background: 'var(--red-soft)', border: '1px solid var(--red-line)',
               }}
             >
               <Icon name="zap" size={14} color="var(--red)" />
@@ -255,15 +258,15 @@ export const StepCard = ({
           {/* performance signal */}
           <div style={{ marginTop: 18 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 9 }}>
-              <span className="stat-label">Performance signaal</span>
-              <span className="stat-label" style={{ color: 'var(--text-2)' }}>{note ? note.toUpperCase() : 'PENDING'}</span>
+              <span className="stat-label">Hoe ging het?</span>
+              <span className="stat-label" style={{ color: 'var(--text-2)' }}>{note ? (SIGNAL_LABEL[note] ?? note) : 'Nog niet ingevuld'}</span>
             </div>
             <div style={{ display: 'flex', gap: 8 }}>
               {([
-                { id: 'easy', label: 'EASY', icon: 'check' },
-                { id: 'solid', label: 'SOLID', icon: 'zap' },
-                { id: 'fail', label: 'FAIL', icon: 'flame' },
-                { id: 'failed', label: 'FAILED', icon: 'x' },
+                { id: 'easy', label: SIGNAL_LABEL.easy, icon: 'check' },
+                { id: 'solid', label: SIGNAL_LABEL.solid, icon: 'zap' },
+                { id: 'fail', label: SIGNAL_LABEL.fail, icon: 'flame' },
+                { id: 'failed', label: SIGNAL_LABEL.failed, icon: 'x' },
               ] as const).map(s => {
                 const on = note === s.id
                 const danger = s.id === 'failed'
@@ -323,7 +326,7 @@ export const TimerPill = ({
         background: 'var(--chrome)', backdropFilter: 'blur(20px) saturate(160%)',
         WebkitBackdropFilter: 'blur(20px) saturate(160%)',
         border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line-strong)'}`,
-        boxShadow: '0 10px 40px rgba(0,0,0,.5)',
+        boxShadow: 'var(--shadow-pop)',
       }}
     >
       <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
