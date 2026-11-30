@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase'
 import { Icon, Eyebrow, ScreenTitle, SubBack, SectionHead, ListRow } from '@/app/components/ui/titan'
 
 interface SettingsProps {
+  onOpenExport?: () => void
   weeklyGoal: number;
   onGoalChange: (val: number) => void;
   currentUser: string;
@@ -65,7 +66,7 @@ const DAYS = [
 interface Template { id: string | number; naam: string }
 interface BlueprintRow { username: string; day_of_week: number; template_id: string }
 
-export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh, onBack }: SettingsProps) {
+export default function Settings({ weeklyGoal, onGoalChange, currentUser, triggerRefresh, onBack, onOpenExport }: SettingsProps) {
   // --- THEME (v2 system) ---
   const [theme, setTheme] = useState<string>('')        // '' = Titan (default)
   const [accent, setAccent] = useState<string>('')      // '' = Electric (default)
@@ -479,6 +480,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
       <div className="anim-up d6" style={{ marginBottom: 'calc(var(--s-2) - var(--stack))' }}><SectionHead icon="settings">App</SectionHead></div>
       <div className="card list anim-up d6">
+        {onOpenExport && <ListRow icon="copy" title="Trainingen exporteren" meta="Voor AI-analyse of spreadsheet" onClick={onOpenExport} />}
         <ListRow icon="play" title="Rondleiding opnieuw bekijken" onClick={() => window.dispatchEvent(new Event('titan-open-intro'))} />
         <ListRow icon="sparkles" title="Wat is er nieuw" meta={`Versie ${CHANGELOG_VERSION}`} onClick={() => window.dispatchEvent(new Event('titan-open-whatsnew'))} />
       </div>

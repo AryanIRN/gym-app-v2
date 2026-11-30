@@ -29,6 +29,7 @@ const ExerciseManager = dynamic(() => import('@/app/components/features/profile/
 const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
 const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
 const ActivityFeed = dynamic(() => import('@/app/components/features/profile/ActivityFeed'))
+const ExportScreen = dynamic(() => import('@/app/components/features/settings/ExportScreen'))
 const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
 const BodyWeight = dynamic(() => import('@/app/components/features/profile/BodyWeight'))
 
@@ -176,6 +177,9 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
     case 'profile-weight':
       return <BodyWeight currentUser={currentUser} onBack={goProfile} />
 
+    case 'profile-export':
+      return <ExportScreen currentUser={currentUser} onBack={goProfile} />
+
     case 'profile-feed':
       return <ActivityFeed currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
 
@@ -197,7 +201,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
       return <GlobalLeaderboard onBack={goProfile} currentUser={currentUser} />
 
     case 'settings':
-      return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} onBack={goProfile} />
+      return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} onBack={goProfile} onOpenExport={() => setCurrentView('profile-export')} />
 
     case 'road-to-180':
       return <RoadTo180 currentUser={currentUser} onBack={goProfile} />
