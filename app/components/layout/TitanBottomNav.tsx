@@ -21,6 +21,7 @@ const PROFILE_VIEWS = new Set([
   'profile-exercises',
   'profile-friends',
   'profile-feed',
+  'profile-export',
   'profile-leaderboard',
   'friend-profile',
   'settings',

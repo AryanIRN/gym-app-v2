@@ -73,6 +73,7 @@ const GROUPS: { title: string; icon: string; items: Entry[] }[] = [
     { ic: 'layers',   label: "Schema's",        desc: 'Templates',                view: 'profile-templates' },
     { ic: 'dumbbell', label: 'Mijn oefeningen', desc: 'Toevoegen en bewerken',    view: 'profile-exercises' },
     { ic: 'chart',    label: 'Gewicht',         desc: 'Log en grafiek',           view: 'profile-weight' },
+    { ic: 'copy',     label: 'Exporteren',      desc: 'Al je trainingen, voor AI of spreadsheet', view: 'profile-export' },
   ] },
 ]
 

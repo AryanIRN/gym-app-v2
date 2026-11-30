@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.7'
+export const CHANGELOG_VERSION = '2.8'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.8',
+    date: '30 november 2026',
+    features: [
+      'Exporteren (Profiel → Beheer): al je trainingen in één keer kopiëren voor een AI zoals Gemini, of als CSV voor een spreadsheet.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.7',
     date: '30 november 2026',
