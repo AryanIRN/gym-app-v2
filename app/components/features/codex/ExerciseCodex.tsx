@@ -172,7 +172,7 @@ function fmtDate(iso: string | null): string {
 }
 
 type ChartMetric = 'peak' | 'e1rm' | 'volume'
-const CHART_METRICS: [ChartMetric, string][] = [['peak', 'Top set'], ['e1rm', 'e1RM'], ['volume', 'Volume']]
+const CHART_METRICS: [ChartMetric, string][] = [['peak', 'Top'], ['e1rm', 'e1RM'], ['volume', 'Volume']]
 
 /* ── one session row in the detail view: tap to unfold the full set breakdown ── */
 function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onToggle: () => void }) {
@@ -295,8 +295,28 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
   )
 }
 
+/** Mini-trendlijn van de geschatte 1RM (laatste 12 sessies) voor in de lijst. */
+function Spark({ values }: { values: number[] }) {
+  const w = 56, h = 26, pad = 3
+  const min = Math.min(...values), max = Math.max(...values)
+  const span = max - min || 1
+  const pts = values.map((v, i) => [
+    pad + (i / (values.length - 1)) * (w - pad * 2),
+    h - pad - ((v - min) / span) * (h - pad * 2),
+  ])
+  const d = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const up = values[values.length - 1] >= values[0]
+  const [lx, ly] = pts[pts.length - 1]
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d={d} fill="none" stroke={up ? 'var(--accent)' : 'var(--text-3)'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r="2.6" fill={up ? 'var(--accent)' : 'var(--text-3)'} />
+    </svg>
+  )
+}
+
 function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) {
-  const [metric, setMetric] = useState<ChartMetric>('peak')
+  const [metric, setMetric] = useState<ChartMetric>('e1rm')
   const [openSession, setOpenSession] = useState<string | null>(null)
 
   const chart = ex.sessions
@@ -567,20 +587,28 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
       </div>
 
       <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
-        {filtered.map((ex, i) => (
+        {filtered.map((ex, i) => {
+          const trend = ex.sessions.map(s => s.e1rm).filter(v => v > 0).slice(-12)
+          const delta = trend.length >= 2 && trend[0] > 0 ? Math.round(((trend[trend.length - 1] - trend[0]) / trend[0]) * 100) : null
+          return (
           <div
             key={ex.naam}
             className="card tap anim-up"
             style={{ animationDelay: (i * 0.04) + 's', padding: 15, display: 'flex', alignItems: 'center', gap: 13 }}
             onClick={() => setSelectedExercise(ex)}
           >
-            <div style={{ width: 42, height: 42, borderRadius: 12, background: 'var(--surface-2)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Icon name="dumbbell" size={19} color="var(--text-3)" />
-            </div>
+            {trend.length >= 2 ? <Spark values={trend} /> : (
+              <div style={{ width: 56, height: 26, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Icon name="dumbbell" size={17} color="var(--text-3)" />
+              </div>
+            )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.naam}</p>
               <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
                 {ex.categorie} · {ex.timesPerformed} {ex.timesPerformed === 1 ? 'sessie' : 'sessies'}
+                {delta !== null && delta !== 0 && (
+                  <span style={{ color: delta > 0 ? 'var(--green-text)' : 'var(--text-3)', fontWeight: 600 }}> · {delta > 0 ? '+' : ''}{delta}% e1RM</span>
+                )}
               </p>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
@@ -594,7 +622,8 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
               )}
             </div>
           </div>
-        ))}
+          )
+        })}
       </div>
     </div>
   )

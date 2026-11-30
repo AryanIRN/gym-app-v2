@@ -12,6 +12,7 @@ const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
 const DEFAULT_BAR = 20
 const STORAGE_BAR = 'titan_bar_weight'
 const STORAGE_PLATES = 'titan_plates'
+const STORAGE_OPEN = 'titan_plates_open'
 
 function loadConfig(): { bar: number; plates: number[] } {
   if (typeof window === 'undefined') return { bar: DEFAULT_BAR, plates: DEFAULT_PLATES }
@@ -68,7 +69,15 @@ export default function PlateCalculator({ targetWeight }: Props) {
   const [bar, setBar] = useState(DEFAULT_BAR)
   const [plates, setPlates] = useState<number[]>(DEFAULT_PLATES)
   const [configOpen, setConfigOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  // standaard ingeklapt; je keuze wordt onthouden
+  const [collapsed, setCollapsed] = useState(true)
+  useEffect(() => {
+    try { if (localStorage.getItem(STORAGE_OPEN) === '1') setCollapsed(false) } catch { /* ignore */ }
+  }, [])
+  const toggleCollapsed = () => setCollapsed(c => {
+    try { localStorage.setItem(STORAGE_OPEN, c ? '1' : '0') } catch { /* ignore */ }
+    return !c
+  })
 
   useEffect(() => {
     const cfg = loadConfig()
@@ -109,16 +118,28 @@ export default function PlateCalculator({ targetWeight }: Props) {
     <div className="card" style={{ padding: 'var(--cardpad)', overflow: 'hidden' }} onClick={stop}>
       {/* HEADER */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <Eyebrow icon="layers">Schijven per kant</Eyebrow>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 'var(--s-2)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'inherit' }}
+        >
+          <Eyebrow icon="layers">Schijven per kant</Eyebrow>
+          {collapsed && targetWeight > 0 && (
+            <span className="num" style={{ fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {grouped.length ? grouped.map(([p, n]) => (n > 1 ? `${p}×${n}` : `${p}`)).join(' · ') : 'alleen de bar'}
+            </span>
+          )}
+        </button>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
-            onClick={() => setCollapsed(c => !c)}
+            onClick={toggleCollapsed}
             className="icon-btn"
             style={{ width: 32, height: 32, borderRadius: 10 }}
-            title={collapsed ? 'Toon' : 'Verberg'}
+            aria-label={collapsed ? 'Schijven tonen' : 'Schijven verbergen'}
           >
-            <Icon name="chevD" size={15} style={{ transform: collapsed ? 'rotate(180deg)' : 'none', transition: 'transform .2s var(--ease)' }} />
+            <Icon name="chevD" size={15} style={{ transform: collapsed ? 'none' : 'rotate(180deg)', transition: 'transform .2s var(--ease)' }} />
           </button>
           <button
             type="button"
@@ -133,7 +154,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
       </div>
 
       {/* meta line: bar + total */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+      {!collapsed && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
         <span className="stat-label">Bar</span>
         <span className="num" style={{ fontSize: 13, color: 'var(--text-2)' }}>{bar}<span style={{ fontSize: 10, color: 'var(--text-3)', fontWeight: 600 }}>kg</span></span>
         {targetWeight > 0 && (
@@ -142,7 +163,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
             <span className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{targetWeight}<span style={{ fontSize: 10, color: 'var(--text-3)', fontWeight: 600 }}>kg totaal</span></span>
           </>
         )}
-      </div>
+      </div>}
 
       {/* BODY */}
       {!collapsed && (

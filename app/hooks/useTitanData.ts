@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { applyModePref, readModePref } from '@/lib/theme'
 import type { Template } from '@/app/components/features/workout/GuidedTemplateSession'
 import { todayLocal } from '@/lib/date'
 import { LogEntry } from '@/app/types'
@@ -32,14 +33,13 @@ export function useTitanData(currentUser: string | null) {
       localStorage.setItem('titan_theme', '')
     }
     const accent = localStorage.getItem('titan_accent') || '' // '' = electric (default)
-    const mode = localStorage.getItem('titan_mode') || 'dark'
     const density = localStorage.getItem('titan_density') || 'cozy'
     const root = document.documentElement
     if (theme) root.setAttribute('data-theme', theme)
     else root.removeAttribute('data-theme')
     if (accent) root.setAttribute('data-accent', accent)
     else root.removeAttribute('data-accent')
-    root.setAttribute('data-mode', mode)
+    applyModePref(readModePref())
     root.setAttribute('data-density', density)
   }, [])
 

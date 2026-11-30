@@ -1,34 +1,14 @@
 'use client'
 import { useState, useEffect, type CSSProperties } from 'react'
-import { supabase } from '@/lib/supabase'
 import { ScreenTitle, SubBack, EmptyState } from '@/app/components/ui/titan'
+import { rank, METRIC_LABEL, type Metric, type Period, type RankEntry } from '@/lib/leaderboard'
 
-type Tab = 'bench' | 'visits'
 
 // allow the `--stack` CSS custom property in inline styles
 
-interface RankEntry {
-  name: string
-  score: number
-}
 
-interface SetData {
-  type?: string
-  status?: string
-  gewicht?: string | number
-}
 
-interface BenchLog {
-  username: string
-  datum: string
-  sets_data: SetData[] | null
-  notitie: string | null
-}
 
-interface VisitLog {
-  username: string
-  datum: string
-}
 
 interface GlobalLeaderboardProps {
   onBack: () => void
@@ -38,80 +18,25 @@ interface GlobalLeaderboardProps {
 const PODIUM_COLORS = ['var(--gold)', 'var(--silver)', 'var(--bronze)'] as const
 
 export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderboardProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('bench')
+  const [metric, setMetric] = useState<Metric>('volume')
+  const [period, setPeriod] = useState<Period>('week')
   const [ranking, setRanking] = useState<RankEntry[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true)
+    let cancelled = false
+    setLoading(true)
+    rank(metric, period).then(r => {
+      if (!cancelled) { setRanking(r); setLoading(false) }
+    })
+    return () => { cancelled = true }
+  }, [metric, period])
 
-      if (activeTab === 'bench') {
-        const { data: logs } = await supabase
-          .from('logs')
-          .select('username, datum, sets_data, notitie')
-          .ilike('oefening_naam', '%bench%')
-          .order('datum', { ascending: true })
-
-        if (logs) {
-          const userMaxTracker: { [user: string]: number } = {}
-
-          ;(logs as BenchLog[]).forEach(log => {
-            // 1. Check of de sessie niet gefaald is
-            const isFailed = log.notitie?.includes('[FAILED]') || log.notitie?.includes('mislukt')
-            if (isFailed) return // Sla deze hele log over
-
-            let sessionPR = 0
-            // 2. Zoek alleen naar sets van het type 'pr'
-            log.sets_data?.forEach((s: SetData) => {
-              if (s.type === 'pr' && s.status !== 'failed') {
-                const w = parseFloat(String(s.gewicht)) || 0
-                if (w > sessionPR) sessionPR = w
-              }
-            })
-
-            // 3. Alleen opslaan als er een echte PR poging is gevonden die niet 0 is
-            if (sessionPR > 0) {
-              // Update all-time record voor de ranking
-              if (!userMaxTracker[log.username] || sessionPR > userMaxTracker[log.username]) {
-                userMaxTracker[log.username] = sessionPR
-              }
-            }
-          })
-
-          // Filter users: alleen zij die minimaal 1 succesvolle PR attempt hebben
-          const activeUsers = Object.keys(userMaxTracker).sort()
-
-          const sortedRanking = activeUsers
-            .map(user => ({ name: user, score: userMaxTracker[user] }))
-            .sort((a, b) => b.score - a.score)
-
-          setRanking(sortedRanking)
-        }
-      }
-      else {
-        // ... (Visits logica blijft hetzelfde)
-        const { data: logs } = await supabase.from('logs').select('username, datum').order('datum', { ascending: true })
-        if (logs) {
-          const userVisits: { [key: string]: Set<string> } = {}
-          ;(logs as VisitLog[]).forEach(log => {
-            if (!userVisits[log.username]) userVisits[log.username] = new Set()
-            userVisits[log.username].add(log.datum)
-          })
-          const sortedRanking = Object.entries(userVisits)
-            .map(([name, dates]) => ({ name, score: dates.size }))
-            .sort((a, b) => b.score - a.score)
-          setRanking(sortedRanking)
-        }
-      }
-      setLoading(false)
-    }
-    fetchData()
-  }, [activeTab])
-
-  const unit = activeTab === 'bench' ? 'kg' : 'd'
-  const eyebrow = activeTab === 'bench' ? 'All-time · bench PR' : 'All-time · consistentie'
-  const subLabel = activeTab === 'bench' ? 'beste bench PR' : 'trainingsdagen'
+  const unit = METRIC_LABEL[metric].unit
+  const subLabel = METRIC_LABEL[metric].sub(period)
+  const eyebrow = period === 'week' ? 'Deze week' : 'All-time'
+  const fmt = (n: number) => (metric === 'volume' && n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') : String(n))
+  const fmtUnit = (n: number) => (metric === 'volume' && n >= 1000 ? 't' : unit)
 
   // top-3 podium, ordered [silver, gold, bronze] so #1 sits in the center
   const podium = [ranking[1], ranking[0], ranking[2]]
@@ -121,14 +46,17 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
       <SubBack onBack={onBack} />
       <ScreenTitle eyebrow={eyebrow} title="Ranglijst" />
 
-      {/* metric toggle */}
-      <div className="seg anim-up d1">
-        <button className={activeTab === 'bench' ? 'on' : ''} onClick={() => setActiveTab('bench')}>
-          Bench PR
-        </button>
-        <button className={activeTab === 'visits' ? 'on' : ''} onClick={() => setActiveTab('visits')}>
-          Consistentie
-        </button>
+      {/* periode + lijstje */}
+      <div className="anim-up d1" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-3)' }}>
+        <div className="seg" role="tablist" aria-label="Periode">
+          <button role="tab" aria-selected={period === 'week'} className={period === 'week' ? 'on' : ''} onClick={() => setPeriod('week')}>Deze week</button>
+          <button role="tab" aria-selected={period === 'all'} className={period === 'all' ? 'on' : ''} onClick={() => setPeriod('all')}>Altijd</button>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+          {(['volume', 'visits', 'bench'] as Metric[]).map(m => (
+            <button key={m} className={'chip' + (metric === m ? ' on' : '')} onClick={() => setMetric(m)}>{METRIC_LABEL[m].tab}</button>
+          ))}
+        </div>
       </div>
 
       {loading ? (
@@ -141,9 +69,9 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
           <EmptyState
             icon="trophy"
             title="Nog niemand op de ranglijst"
-            text={activeTab === 'bench'
+            text={metric === 'bench' && period === 'all'
               ? 'Log een PR-poging bij bench press om hier te verschijnen.'
-              : 'Zodra jij of je vrienden trainen, verschijnt hier de stand.'}
+              : period === 'week' ? 'Deze week is er nog niet getraind. Wie begint?' : 'Zodra jij of je vrienden trainen, verschijnt hier de stand.'}
           />
         </div>
       ) : (
@@ -164,7 +92,7 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
                     borderColor: col, color: col, background: 'var(--surface-2)',
                   }}>{p.name[0]}</div>
                   <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)' }}>{p.name}{p.name === currentUser && <span className="tag accent" style={{ marginLeft: 6 }}>Jij</span>}</p>
-                  <p className="num" style={{ fontSize: 16 }}>{p.score}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>{unit}</span></p>
+                  <p className="num" style={{ fontSize: 16 }}>{fmt(p.score)}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>{fmtUnit(p.score)}</span></p>
                   <div style={{
                     height: h, marginTop: 8, borderRadius: '10px 10px 0 0',
                     background: place === 1 ? 'linear-gradient(var(--gold-soft), transparent)' : 'var(--surface)',
@@ -192,7 +120,7 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
                       <p className="row-title">{p.name}{me && <span className="tag accent" style={{ marginLeft: 8 }}>Jij</span>}</p>
                       <p className="row-meta">{subLabel}</p>
                     </div>
-                    <p className="num" style={{ fontSize: 20 }}>{p.score}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>{unit}</span></p>
+                    <p className="num" style={{ fontSize: 20 }}>{fmt(p.score)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>{fmtUnit(p.score)}</span></p>
                   </div>
                 )
               })}

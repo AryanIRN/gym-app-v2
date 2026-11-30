@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { applyModePref, readModePref, type ModePref } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
 import { Icon, Eyebrow, ScreenTitle, SubBack } from '@/app/components/ui/titan'
 
@@ -31,10 +32,11 @@ const THEMES: {
   { id: 'crimson', name: 'Crimson', desc: 'Rood & krijt', bg: '#F2EFE7', surface: '#FBF9F4', accent: '#DC143C', text: '#241B1B', radius: 16, soft: true, shadow: '3px 3px 8px rgba(155,138,128,0.45), -3px -3px 7px rgba(255,255,255,0.95)', modes: true },
 ]
 
-type Mode = 'dark' | 'light'
+type Mode = ModePref
 type Density = 'compact' | 'cozy' | 'airy'
 
 const MODES: { id: Mode; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
   { id: 'dark', label: 'Donker' },
   { id: 'light', label: 'Licht' },
 ]
@@ -81,10 +83,10 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   useEffect(() => {
     setTheme(localStorage.getItem('titan_theme') || '')
     const savedAccent = localStorage.getItem('titan_accent') || ''
-    const savedMode = (localStorage.getItem('titan_mode') as Mode) || 'dark'
+    const savedMode = readModePref()
     const savedDensity = (localStorage.getItem('titan_density') as Density) || 'cozy'
     setAccent(savedAccent)
-    setMode(savedMode === 'light' ? 'light' : 'dark')
+    setMode(savedMode)
     setDensity(savedDensity)
 
     const savedRest = parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10)
@@ -111,7 +113,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   const changeMode = (val: Mode) => {
     setMode(val)
     localStorage.setItem('titan_mode', val)
-    document.documentElement.setAttribute('data-mode', val)
+    applyModePref(val)
   }
 
   // het thema dat nu actief is — bepaalt of licht/donker en accent van toepassing zijn
