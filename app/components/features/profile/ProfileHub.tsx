@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { toLocalDateString } from '@/lib/date'
-import { Icon, Eyebrow, IconBadge, SectionHead, ListRow } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, IconBadge, SectionHead, ListRow, Ring } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 import { listIncomingRequests } from '@/lib/friends'
@@ -168,8 +168,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
 
   const heroStats: { v: string; label: string; gold?: boolean }[] = [
     { v: stats ? String(stats.streak) : '—', label: 'Dag-streak' },
-    { v: stats ? `${stats.sessions}/${stats.weeklyGoal}` : '—', label: 'Sessies week' },
-    { v: stats ? String(stats.prs) : '—', label: "PR's", gold: true },
+    { v: stats ? String(stats.prs) : '—', label: "PR's deze week", gold: true },
   ]
 
   return (
@@ -183,8 +182,17 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
           }}>{currentUser[0]}</div>
           <div className="row-main">
             <Eyebrow>Atleet</Eyebrow>
-            <h1 className="h1" style={{ fontSize: 24, marginTop: 3 }}>{currentUser}</h1>
+            <h1 className="title-card" style={{ marginTop: 3 }}>{currentUser}</h1>
           </div>
+          {/* weekdoel als ring */}
+          {stats && (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }} aria-label={`${stats.sessions} van ${stats.weeklyGoal} sessies deze week`}>
+              <Ring pct={(stats.sessions / (stats.weeklyGoal || 4)) * 100} size={52} stroke={5} color={stats.sessions >= stats.weeklyGoal ? 'var(--gold)' : 'var(--accent)'}>
+                <span className="num" style={{ fontSize: 16, color: 'var(--text)' }}>{stats.sessions}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>/{stats.weeklyGoal}</span></span>
+              </Ring>
+              <span className="stat-label">Weekdoel</span>
+            </div>
+          )}
         </div>
         <div style={{ display: 'flex', alignItems: 'stretch', marginTop: 16, paddingTop: 15, borderTop: '1px solid var(--line)' }}>
           {heroStats.map((s, i) => (

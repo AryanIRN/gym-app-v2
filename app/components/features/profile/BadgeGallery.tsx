@@ -126,7 +126,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
               <p className="eyebrow" style={{ color: selectedBadge.unlocked ? 'var(--gold-text)' : 'var(--text-3)' }}>
                 {selectedBadge.group}
               </p>
-              <h2 className="h1" style={{ fontSize: 24, marginTop: 6 }}>{selectedBadge.naam}</h2>
+              <h2 className="h1" style={{ marginTop: 6 }}>{selectedBadge.naam}</h2>
               <p className="sub" style={{ color: 'var(--text-2)', marginTop: 8, maxWidth: 280, marginInline: 'auto' }}>
                 {selectedBadge.desc}
               </p>

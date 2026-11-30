@@ -53,6 +53,8 @@
   --gold-text:  var(--gold);   /* goud als tekst; donkerder in licht */
   --silver: #C9CDD6;  /* podium #2 */
   --bronze: #CD7F45;  /* podium #3 */
+  --silver-soft: rgba(201,205,214,0.14);
+  --bronze-soft: rgba(205,127,69,0.16);
   --green-soft: rgba(81,224,139,0.12);
   --green-text: var(--green);   /* groen als tekst; donkerder in licht */
   --accent-text: var(--accent-2); /* accent als tekst (chips, labels, zachte knoppen) */
@@ -111,12 +113,12 @@
 
 /* ── light mode (independent of accent) ──────────────────────────── */
 [data-mode="light"] {
-  --bg:        #F5F5F4;
-  --bg-2:      #FFFFFF;
-  --chrome:    rgba(255,255,255,0.82);
+  --bg:        #F3F2EE;
+  --bg-2:      #FBFAF8;
+  --chrome:    rgba(251,250,248,0.86);
   --surface:   #FFFFFF;
-  --surface-2: #F0F0EF;
-  --surface-3: #E5E5E3;
+  --surface-2: #F1F0EC;
+  --surface-3: #E6E4DF;
   --line:        rgba(0,0,0,0.08);
   --line-strong: rgba(0,0,0,0.14);
   --text:   #1A1A1B;
@@ -130,7 +132,8 @@
   --text-4: #9C9CA2;
 }
 [data-mode="light"] .titan-wash { opacity: 0.22; }
-[data-mode="light"] .card { box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+[data-mode="light"] .card,
+[data-mode="light"] .tile { border-color: rgba(40,32,20,0.06); box-shadow: 0 1px 2px rgba(40,32,20,0.04), 0 6px 18px rgba(40,32,20,0.05); }
 [data-mode="light"] .nav-inner { box-shadow: 0 10px 40px rgba(0,0,0,0.12); }
 [data-mode="light"] .set-input,
 [data-mode="light"] input { background: #FFFFFF; }
@@ -330,6 +333,8 @@ body {
   letter-spacing: 0.14em; color: var(--text-3);
 }
 .h1 { font-size: 27px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; }
+.title-xl { font-size: 30px; line-height: 1.02; letter-spacing: -0.035em; }
+.title-card { font-size: 22px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; margin: 0; }
 .h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
 .sub { font-size: 13px; color: var(--text-2); line-height: 1.45; }
 .muted { color: var(--text-3); }
@@ -436,12 +441,17 @@ body {
 }
 .nav-btn {
   display: flex; flex-direction: column; align-items: center; gap: 4px;
-  background: none; border: none; cursor: pointer; color: var(--text-4);
-  font-family: var(--font-ui); font-size: 9px; font-weight: 600;
+  background: none; border: none; cursor: pointer; color: var(--text-3);
+  font-family: var(--font-ui); font-size: 10px; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.06em; padding: 4px 6px;
-  transition: color .2s; flex: 1;
+  transition: color .2s; flex: 1; position: relative;
 }
-.nav-btn.on { color: var(--accent); }
+.nav-btn.on { color: var(--accent-text); }
+/* actieve tab: stipje onder het label */
+.nav-btn.on::after {
+  content: ''; position: absolute; bottom: -3px; left: 50%; width: 4px; height: 4px;
+  margin-left: -2px; border-radius: 99px; background: var(--accent);
+}
 .nav-btn svg { transition: transform .2s var(--ease); }
 .nav-btn.on svg { transform: translateY(-1px); }
 
@@ -559,6 +569,10 @@ body {
 .cell.l2 { background: color-mix(in oklab, var(--accent) 55%, var(--surface-2)); }
 .cell.l3 { background: var(--accent); }
 .cell.today { box-shadow: 0 0 0 1.5px var(--text); }
+.cell.pr { box-shadow: inset 0 0 0 2px var(--gold); }
+.cell.pr.today { box-shadow: inset 0 0 0 2px var(--gold), 0 0 0 1.5px var(--text); }
+.heat-legend { display: flex; align-items: center; gap: 5px; margin-top: var(--s-3); font-size: 11px; color: var(--text-3); }
+.heat-legend .cell { width: 11px; height: 11px; aspect-ratio: auto; border-radius: 3px; display: inline-block; }
 
 /* tiny progress bar */
 .bar { height: 7px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
@@ -781,3 +795,41 @@ body {
 }
 .hi5:active { transform: scale(.94); }
 .hi5.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+
+/* Vandaag-kaart (dashboard) */
+.today-stats { display: flex; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.today-stats > div { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.today-stats > div + div { padding-left: var(--s-4); border-left: 1px solid var(--line); }
+.today-stats .num { font-size: 24px; line-height: 1; color: var(--text); }
+.today-stats small { font-size: 12px; color: var(--text-3); margin-left: 2px; font-family: var(--font-ui); font-weight: 600; }
+.ring { border-radius: 999px; }
+
+/* ranglijst: podium met medailles */
+.podium { display: flex; align-items: flex-end; gap: 10px; padding: 12px 0 0; }
+.podium-col { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.podium-avatar {
+  position: relative; width: 48px; height: 48px; border-radius: 999px; border: 2.5px solid;
+  display: flex; align-items: center; justify-content: center; background: var(--surface-2);
+  font-family: var(--font-num); font-weight: 700; font-size: 19px; color: var(--text); margin-bottom: 8px;
+}
+.p1 .podium-avatar { width: 60px; height: 60px; font-size: 24px; box-shadow: 0 0 22px var(--gold-glow); }
+.medal {
+  position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; border-radius: 999px;
+  display: flex; align-items: center; justify-content: center; font-style: normal;
+  font-family: var(--font-num); font-weight: 700; font-size: 12px; color: #1A0C04;
+  border: 2px solid var(--bg);
+}
+.medal.gold { background: var(--gold); }
+.medal.silver { background: var(--silver); }
+.medal.bronze { background: var(--bronze); }
+.podium-name { font-size: 13px; font-weight: 600; color: var(--text); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.podium-score { font-size: 17px; color: var(--text); margin-top: 2px; }
+.podium-score span { font-size: 10px; color: var(--text-3); margin-left: 1px; }
+.podium-block { width: 100%; margin-top: 10px; border-radius: 14px 14px 0 0; border: 1px solid var(--line); border-bottom: none; }
+.p1 .podium-block { height: 86px; } .p2 .podium-block { height: 62px; } .p3 .podium-block { height: 46px; }
+.podium-block.gold { background: linear-gradient(var(--gold-soft), transparent); }
+.podium-block.silver { background: linear-gradient(var(--silver-soft), transparent); }
+.podium-block.bronze { background: linear-gradient(var(--bronze-soft), transparent); }
+.my-rank { border-color: var(--accent-line); }
+.my-rank-place { font-size: 26px; line-height: 1; color: var(--accent-text); min-width: 40px; }
+.my-rank-place small { font-size: 13px; margin-left: 1px; }

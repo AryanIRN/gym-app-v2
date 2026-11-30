@@ -95,7 +95,7 @@ export default function Onboarding() {
             }}>
               <Icon name={s.icon} size={46} color={accent} stroke={1.7} />
             </div>
-            <h1 className="h1" style={{ fontSize: 28 }}>{s.title}</h1>
+            <h1 className="h1">{s.title}</h1>
             <p className="sub" style={{ color: 'var(--text-2)', marginTop: 12, lineHeight: 1.5, fontSize: 14.5 }}>{s.text}</p>
           </motion.div>
         </AnimatePresence>

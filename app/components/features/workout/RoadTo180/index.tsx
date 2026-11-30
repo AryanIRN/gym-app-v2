@@ -272,7 +272,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
             <Icon name="swords" size={28} color="var(--gold-text)" />
           </div>
           <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>War room</p>
-          <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Kies je eindbaas</h1>
+          <h1 className="h1" style={{ marginTop: 8 }}>Kies je eindbaas</h1>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 10, maxWidth: 300, marginInline: 'auto' }}>
             Stel een oefening en doelgewicht in, en bouw je eigen fase-protocol richting D-day —
             of laat Titan AI er een maken op basis van je echte progressie.
