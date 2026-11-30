@@ -755,3 +755,24 @@ body {
 }
 .sync-chip.off { color: var(--gold-text); border-color: var(--gold-line); background: var(--gold-soft); }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* vriendenfeed */
+.feed-card { padding: 14px 15px; }
+.feed-prs {
+  margin-top: var(--s-3); padding: 10px 12px; display: flex; flex-direction: column; gap: var(--s-2);
+  background: var(--gold-soft); border: 1px solid var(--gold-line); border-radius: var(--r-input);
+}
+.feed-foot {
+  display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-3);
+  padding-top: var(--s-3); border-top: 1px solid var(--line);
+}
+.feed-foot .row-meta { display: inline-flex; align-items: center; gap: 5px; }
+.hi5 {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px;
+  border-radius: var(--r-pill, 999px); border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--text-2); font-family: var(--font-ui); font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: transform .12s var(--ease), background .2s, color .2s;
+}
+.hi5:active { transform: scale(.94); }
+.hi5.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-2); }
+[data-mode="light"] .hi5.on { color: var(--accent); }

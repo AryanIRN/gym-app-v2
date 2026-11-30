@@ -20,6 +20,7 @@ const PROFILE_VIEWS = new Set([
   'profile-templates',
   'profile-exercises',
   'profile-friends',
+  'profile-feed',
   'profile-leaderboard',
   'friend-profile',
   'settings',

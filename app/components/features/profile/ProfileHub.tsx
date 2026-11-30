@@ -6,6 +6,7 @@ import { Icon, Eyebrow, IconBadge, SectionHead, ListRow } from '@/app/components
 import WeeklyChart from './WeeklyChart'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 import { listIncomingRequests } from '@/lib/friends'
+import { countNewHighFives } from '@/lib/feed'
 
 interface ProfileHubProps {
   currentUser: string
@@ -58,6 +59,7 @@ interface Entry { ic: string; label: string; desc: string; view: string; tone?: 
 /* Profiel in drie groepen: sociaal eerst (daar draait de app om). */
 const GROUPS: { title: string; icon: string; items: Entry[] }[] = [
   { title: 'Sociaal', icon: 'user', items: [
+    { ic: 'hand',     label: 'Activiteit',      desc: 'Trainingen en PR\'s van je vrienden', view: 'profile-feed', tone: 'accent' },
     { ic: 'user',     label: 'Vrienden',        desc: 'Volg en bekijk elkaars trainingen', view: 'profile-friends', tone: 'accent' },
     { ic: 'trophy',   label: 'Ranglijst',       desc: 'Wie tilt het meest?',              view: 'profile-leaderboard', tone: 'accent' },
   ] },
@@ -80,11 +82,13 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
   // null = nog geen eigen protocol → "stel je doel in"
   const [warRoom, setWarRoom] = useState<{ goal: number; exercise: string } | null>(null)
   const [requestCount, setRequestCount] = useState(0)
+  const [newFives, setNewFives] = useState(0)
 
   useEffect(() => {
     if (!currentUser) return
     let active = true
     listIncomingRequests(currentUser).then(r => { if (active) setRequestCount(r.length) })
+    countNewHighFives(currentUser).then(n => { if (active) setNewFives(n) }).catch(() => {})
     return () => { active = false }
   }, [currentUser, refreshTrigger])
 
@@ -232,6 +236,8 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
                 onClick={() => setCurrentView(it.view)}
                 right={it.view === 'profile-friends' && requestCount > 0
                   ? <span className="count-badge" aria-label={`${requestCount} vriendverzoeken`}>{requestCount > 9 ? '9+' : requestCount}</span>
+                  : it.view === 'profile-feed' && newFives > 0
+                  ? <span className="count-badge" style={{ background: 'var(--accent)', color: 'var(--on-accent)' }} aria-label={`${newFives} nieuwe high-fives`}>{newFives > 9 ? '9+' : newFives}</span>
                   : undefined}
               />
             ))}

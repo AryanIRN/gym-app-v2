@@ -28,6 +28,7 @@ const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo
 const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
 const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
 const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
+const ActivityFeed = dynamic(() => import('@/app/components/features/profile/ActivityFeed'))
 const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
 const BodyWeight = dynamic(() => import('@/app/components/features/profile/BodyWeight'))
 
@@ -170,6 +171,9 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
 
     case 'profile-weight':
       return <BodyWeight currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-feed':
+      return <ActivityFeed currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
 
     case 'profile-friends':
       return <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
