@@ -357,7 +357,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                             </div>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-2)' }}>{max} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{max} kg</p>
                             </div>
                           </div>
 

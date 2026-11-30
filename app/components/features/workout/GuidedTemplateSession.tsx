@@ -309,7 +309,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               boxShadow: '0 0 44px var(--accent-glow)',
             }}>
-              <Icon name="check" size={42} color="var(--accent-2)" stroke={2.4} />
+              <Icon name="check" size={42} color="var(--accent-text)" stroke={2.4} />
             </div>
             <p className="eyebrow">{template.naam}</p>
             <h1 className="h1" style={{ fontSize: 26, marginTop: 8 }}>Workout voltooid</h1>
@@ -377,7 +377,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
         >
           <span style={{ width: 9, height: 9, borderRadius: 99, background: 'var(--accent)', animation: 'pulse-dot 1.2s infinite', flexShrink: 0 }} />
           <div style={{ minWidth: 0 }}>
-            <p className="eyebrow" style={{ color: 'var(--accent-2)' }}>Sessie loopt · {fmtClock(elapsed)}</p>
+            <p className="eyebrow" style={{ color: 'var(--accent-text)' }}>Sessie loopt · {fmtClock(elapsed)}</p>
             <p style={{ fontWeight: 600, fontSize: 14, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {currentExercise.oefening_naam} · {currentIndex + 1}/{exercises.length}
             </p>
@@ -387,7 +387,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
           className="icon-btn"
           onClick={() => setMinimized(false)}
           aria-label="Hervat sessie"
-          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)', width: 38, height: 38 }}
+          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)', width: 38, height: 38 }}
         >
           <Icon name="chevD" size={18} style={{ transform: 'rotate(180deg)' }} />
         </button>

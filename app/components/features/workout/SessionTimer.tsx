@@ -133,7 +133,7 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
   if (!state) {
     return (
       <button onClick={start} className="btn btn-ghost btn-block btn-sm anim-up">
-        <Icon name="play" size={13} fill="var(--accent-2)" color="var(--accent-2)" /> Start sessie-timer
+        <Icon name="play" size={13} fill="var(--accent-2)" color="var(--accent-text)" /> Start sessie-timer
       </button>
     )
   }

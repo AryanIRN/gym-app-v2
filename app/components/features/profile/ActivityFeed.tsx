@@ -91,7 +91,7 @@ export default function ActivityFeed({ currentUser, onViewFriend, onBack }: {
                 >
                   <div className="avatar" style={{
                     width: 40, height: 40, fontSize: 17,
-                    ...(mine ? {} : { background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }),
+                    ...(mine ? {} : { background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }),
                   }}>{ev.user[0]?.toUpperCase()}</div>
                   <div className="row-main">
                     <p className="row-title" style={{ fontSize: 15 }}>{mine ? 'Jij' : ev.user} {ev.prs.length > 0 ? 'zette een PR' : 'trainde'}</p>

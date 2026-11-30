@@ -177,7 +177,7 @@ export default function RestTimer() {
           }}
         />
         <div style={{ minWidth: 0 }}>
-          <p className="eyebrow" style={{ color: 'var(--accent-2)', marginBottom: 2 }}>Rust</p>
+          <p className="eyebrow" style={{ color: 'var(--accent-text)', marginBottom: 2 }}>Rust</p>
           <span className="num" style={{ fontSize: 26, lineHeight: 1, color: 'var(--text)' }} aria-live="polite">
             {fmt(seconds)}
           </span>

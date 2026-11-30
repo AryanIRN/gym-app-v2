@@ -36,7 +36,7 @@ type TitanRank = { threshold: number; title: string; color: string; glow?: boole
 const TITAN_RANKS: TitanRank[] = [
   { threshold: 0, title: "LICHTGEWICHT 🪶", color: "var(--text-3)" },          // nog niet begonnen
   { threshold: 5000, title: "VERHUISBEDRIJF 📦", color: "var(--text-2)" },     // zwak zichtbaar
-  { threshold: 20000, title: "ZWARE MACHINES 🏗️", color: "var(--accent-2)" }, // sterker
+  { threshold: 20000, title: "ZWARE MACHINES 🏗️", color: "var(--accent-text)" }, // sterker
   { threshold: 50000, title: "NATUURKRACHT 🌪️", color: "var(--accent)" },     // vol accent
   { threshold: 100000, title: "PLANETEN MOVER 🌍", color: "var(--accent)", glow: true } // gloeiend
 ]

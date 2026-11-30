@@ -255,9 +255,9 @@ export default function PlateCalculator({ targetWeight }: Props) {
                         background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
                       }}
                     >
-                      <span className="stat-label" style={{ color: 'var(--accent-2)' }}>=</span>
-                      <span className="num" style={{ fontSize: 13, color: 'var(--accent-2)' }}>{usedPerSide}</span>
-                      <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-2)' }}>kg</span>
+                      <span className="stat-label" style={{ color: 'var(--accent-text)' }}>=</span>
+                      <span className="num" style={{ fontSize: 13, color: 'var(--accent-text)' }}>{usedPerSide}</span>
+                      <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-text)' }}>kg</span>
                     </div>
                   </div>
                 )}
@@ -354,7 +354,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                           opacity: active ? 1 : 0.3,
                         }}
                       />
-                      <span className="num" style={{ fontSize: 13, color: active ? 'var(--accent-2)' : 'var(--text-3)' }}>{p}</span>
+                      <span className="num" style={{ fontSize: 13, color: active ? 'var(--accent-text)' : 'var(--text-3)' }}>{p}</span>
                     </button>
                   )
                 })}

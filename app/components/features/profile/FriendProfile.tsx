@@ -76,7 +76,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
       {/* identiteit + kerncijfers, zelfde opbouw als je eigen profiel */}
       <div className="card anim-up">
         <div className="row" style={{ gap: 14 }}>
-          <div className="avatar" style={{ width: 56, height: 56, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}>
+          <div className="avatar" style={{ width: 56, height: 56, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}>
             {username[0]?.toUpperCase() || '?'}
           </div>
           <div className="row-main">

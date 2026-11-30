@@ -142,7 +142,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
               </div>
               <span
                 className="stat-label"
-                style={{ fontSize: 9, color: isToday ? 'var(--accent-2)' : 'var(--text-3)' }}
+                style={{ fontSize: 9, color: isToday ? 'var(--accent-text)' : 'var(--text-3)' }}
               >
                 {d ? d.label : DAY_LABELS[i]}
               </span>

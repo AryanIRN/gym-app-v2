@@ -100,11 +100,11 @@ export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProp
                       style={{ cursor: 'default', opacity: 0.7 }}
                       aria-hidden="true"
                   >
-                      <Icon name="target" size={16} color="var(--accent-2)" />
+                      <Icon name="target" size={16} color="var(--accent-text)" />
                   </div>
                   <p
                       className="eyebrow"
-                      style={{ flex: 1, color: 'var(--accent-2)', fontSize: 9.5, letterSpacing: '0.12em' }}
+                      style={{ flex: 1, color: 'var(--accent-text)', fontSize: 9.5, letterSpacing: '0.12em' }}
                   >
                       Werkset
                   </p>

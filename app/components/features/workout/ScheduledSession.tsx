@@ -206,7 +206,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
             <p className="sub" style={{ marginTop: 4, color: 'var(--text-3)' }}>{schedule.is_recurring ? 'Wekelijks schema' : 'Schema'} · {oefeningen.length} oefeningen</p>
           </div>
           <div style={{ width: 46, height: 46, borderRadius: 13, flexShrink: 0, background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="dumbbell" size={22} color="var(--accent-2)" />
+            <Icon name="dumbbell" size={22} color="var(--accent-text)" />
           </div>
         </div>
         {oefeningen.length > 0 && (

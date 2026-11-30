@@ -436,7 +436,7 @@ export default function ConfigEditor({
         <button
           onClick={addPhase}
           className="chip"
-          style={{ alignSelf: 'flex-start', background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', color: 'var(--accent-2)' }}
+          style={{ alignSelf: 'flex-start', background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', color: 'var(--accent-text)' }}
         >
           <Icon name="plus" size={13} /> Fase toevoegen
         </button>

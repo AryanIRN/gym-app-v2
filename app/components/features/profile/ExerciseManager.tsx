@@ -145,7 +145,7 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
           className="icon-btn"
           onClick={() => setShowNewModal(true)}
           aria-label="Nieuwe oefening"
-          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}
         >
           <Icon name="plus" size={20} />
         </button>

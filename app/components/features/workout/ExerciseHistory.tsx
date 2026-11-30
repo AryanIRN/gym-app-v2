@@ -84,7 +84,7 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
                     border: '1px solid ' + (gold ? 'var(--gold-line)' : 'var(--accent-line)'),
-                    color: gold ? 'var(--gold-text)' : 'var(--accent-2)',
+                    color: gold ? 'var(--gold-text)' : 'var(--accent-text)',
                   }}
                 >
                   <span className="num" style={{ fontSize: 12 }}>{tag}</span>

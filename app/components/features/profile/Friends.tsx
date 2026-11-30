@@ -108,7 +108,7 @@ export default function Friends({
     <div className="avatar" style={{
       width: size, height: size, fontSize: Math.round(size * 0.42),
       ...(tone === 'accent'
-        ? { background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }
+        ? { background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }
         : { background: 'var(--surface-2)', borderColor: 'var(--line)', color: 'var(--text-2)' }),
     }}>
       {name[0]?.toUpperCase() || '?'}

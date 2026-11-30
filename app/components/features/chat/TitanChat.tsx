@@ -190,7 +190,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
             title="Chat wissen"
             style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)' }}
           >
-            <Icon name="sparkles" size={18} color="var(--accent-2)" />
+            <Icon name="sparkles" size={18} color="var(--accent-text)" />
           </button>
         }
       />

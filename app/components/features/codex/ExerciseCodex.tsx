@@ -237,7 +237,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-2)' }}>{s.peak} kg</p>
+                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{s.peak} kg</p>
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
@@ -254,7 +254,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
                     border: '1px solid ' + (gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'),
-                    color: gold ? 'var(--gold-text)' : 'var(--accent-2)',
+                    color: gold ? 'var(--gold-text)' : 'var(--accent-text)',
                   }}>
                     <span className="num" style={{ fontSize: 11 }}>{tag}</span>
                   </span>
