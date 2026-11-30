@@ -97,7 +97,7 @@ export default function ProfileSetup({
             background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
             boxShadow: '0 0 44px var(--accent-glow)',
           }}>
-            <Icon name="user" size={32} color="var(--accent-2)" />
+            <Icon name="user" size={32} color="var(--accent-text)" />
           </div>
           <h1 className="h1" style={{ fontSize: 26 }}>Hoi {currentUser}!</h1>
           <p className="sub" style={{ color: 'var(--text-2)', marginTop: 8 }}>
@@ -129,7 +129,7 @@ export default function ProfileSetup({
                 className="icon-btn"
                 onClick={() => setGoal(Math.min(7, goal + 1))}
                 disabled={goal >= 7}
-                style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+                style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}
               >
                 <Icon name="plus" size={18} />
               </button>

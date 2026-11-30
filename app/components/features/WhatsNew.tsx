@@ -73,7 +73,7 @@ export default function WhatsNew() {
               background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
               boxShadow: '0 0 36px var(--accent-glow)',
             }}>
-              <Icon name="sparkles" size={28} color="var(--accent-2)" />
+              <Icon name="sparkles" size={28} color="var(--accent-text)" />
             </div>
             <h2 className="h1" style={{ fontSize: 24 }}>Wat is er nieuw</h2>
             <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Versie {entry.version} · {entry.date}</p>
@@ -85,8 +85,8 @@ export default function WhatsNew() {
           {entry.features.length > 0 && (
             <>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '6px 0 12px' }}>
-                <Icon name="sparkles" size={14} color="var(--accent-2)" />
-                <span className="eyebrow" style={{ color: 'var(--accent-2)' }}>Nieuw</span>
+                <Icon name="sparkles" size={14} color="var(--accent-text)" />
+                <span className="eyebrow" style={{ color: 'var(--accent-text)' }}>Nieuw</span>
               </div>
               <div className="stack" style={{ ['--stack' as string]: '11px' }}>
                 {entry.features.map((f, i) => (

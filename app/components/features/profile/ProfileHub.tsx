@@ -178,7 +178,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
       <div className="card anim-up" style={{ padding: 'var(--cardpad)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div className="avatar" style={{
-            width: 56, height: 56, fontSize: 24, color: 'var(--accent-2)',
+            width: 56, height: 56, fontSize: 24, color: 'var(--accent-text)',
             background: 'var(--accent-soft)', borderColor: 'var(--accent-line)',
           }}>{currentUser[0]}</div>
           <div className="row-main">

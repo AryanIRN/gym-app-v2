@@ -136,13 +136,13 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
               onClick={() => { setViewDate(new Date()); onDateSelect(todayStr) }}
               style={{
                 background: 'var(--accent-soft)',
-                color: 'var(--accent-2)',
+                color: 'var(--accent-text)',
                 border: '1px solid var(--accent-line)',
                 fontSize: 11.5,
                 padding: '5px 11px',
               }}
             >
-              <Icon name="calendar" size={12} color="var(--accent-2)" /> Vandaag
+              <Icon name="calendar" size={12} color="var(--accent-text)" /> Vandaag
             </button>
           )}
         </div>

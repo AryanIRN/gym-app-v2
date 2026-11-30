@@ -210,7 +210,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
       <div className="card anim-up d1" style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
         <div
           className="avatar"
-          style={{ width: 54, height: 54, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+          style={{ width: 54, height: 54, fontSize: 24, background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}
         >
           {(currentUser || '?')[0].toUpperCase()}
         </div>
@@ -269,7 +269,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                       </div>
                     </div>
                     <p className="sub" style={{ fontSize: 12, marginTop: 7, color: on ? 'var(--text)' : 'var(--text-2)', fontWeight: on ? 700 : 500 }}>
-                      {t.name} {on && <Icon name="check" size={11} color="var(--accent-2)" stroke={3} style={{ display: 'inline' }} />}
+                      {t.name} {on && <Icon name="check" size={11} color="var(--accent-text)" stroke={3} style={{ display: 'inline' }} />}
                     </p>
                     <p className="sub" style={{ fontSize: 10.5, color: 'var(--text-4)' }}>{t.desc}</p>
                   </button>
@@ -368,7 +368,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
               className="icon-btn"
               onClick={() => updateGoal(weeklyGoal + 1)}
               disabled={weeklyGoal >= 7}
-              style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-2)' }}
+              style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}
             >
               <Icon name="plus" size={18} />
             </button>

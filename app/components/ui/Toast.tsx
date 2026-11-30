@@ -79,7 +79,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 <button
                   onClick={() => handleUndo(toast)}
                   className="chip"
-                  style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)', border: '1px solid var(--accent-line)', padding: '6px 12px' }}
+                  style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)', border: '1px solid var(--accent-line)', padding: '6px 12px' }}
                 >
                   <Icon name="undo" size={12} /> Ongedaan
                 </button>

@@ -227,7 +227,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         {/* HEADER — eyebrow + warmup toggle (or edit-mode bar) */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 }}>
           {initialLog ? (
-            <Eyebrow icon="pen" color="var(--accent-2)">Log bewerken</Eyebrow>
+            <Eyebrow icon="pen" color="var(--accent-text)">Log bewerken</Eyebrow>
           ) : (
             <Eyebrow icon="pen">Snel loggen</Eyebrow>
           )}
@@ -317,11 +317,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                   style={{
                     width: '100%', display: 'flex', alignItems: 'center', gap: 9,
                     padding: '12px 14px', background: 'none', border: 'none', cursor: 'pointer',
-                    textAlign: 'left', color: 'var(--accent-2)', fontSize: 13, fontWeight: 600,
+                    textAlign: 'left', color: 'var(--accent-text)', fontSize: 13, fontWeight: 600,
                     fontFamily: 'var(--font-ui)',
                   }}
                 >
-                  <Icon name="plus" size={15} color="var(--accent-2)" /> Maak nieuwe oefening: “{naam}”
+                  <Icon name="plus" size={15} color="var(--accent-text)" /> Maak nieuwe oefening: “{naam}”
                 </button>
               )}
             </div>

@@ -227,7 +227,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
                   <span style={{ display: 'block', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.naam}</span>
                   {o.categorie && <span className="eyebrow" style={{ fontSize: 9.5 }}>{o.categorie}</span>}
                 </span>
-                <Icon name={alGekozen ? 'check' : 'plus'} size={16} color={alGekozen ? 'var(--green)' : 'var(--accent-2)'} />
+                <Icon name={alGekozen ? 'check' : 'plus'} size={16} color={alGekozen ? 'var(--green)' : 'var(--accent-text)'} />
               </button>
             )
           })}
@@ -239,10 +239,10 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
                 display: 'flex', alignItems: 'center', gap: 8,
                 width: '100%', textAlign: 'left', padding: '11px 12px',
                 background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', borderRadius: 10, cursor: 'pointer',
-                color: 'var(--accent-2)', fontFamily: 'var(--font-ui)', fontSize: 13.5, fontWeight: 600, letterSpacing: '0.02em',
+                color: 'var(--accent-text)', fontFamily: 'var(--font-ui)', fontSize: 13.5, fontWeight: 600, letterSpacing: '0.02em',
               }}
             >
-              <Icon name="plus" size={15} color="var(--accent-2)" />
+              <Icon name="plus" size={15} color="var(--accent-text)" />
               Maak nieuwe oefening{search ? `: "${search.toUpperCase()}"` : ''}
             </button>
           )}
@@ -364,7 +364,7 @@ function OrderItem({ item, index, onRemove }: { item: ChosenExercise, index: num
         style={{
           width: 34, height: 40, borderRadius: 10, flexShrink: 0,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          background: 'var(--accent-soft)', color: 'var(--accent-2)', border: '1px solid var(--accent-line)',
+          background: 'var(--accent-soft)', color: 'var(--accent-text)', border: '1px solid var(--accent-line)',
           fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: 15,
         }}
         className="num"

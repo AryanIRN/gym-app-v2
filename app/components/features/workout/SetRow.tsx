@@ -86,13 +86,13 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
       case 'opwarmset':
         return { label: 'W', icon: 'flame', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.25)', warm: true }
       case 'backoff':
-        return { label: 'B', icon: 'trendDown', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
+        return { label: 'B', icon: 'trendDown', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'dropset':
-        return { label: 'D', icon: 'zap', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
+        return { label: 'D', icon: 'zap', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'pr':
         return { label: '★', icon: 'trophy', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.4)', warm: true }
       default:
-        return { label: index + 1, icon: 'dumbbell', color: 'var(--accent-2)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
+        return { label: index + 1, icon: 'dumbbell', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
     }
   }
 
@@ -165,7 +165,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px] num text-[11px]"
-                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)' }}
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
                     {index + 1}
                   </span>
@@ -180,7 +180,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px]"
-                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)' }}
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
                     <Icon name="trendDown" size={12} stroke={2} />
                   </span>
@@ -195,7 +195,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
                 >
                   <span
                     className="w-6 h-6 flex items-center justify-center rounded-[7px]"
-                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)' }}
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
                   >
                     <Icon name="zap" size={12} stroke={2} />
                   </span>
