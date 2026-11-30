@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.2'
+export const CHANGELOG_VERSION = '2.3'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.3',
+    date: '30 november 2026',
+    features: [
+      'Werkt nu ook zonder internet: log gewoon verder in de gym, ook zonder bereik. Alles wordt automatisch verstuurd zodra je weer verbinding hebt.',
+      'Linksboven zie je “Offline” of hoeveel wijzigingen nog wachten. Tik erop om meteen te synchroniseren.',
+      'App start veel sneller: na de eerste keer wordt de app op je telefoon bewaard.',
+    ],
+    fixes: [
+      'Een verwijderde oefening verdwijnt nu meteen uit de lijst, en “Ongedaan maken” werkt weer.',
+    ],
+  },
   {
     version: '2.2',
     date: '29 november 2026',

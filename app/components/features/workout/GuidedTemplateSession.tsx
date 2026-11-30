@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Reorder } from 'framer-motion'
-import confetti from 'canvas-confetti'
+import { celebrate } from '@/lib/celebrate'
 import { isBarbellExercise } from '@/lib/exercises'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { useToast } from '@/app/components/ui/Toast'
@@ -15,14 +15,14 @@ import PRCard from './PRCard'
 import RestTimer from './RestTimer'
 import ExerciseHistory from './ExerciseHistory'
 
-interface TemplateExercise {
+export interface TemplateExercise {
   id?: number
   oefening_naam: string
   categorie?: string | null
-  volgorde: number
+  volgorde?: number
 }
 
-interface Template {
+export interface Template {
   id?: number
   naam: string
   template_oefeningen?: TemplateExercise[]
@@ -59,7 +59,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
   const confirm = useConfirm()
 
   const exercises = useMemo(
-    () => [...(template.template_oefeningen || [])].sort((a, b) => a.volgorde - b.volgorde),
+    () => [...(template.template_oefeningen || [])].sort((a, b) => (a.volgorde ?? 0) - (b.volgorde ?? 0)),
     [template]
   )
 
@@ -222,10 +222,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     if (workSets.length > 0) {
       const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
       if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
-        // confetti in de kleuren van het actieve thema
-        const css = getComputedStyle(document.documentElement)
-        const tone = (v: string, fb: string) => css.getPropertyValue(v).trim() || fb
-        confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: [tone('--accent', '#4F7CFF'), tone('--gold', '#F5B43C')] })
+        void celebrate(0.7, 150)
         prJustSet = {
           exercise: currentExercise.oefening_naam,
           weight: currentMax,

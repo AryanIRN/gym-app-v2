@@ -1,5 +1,5 @@
 'use client'
-import { CheckCircle2, Zap, Flame } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 import type { CSSProperties, ReactNode } from 'react'
 
 // Update het type zodat 'failed' ook mag
@@ -14,9 +14,9 @@ type OptionConfig = {
 
 export function IntensitySelector({ value, onChange }: { value: Level, onChange: (v: Level) => void }) {
   const configs: OptionConfig[] = [
-    { id: 'easy', label: 'Makkelijk', icon: <CheckCircle2 size={12} />, color: 'var(--green)' },
-    { id: 'solid', label: 'Goed', icon: <Zap size={12} />, color: 'var(--gold-text)' },
-    { id: 'fail', label: 'Tot Falen', icon: <Flame size={12} />, color: 'var(--red)' },
+    { id: 'easy', label: 'Makkelijk', icon: <Icon name="checkCircle" size={12} />, color: 'var(--green)' },
+    { id: 'solid', label: 'Goed', icon: <Icon name="zap" size={12} />, color: 'var(--gold-text)' },
+    { id: 'fail', label: 'Tot Falen', icon: <Icon name="flame" size={12} />, color: 'var(--red)' },
   ]
 
   return (

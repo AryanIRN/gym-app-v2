@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { Icon, TitanMark } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import SyncStatus from './SyncStatus'
 
 interface HeaderProps {
   currentUser: string
@@ -38,17 +39,17 @@ export default function TitanHeader({ currentUser, onSettings, onLogout, wordmar
 
   return (
     <header className="hdr">
-      <div style={{ minWidth: 38 }} />
+      <div style={{ flex: 1, display: 'flex' }}><SyncStatus /></div>
       <div className="wordmark"><TitanMark size={21} />{wordmark}</div>
-      <div style={{ position: 'relative', minWidth: 38, display: 'flex', justifyContent: 'flex-end' }} ref={menuRef}>
+      <div style={{ position: 'relative', flex: 1, display: 'flex', justifyContent: 'flex-end' }} ref={menuRef}>
         <button className="avatar" onClick={() => setOpen(o => !o)} title={currentUser}>{currentUser[0]}</button>
         {open && (
           <>
             <div style={{ position: 'fixed', inset: 0, zIndex: 18 }} onClick={() => setOpen(false)} />
             <div className="anim-pop" style={{
               position: 'absolute', right: 0, top: 46, zIndex: 19, minWidth: 190,
-              background: 'var(--bg-2)', border: '1px solid var(--line-strong)', borderRadius: 16,
-              boxShadow: '0 14px 40px rgba(0,0,0,.5)', overflow: 'hidden', padding: 6,
+              background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 16,
+              boxShadow: 'var(--shadow-pop)', overflow: 'hidden', padding: 6,
             }}>
               <div style={{ padding: '8px 10px 10px' }}>
                 <p className="eyebrow">Ingelogd als</p>

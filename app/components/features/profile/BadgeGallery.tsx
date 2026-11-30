@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import confetti from 'canvas-confetti'
+import { celebrate } from '@/lib/celebrate'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs } from '@/lib/logs'
 import { computeBadgeStats, computeBadges, BadgeLog, BadgeStatus } from '@/lib/badges'
@@ -49,7 +49,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
           const seen = new Set<string>(JSON.parse(raw))
           const fresh = computed.filter(b => b.unlocked && !seen.has(b.id))
           if (fresh.length > 0) {
-            confetti({ particleCount: 160, spread: 75, origin: { y: 0.6 }, colors: ['#F5B43C', '#4F7CFF', '#51E08B'] })
+            void celebrate(0.6, 160)
             toast({ message: fresh.length === 1 ? `Nieuwe badge: ${fresh[0].naam}! 🏆` : `${fresh.length} nieuwe badges! 🏆` })
           }
         }

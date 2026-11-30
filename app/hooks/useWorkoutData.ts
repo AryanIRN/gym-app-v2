@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { LogEntry } from '@/app/types'
-import { deleteLog } from '@/app/actions'
 import { nameMatch } from '@/lib/logs'
 
 export function useWorkoutData(currentUser: string) {
@@ -27,13 +26,16 @@ export function useWorkoutData(currentUser: string) {
    * Returns the deleted log entry so callers can offer "undo" — pass it
    * back to restoreLog() to re-insert.
    */
-  const removeLog = async (id: string, date: string): Promise<LogEntry | null> => {
-    const snapshot = logs.find(log => log.id === id) || null
-    setLogs(curr => curr.filter(log => log.id !== id))
+  const removeLog = async (id: string): Promise<LogEntry | null> => {
+    // ids uit de database zijn getallen, de aanroeper geeft een string: vergelijk als tekst
+    const snapshot = logs.find(log => String(log.id) === String(id)) || null
+    setLogs(curr => curr.filter(log => String(log.id) !== String(id)))
 
-    const result = await deleteLog(id)
+    // via de data-client, zodat verwijderen ook offline werkt (komt in de wachtrij)
+    const { error } = await supabase.from('logs').delete().eq('id', id)
 
-    if (!result.success) {
+    if (error) {
+      console.error('Log verwijderen mislukt:', error.message)
       // DB delete failed — restore in UI
       if (snapshot) setLogs(curr => [snapshot, ...curr])
       return null
@@ -44,7 +46,9 @@ export function useWorkoutData(currentUser: string) {
   /** Re-insert a previously deleted log (for undo). Returns true on success. */
   const restoreLog = async (log: LogEntry, date: string): Promise<boolean> => {
     // Strip server-managed fields (id/created_at) before re-inserting; they're regenerated.
-    const { id, created_at, ...rest } = log
+    const rest: Partial<LogEntry> = { ...log }
+    delete rest.id
+    delete rest.created_at
     const { data, error } = await supabase.from('logs').insert([rest]).select('*').single()
     if (error || !data) return false
     if (log.datum === date) setLogs(curr => [data, ...curr])
@@ -76,7 +80,7 @@ export function useWorkoutData(currentUser: string) {
     return data || []
   }, [currentUser])
 
-  const saveLog = async (payload: any, initialLogId?: string) => {
+  const saveLog = async (payload: Omit<Partial<LogEntry>, 'categorie'> & { categorie?: string | null }, initialLogId?: string) => {
     if (initialLogId) {
       const res = await supabase.from('logs').update(payload).eq('id', initialLogId)
       return { error: res.error, id: initialLogId as string | number | undefined }

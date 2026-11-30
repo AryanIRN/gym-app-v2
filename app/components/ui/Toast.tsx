@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Undo2, X } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 
 interface Toast {
   id: string
@@ -81,7 +81,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   className="chip"
                   style={{ background: 'var(--accent-soft)', color: 'var(--accent-2)', border: '1px solid var(--accent-line)', padding: '6px 12px' }}
                 >
-                  <Undo2 size={12} /> Ongedaan
+                  <Icon name="undo" size={12} /> Ongedaan
                 </button>
               )}
               <button
@@ -89,7 +89,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 className="icon-btn"
                 style={{ width: 30, height: 30, background: 'transparent', border: 'none', color: 'var(--text-3)' }}
               >
-                <X size={15} />
+                <Icon name="x" size={15} />
               </button>
             </motion.div>
           ))}
