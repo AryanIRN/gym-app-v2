@@ -1,11 +1,12 @@
 'use client'
 import { useState, useEffect } from 'react'
-import { SupabaseClient } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
+import type { Template } from '@/app/components/features/workout/GuidedTemplateSession'
 import { todayLocal } from '@/lib/date'
 import { LogEntry } from '@/app/types'
 import { listIncomingRequests } from '@/lib/friends'
 
-export function useTitanData(currentUser: string | null, supabase: SupabaseClient) {
+export function useTitanData(currentUser: string | null) {
   // --- UI STATE ---
   const [selectedDate, setSelectedDate] = useState<string>(todayLocal())
   const [currentView, setCurrentView] = useState('workout')
@@ -18,7 +19,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
   const [focusedExercise, setFocusedExercise] = useState<string | null>(null)
   const [focusedFriend, setFocusedFriend] = useState<string | null>(null)
   const [friendRequests, setFriendRequests] = useState<number>(0)
-  const [activeTemplateSession, setActiveTemplateSession] = useState<any | null>(null)
+  const [activeTemplateSession, setActiveTemplateSession] = useState<Template | null>(null)
 
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
   useEffect(() => {
@@ -58,7 +59,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
         if (data?.weekly_goal) setWeeklyGoal(data.weekly_goal)
     }
     fetchUserStats()
-  }, [currentUser, supabase])
+  }, [currentUser])
 
   // --- ACTIONS ---
 
@@ -94,7 +95,7 @@ export function useTitanData(currentUser: string | null, supabase: SupabaseClien
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const startGuidedSession = (template: any) => {
+  const startGuidedSession = (template: Template) => {
     setActiveTemplateSession(template)
     setCurrentView('workout')
     window.scrollTo({ top: 0, behavior: 'smooth' })

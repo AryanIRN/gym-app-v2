@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { Reorder } from 'framer-motion'
-import confetti from 'canvas-confetti'
+import { celebrate } from '@/lib/celebrate'
 
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
@@ -181,7 +181,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         if (workSets.length > 0) {
           const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
           if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+            void celebrate(0.7, 150)
             setShowPRCard({ exercise: payload.oefening_naam, weight: currentMax, reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0 })
           }
         }

@@ -1,7 +1,6 @@
 'use client'
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { toPng } from 'html-to-image'
 import { Icon } from '@/app/components/ui/titan'
 
 interface PRCardProps {
@@ -19,6 +18,8 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
 
   const downloadImage = async () => {
     if (cardRef.current === null) return
+    // pas laden bij delen: houdt de library uit de start-bundle
+    const { toPng } = await import('html-to-image')
     const dataUrl = await toPng(cardRef.current, { cacheBust: true })
     const link = document.createElement('a')
     link.download = `TITAN-PR-${exercise}.png`

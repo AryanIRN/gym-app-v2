@@ -746,3 +746,12 @@ body {
   padding: 6px 0; border-radius: 10px; background: var(--surface-2); }
 .date-chip .num { font-size: 17px; line-height: 1; color: var(--text); }
 .date-chip span:last-child { font-size: 9.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); }
+
+/* sync-status in de header */
+.sync-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
+  border-radius: var(--r-pill, 999px); border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--text-2); font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+.sync-chip.off { color: var(--gold-text); border-color: var(--gold-line); background: var(--gold-soft); }
+@keyframes spin { to { transform: rotate(360deg); } }

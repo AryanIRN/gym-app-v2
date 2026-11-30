@@ -20,7 +20,7 @@ export default function Home() {
   // 1. Auth (Wie ben ik?)
   const auth = useTitanAuth()
   // 2. Data / view state (Wat zie ik?)
-  const data = useTitanData(auth.currentUser, auth.supabase)
+  const data = useTitanData(auth.currentUser)
 
   // gate entrance animations on `.go` (added after first paint)
   const [ready, setReady] = useState(false)

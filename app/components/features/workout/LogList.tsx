@@ -254,7 +254,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
       confirmLabel: 'Verwijder'
     })
     if (!ok) return
-    const deleted = await removeLog(String(id), selectedDate)
+    const deleted = await removeLog(String(id))
     if (deleted) {
       toast({
         message: `${name} verwijderd`,
