@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.3'
+export const CHANGELOG_VERSION = '2.4'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,21 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.4',
+    date: '30 november 2026',
+    features: [
+      'Activiteit: zie de trainingen en PR’s van je vrienden en geef ze een high-five (Profiel → Sociaal).',
+      'Ranglijst per week: elke maandag begint het opnieuw. Kies tussen Volume, Sessies en Bench.',
+      'Codex toont per oefening een trendlijn van je geschatte 1RM en hoeveel procent je vooruit bent gegaan.',
+      'Licht/donker op Auto: volgt je telefoon.',
+      'Schijvencalculator standaard ingeklapt, met een samenvatting per kant.',
+    ],
+    fixes: [
+      'Consistentie-ranglijst klopte niet meer na 1000 logs.',
+      'Groene tekst (vooruitgang) beter leesbaar in de lichte modus.',
+    ],
+  },
   {
     version: '2.3',
     date: '30 november 2026',

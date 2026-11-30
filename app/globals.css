@@ -54,6 +54,7 @@
   --silver: #C9CDD6;  /* podium #2 */
   --bronze: #CD7F45;  /* podium #3 */
   --green-soft: rgba(81,224,139,0.12);
+  --green-text: var(--green);   /* groen als tekst; donkerder in licht */
   --green-line: rgba(81,224,139,0.26);
   --red-soft:   rgba(251,94,94,0.12);
   --red-line:   rgba(251,94,94,0.26);
@@ -121,6 +122,7 @@
   --text-2: #55555C;
   --text-3: #6B6B72;   /* 5.3:1 op wit */
   --gold-text: #9A6400; /* 4.9:1 op wit */
+  --green-text: #1C7F45; /* 5.0:1 op wit */
   --silver: #7D828C;
   --shadow-pop: 0 12px 34px rgba(0,0,0,.14);
   --bronze: #A6602C;
@@ -478,7 +480,7 @@ body {
 .stat-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); }
 .stat-num { font-family: var(--font-num); font-weight: 700; line-height: .9; color: var(--text); }
 .delta { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; }
-.delta.up { color: var(--green); }
+.delta.up { color: var(--green-text); }
 .delta.down { color: var(--red); }
 .delta.flat { color: var(--text-4); }
 
