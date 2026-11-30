@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.6'
+export const CHANGELOG_VERSION = '2.7'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,17 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.7',
+    date: '30 november 2026',
+    features: [
+      'War Room volledig in het Nederlands, in dezelfde stijl als de rest van de app.',
+      'Rondleiding bijgewerkt: met vrienden en high-fives, en de Coach heet nu overal Coach.',
+    ],
+    fixes: [
+      'Rondleiding en profiel-instellen zagen er in de lichte modus en in Clay/Crimson verkeerd uit.',
+    ],
+  },
   {
     version: '2.6',
     date: '30 november 2026',

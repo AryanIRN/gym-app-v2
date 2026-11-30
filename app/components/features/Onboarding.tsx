@@ -12,10 +12,11 @@ interface Step { icon: string; title: string; text: string; gold?: boolean }
 
 const STEPS: Step[] = [
   { icon: 'home', title: 'Welkom bij TITAN', text: 'Je complete trainingsmaatje — log, volg en groei. Even rondleiden? Duurt 20 seconden.' },
-  { icon: 'dumbbell', title: 'Log je sessies', text: 'Noteer sets, gewicht en reps. Handmatig snel loggen, of start een geleide sessie die je stap voor stap meeneemt.' },
+  { icon: 'dumbbell', title: 'Log je sessies', text: 'Noteer sets, gewicht en reps: zelf loggen, of een schema starten dat je stap voor stap meeneemt. Werkt ook zonder bereik.' },
   { icon: 'calendar', title: 'Plan je week', text: 'Stel een weekdoel in, vul je schema in en zie je voortgang en streaks terug in de kalender.' },
   { icon: 'trophy', title: 'Volg je groei', text: 'De Codex toont je progressie per oefening, je persoonlijke records en je badges.', gold: true },
-  { icon: 'message', title: 'TITAN AI', text: 'Je persoonlijke coach: stelt schema’s voor en analyseert je training op basis van je echte data.' },
+  { icon: 'hand', title: 'Train samen', text: 'Zie de trainingen en PR’s van je vrienden, geef ze een high-five en strijd om de weekranglijst.' },
+  { icon: 'message', title: 'Je coach', text: 'Stelt schema’s voor en analyseert je training op basis van je echte data. Je vindt hem onder Coach.' },
   { icon: 'sparkles', title: 'Maak het van jou', text: 'Kies je thema, stel je War Room-doel in en ga ervoor. Tijd om te knallen.' },
 ]
 
@@ -51,7 +52,7 @@ export default function Onboarding() {
   const last = step === STEPS.length - 1
   const accent = s.gold ? 'var(--gold)' : 'var(--accent)'
   const accentSoft = s.gold ? 'var(--gold-soft)' : 'var(--accent-soft)'
-  const accentLine = s.gold ? 'rgba(245,180,60,0.3)' : 'var(--accent-line)'
+  const accentLine = s.gold ? 'var(--gold-line)' : 'var(--accent-line)'
   const accentGlow = s.gold ? 'var(--gold-glow)' : 'var(--accent-glow)'
 
   return createPortal(
@@ -59,18 +60,14 @@ export default function Onboarding() {
       style={{
         position: 'fixed', inset: 0, zIndex: 210,
         display: 'flex', flexDirection: 'column', padding: '24px',
-        background: 'rgba(7,7,10,0.95)',
+        background: 'var(--bg)',
         backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
       }}
     >
       {/* skip */}
       <div style={{ display: 'flex', justifyContent: 'flex-end', flexShrink: 0 }}>
         {!last && (
-          <button
-            onClick={finish}
-            className="chip"
-            style={{ background: 'transparent', color: 'var(--text-3)' }}
-          >
+          <button onClick={finish} className="btn btn-ghost btn-sm">
             Overslaan
           </button>
         )}
@@ -125,7 +122,7 @@ export default function Onboarding() {
           <button
             onClick={next}
             className="btn btn-lg"
-            style={{ flex: 2, background: accent, color: s.gold ? '#1A0C04' : 'var(--on-accent)' }}
+            style={{ flex: 2, background: accent, color: s.gold ? 'var(--on-gold)' : 'var(--on-accent)' }}
           >
             {last ? 'Aan de slag' : <>Volgende <Icon name="chevR" size={16} /></>}
           </button>

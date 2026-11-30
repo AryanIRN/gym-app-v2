@@ -85,7 +85,7 @@ export default function ProfileSetup({
       style={{
         position: 'fixed', inset: 0, zIndex: 208,
         display: 'flex', flexDirection: 'column', justifyContent: 'center', padding: 24,
-        background: 'rgba(7,7,10,0.95)',
+        background: 'var(--bg)',
         backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
       }}
     >

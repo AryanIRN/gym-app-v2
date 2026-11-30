@@ -186,8 +186,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   return (
     <div className="page" style={{ paddingBottom: 220, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <ScreenTitle
-        eyebrow="Jouw coach"
-        title="TITAN AI"
+        eyebrow="TITAN AI"
+        title="Coach"
         right={
           <button onClick={clearHistory} className="btn btn-ghost btn-sm anim-up" aria-label="Nieuw gesprek (chat wissen)">
             <Icon name="refresh" size={14} /> Nieuw
