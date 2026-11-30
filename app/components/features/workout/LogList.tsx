@@ -12,6 +12,7 @@ import { Icon, IconBadge, SectionHead, EmptyState } from '@/app/components/ui/ti
 
 import { LogEntry, SetData } from '@/app/types'
 import { todayLocal } from '@/lib/date'
+import { nl } from '@/lib/format'
 
 const genId = () => Math.random().toString(36).substring(2, 11)
 
@@ -199,8 +200,8 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     const hasPr = sets.some(s => s.type === 'pr')
     const parts = sets.map(s =>
       s.type === 'pr'
-        ? `${s.gewicht}kg ${s.status === 'failed' ? '✗' : '✓'}`
-        : `${s.gewicht}×${s.reps}`
+        ? `${nl(s.gewicht)} kg ${s.status === 'failed' ? '✗' : '✓'}`
+        : `${nl(s.gewicht)}×${s.reps}`
     )
     return hasPr ? parts.join(', ') : `${parts.join(', ')} kg`
   }
@@ -335,7 +336,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                         </div>
                         {setCount > 0 && (
                           <p className="row-meta">
-                            {setCount} {setCount === 1 ? 'set' : 'sets'}{max > 0 ? <> · top <span className="num">{max}</span> kg</> : null}
+                            {setCount} {setCount === 1 ? 'set' : 'sets'}{max > 0 ? <> · top <span className="num">{nl(max)}</span> kg</> : null}
                           </p>
                         )}
                       </div>
@@ -353,11 +354,11 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                           <div style={{ display: 'flex', gap: 16, marginBottom: 14, paddingLeft: 2 }}>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Volume</p>
-                              <p className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{vol.toLocaleString()} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{nl(vol, 0)} kg</p>
                             </div>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{max} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{nl(max)} kg</p>
                             </div>
                           </div>
 

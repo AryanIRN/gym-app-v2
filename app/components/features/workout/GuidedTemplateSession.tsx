@@ -14,6 +14,7 @@ import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer from './RestTimer'
 import ExerciseHistory from './ExerciseHistory'
+import { nl, volume } from '@/lib/format'
 
 export interface TemplateExercise {
   id?: number
@@ -340,7 +341,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
                 {sessionStats.prs.map((pr, i) => (
                   <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                     <span className="sub" style={{ color: 'var(--text)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{pr.exercise}</span>
-                    <span className="num gold" style={{ fontSize: 15, flexShrink: 0 }}>{pr.weight}kg × {pr.reps}</span>
+                    <span className="num gold" style={{ fontSize: 15, flexShrink: 0 }}>{nl(pr.weight)}kg × {pr.reps}</span>
                   </div>
                 ))}
               </div>
@@ -622,7 +623,7 @@ function FinishSheet({
           {([
             ['Tijd', fmtClock(elapsed)],
             ['Sets', String(totalSets)],
-            ['Volume', (totalVolume / 1000).toFixed(1) + 't'],
+            ['Volume', `${volume(totalVolume).value} ${volume(totalVolume).unit}`],
           ] as const).map(([label, value]) => (
             <div key={label} className="card flat" style={{ textAlign: 'center', padding: 14 }}>
               <p className="num" style={{ fontSize: 26 }}>{value}</p>

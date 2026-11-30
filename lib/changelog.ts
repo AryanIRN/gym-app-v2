@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.5'
+export const CHANGELOG_VERSION = '2.6'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,20 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.6',
+    date: '30 november 2026',
+    features: [
+      'Coach voelt als een echte chat: invoer onderaan, suggesties als kaartjes.',
+      'Badges die je nog niet hebt zijn goed zichtbaar, met een voortgangsbalk.',
+      'Gewicht: kies je doel (afvallen, behouden, aankomen) en de kleuren kloppen daarbij.',
+      'Instellingen netjes ingedeeld in Uiterlijk, Training en App.',
+    ],
+    fixes: [
+      'Alle getallen in Nederlandse notatie (82,4 kg · 1.250 kg), zonder rare afrondingen.',
+      'Het invoerveld van de Coach stond soms midden op het scherm.',
+    ],
+  },
   {
     version: '2.5',
     date: '30 november 2026',

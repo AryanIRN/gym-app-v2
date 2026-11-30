@@ -6,6 +6,7 @@ import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
 import { SetData } from '@/app/types'
+import { nl } from '@/lib/format'
 
 interface WeeklyRecapProps {
   currentUser: string
@@ -206,7 +207,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         <div>
           <p className="stat-label">Volume</p>
           <p className="num" style={{ fontSize: 34, lineHeight: 1, marginTop: 6, color: 'var(--text)' }}>
-            {(thisWeek.volume / 1000).toFixed(1)}
+            {nl(thisWeek.volume / 1000, 1)}
             <span className="num" style={{ fontSize: 16, color: 'var(--text-3)' }}>t</span>
           </p>
           <p style={{ marginTop: 6 }}><Delta value={volumePct} suffix="%" /></p>

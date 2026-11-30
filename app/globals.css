@@ -833,3 +833,33 @@ body {
 .my-rank { border-color: var(--accent-line); }
 .my-rank-place { font-size: 26px; line-height: 1; color: var(--accent-text); min-width: 40px; }
 .my-rank-place small { font-size: 13px; margin-left: 1px; }
+
+/* voortgangsbalkje op een nog niet behaalde badge */
+.badge-bar { width: 70%; height: 4px; border-radius: 99px; background: var(--surface-3); overflow: hidden; }
+.badge-bar i { display: block; height: 100%; border-radius: 99px; background: var(--accent); }
+
+/* coach-chat */
+.coach-avatar {
+  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0; margin-bottom: 2px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); border: 1px solid var(--accent-line);
+}
+.chat-dock { position: absolute; left: var(--gut); right: var(--gut); bottom: 104px; z-index: 25; }
+.chat-input {
+  display: flex; align-items: center; gap: var(--s-2);
+  background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px;
+  padding: 6px 6px 6px 18px; box-shadow: var(--shadow-pop);
+}
+.chat-input:focus-within { border-color: var(--accent-line); }
+.chat-input input {
+  flex: 1; min-width: 0; background: transparent; border: none; outline: none;
+  color: var(--text); font-size: 15px; font-family: var(--font-ui); padding: 8px 0;
+}
+.chat-input input::placeholder { color: var(--text-3); }
+.chat-send {
+  width: 40px; height: 40px; border-radius: 999px; border: none; flex-shrink: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--on-accent); transition: transform .12s var(--ease), opacity .2s;
+}
+.chat-send:active { transform: scale(.92); }
+.chat-send:disabled { background: var(--surface-3); color: var(--text-3); cursor: default; }

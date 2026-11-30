@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Icon, ScreenTitle, SubBack, EmptyState } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { todayLocal } from '@/lib/date'
+import { nl, volume } from '@/lib/format'
 import {
   buildFeed, loadHighFives, giveHighFive, takeBackHighFive, markFeedSeen,
   type FeedEvent, type HighFiveInfo,
@@ -20,7 +21,7 @@ function dayLabel(datum: string): string {
   return `${d} ${MONTHS[m - 1]}`
 }
 
-const tons = (kg: number) => (kg >= 1000 ? `${(kg / 1000).toFixed(1).replace('.', ',')} t` : `${Math.round(kg)} kg`)
+const tons = (kg: number) => { const v = volume(kg); return `${v.value} ${v.unit}` }
 
 function names(list: string[]): string {
   if (list.length <= 1) return list[0] ?? ''
@@ -108,8 +109,8 @@ export default function ActivityFeed({ currentUser, onViewFriend, onBack }: {
                       <div key={pr.naam} className="row" style={{ gap: 'var(--s-2)' }}>
                         <Icon name="trophy" size={14} color="var(--gold-text)" />
                         <span className="row-title" style={{ fontSize: 14, flex: 1 }}>{pr.naam}</span>
-                        <span className="num" style={{ fontSize: 16, color: 'var(--gold-text)' }}>{pr.weight}<span style={{ fontSize: 11 }}> kg</span></span>
-                        <span className="tag gold">+{Math.round((pr.weight - pr.prev) * 10) / 10}</span>
+                        <span className="num" style={{ fontSize: 16, color: 'var(--gold-text)' }}>{nl(pr.weight)}<span style={{ fontSize: 11 }}> kg</span></span>
+                        <span className="tag gold">+{nl(pr.weight - pr.prev, 1)}</span>
                       </div>
                     ))}
                   </div>

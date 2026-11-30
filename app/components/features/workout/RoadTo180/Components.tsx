@@ -1,6 +1,7 @@
 'use client'
 import { motion } from 'framer-motion'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 /* ============================================================
    ROAD TO 180 — War Room, restyled to TITAN v2
@@ -82,7 +83,7 @@ export const ProgressCard = ({
         }}
       />
       <div style={{ position: 'relative' }}>
-        <Eyebrow icon="trophy" color="var(--gold-text)">Current Output · doel {goal}kg</Eyebrow>
+        <Eyebrow icon="trophy" color="var(--gold-text)">Current Output · doel {nl(goal)}kg</Eyebrow>
 
         <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 14, margin: '14px 0 6px' }}>
           <h2 className="num gold" style={{ fontSize: 84, lineHeight: 0.85 }}>
@@ -90,7 +91,7 @@ export const ProgressCard = ({
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
             <Icon name="arrowR" size={18} color="var(--text-3)" />
-            <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{goal}</span>
+            <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{nl(goal)}</span>
           </div>
         </div>
 
@@ -124,7 +125,7 @@ export const ClimbCard = ({
           const reached = l.weight >= goal
           return (
             <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{l.weight}</span>
+              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{nl(l.weight)}</span>
               <div
                 style={{
                   width: '100%',

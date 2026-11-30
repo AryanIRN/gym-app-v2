@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
 import { Icon, Eyebrow, Delta, ScreenTitle, SubBack, SearchField } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface SessionSet {
   gewicht: number
@@ -82,7 +83,7 @@ const isWarm = (s: SessionSet) => s.type === 'warmup' || s.type === 'opwarmset'
 interface ChartPoint { v: number; date: string }
 
 function fmtKg(v: number): string {
-  return v >= 1000 ? Math.round(v).toLocaleString('nl-NL') : String(Math.round(v * 10) / 10)
+  return nl(v, v >= 1000 ? 0 : 1)
 }
 
 function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: ChartPoint[]; color?: string; h?: number }) {
@@ -218,7 +219,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
           </p>
         </div>
         <span className="num" style={{ color: s.isPR ? 'var(--gold-text)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
-          {s.peak}<span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
+          {nl(s.peak)}<span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
         </span>
         <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
       </div>
@@ -233,15 +234,15 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
             <div style={{ display: 'flex', gap: 16, marginBottom: 12, paddingLeft: 2 }}>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>Volume</p>
-                <p className="num" style={{ fontSize: 14 }}>{Math.round(s.volume).toLocaleString('nl-NL')} kg</p>
+                <p className="num" style={{ fontSize: 14 }}>{nl(s.volume, 0)} kg</p>
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{s.peak} kg</p>
+                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{nl(s.peak)} kg</p>
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
-                <p className="num" style={{ fontSize: 14 }}>{s.e1rm} kg</p>
+                <p className="num" style={{ fontSize: 14 }}>{nl(s.e1rm)} kg</p>
               </div>
             </div>
 
@@ -349,9 +350,9 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }} className="anim-up d1">
         <div className="card pr-card">
           <Eyebrow icon="trophy" color="var(--gold-text)">All-time PR</Eyebrow>
-          <p className="num gold" style={{ fontSize: 40, marginTop: 8 }}>{ex.allTimeMax}<span style={{ fontSize: 16 }}>kg</span></p>
+          <p className="num gold" style={{ fontSize: 40, marginTop: 8 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 16 }}>kg</span></p>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
-            {ex.allTimeMax}kg × {ex.prReps || 1} · {fmtDate(ex.prDate)}
+            {nl(ex.allTimeMax)}kg × {ex.prReps || 1} · {fmtDate(ex.prDate)}
           </p>
         </div>
         <div className="card">
@@ -614,7 +615,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               {ex.allTimeMax > 0 ? (
                 <>
-                  <p className="num" style={{ fontSize: 18 }}>{ex.allTimeMax}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
+                  <p className="num" style={{ fontSize: 18 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
                   <p className="stat-label" style={{ fontSize: 8.5 }}>PR</p>
                 </>
               ) : (

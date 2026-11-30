@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface Props {
   targetWeight: number
@@ -265,8 +266,8 @@ export default function PlateCalculator({ targetWeight }: Props) {
                 {!exact && targetWeight > bar && (
                   <p className="sub" style={{ textAlign: 'center', color: 'var(--gold-text)', fontWeight: 600, marginTop: 12 }}>
                     {remainder > 0
-                      ? <>+<span className="num">{remainder.toFixed(2)}</span>kg te kort — voeg kleinere platen toe</>
-                      : <><span className="num">{remainder.toFixed(2)}</span>kg te zwaar</>}
+                      ? <>+<span className="num">{nl(remainder)}</span> kg te kort — voeg kleinere platen toe</>
+                      : <><span className="num">{nl(Math.abs(remainder))}</span> kg te zwaar</>}
                   </p>
                 )}
               </div>

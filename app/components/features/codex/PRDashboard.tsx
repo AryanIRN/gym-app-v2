@@ -5,6 +5,7 @@ import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
 import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface PRRecord {
   oefening: string;
@@ -165,11 +166,11 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
           <div style={{ position: 'absolute', top: -30, right: -20, width: 120, height: 120, borderRadius: 999, background: 'var(--gold-glow)', filter: 'blur(50px)', opacity: 0.5 }} />
           <Eyebrow icon="trophy" color="var(--gold-text)">Zwaarste lift ooit</Eyebrow>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 10 }}>
-            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}>{best.gewicht}<span style={{ fontSize: 22 }}>kg</span></p>
+            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}>{nl(best.gewicht)}<span style={{ fontSize: 22 }}>kg</span></p>
             <p style={{ fontSize: 17, fontWeight: 600, paddingBottom: 8 }}>{best.oefening}</p>
           </div>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>
-            <span className="num">{best.gewicht}</span>kg × <span className="num">{best.reps}</span> · {fmtDate(best.datum)}
+            <span className="num">{nl(best.gewicht)}</span>kg × <span className="num">{best.reps}</span> · {fmtDate(best.datum)}
           </p>
         </div>
       )}
@@ -232,13 +233,13 @@ function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void
         </div>
         <p className="row-meta">
           {p.gainKg > 0
-            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{Math.round(p.gainKg * 10) / 10} kg</span> sinds vorige · {fmtDate(p.datum)}</>
+            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{nl(p.gainKg, 1)} kg</span> sinds vorige · {fmtDate(p.datum)}</>
             : <>Eerste record · {fmtDate(p.datum)}</>}
         </p>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{p.gewicht}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
-        <p className="row-meta num" style={{ marginTop: 3 }}>×{p.reps} · e1RM {p.e1rm}</p>
+        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{nl(p.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
+        <p className="row-meta num" style={{ marginTop: 3 }}>×{p.reps} · e1RM {nl(p.e1rm)}</p>
       </div>
     </button>
   )

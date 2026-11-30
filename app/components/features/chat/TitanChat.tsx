@@ -1,9 +1,10 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { buildAiContext } from '@/lib/aiContext'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
-import { Icon, ScreenTitle } from '@/app/components/ui/titan'
+import { Icon, ScreenTitle, TitanMark } from '@/app/components/ui/titan'
 
 // Markdown formatter
 const formatMessage = (text: string) => {
@@ -29,7 +30,11 @@ interface ChatMessage {
   debug?: string
 }
 
-const SUGGESTIONS = ['Maak een push schema', 'Hoe forceer ik bench progressie?', 'Analyseer mijn week']
+const SUGGESTIONS: { text: string; icon: string }[] = [
+  { text: 'Maak een push schema', icon: 'layers' },
+  { text: 'Hoe forceer ik bench progressie?', icon: 'trendUp' },
+  { text: 'Analyseer mijn week', icon: 'chart' },
+]
 
 export default function TitanChat({ currentUser }: { currentUser: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -179,18 +184,13 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   const showTyping = loading && messages[messages.length - 1]?.role === 'user'
 
   return (
-    <div className="page" style={{ paddingBottom: 200, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div className="page" style={{ paddingBottom: 220, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <ScreenTitle
         eyebrow="Jouw coach"
         title="TITAN AI"
         right={
-          <button
-            onClick={clearHistory}
-            className="avatar anim-up"
-            title="Chat wissen"
-            style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)' }}
-          >
-            <Icon name="sparkles" size={18} color="var(--accent-text)" />
+          <button onClick={clearHistory} className="btn btn-ghost btn-sm anim-up" aria-label="Nieuw gesprek (chat wissen)">
+            <Icon name="refresh" size={14} /> Nieuw
           </button>
         }
       />
@@ -205,6 +205,10 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
             const mine = m.role === 'user'
             return (
               <div key={i} className="anim-up" style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, maxWidth: '100%', flexDirection: mine ? 'row-reverse' : 'row' }}>
+                {!mine && (
+                  <span className="coach-avatar" aria-hidden="true"><TitanMark size={15} glow={false} /></span>
+                )}
                 <div
                   style={{
                     maxWidth: '82%',
@@ -220,6 +224,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                   }}
                 >
                   {mine ? m.content : <div>{formatMessage(m.content)}</div>}
+                </div>
                 </div>
                 {/* debug-label (alleen eigenaar): welk spoor/model/key dit antwoord gaf */}
                 {!mine && m.debug && currentUser === 'Aryan' && (
@@ -248,73 +253,53 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
 
       {/* Suggestiechips bij korte/lege conversatie */}
       {!loadingHistory && messages.length <= 1 && (
-        <div className="anim-up d2" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-          {SUGGESTIONS.map((s, i) => (
-            <button
-              key={i}
-              className="chip"
-              onClick={() => sendMessage(s)}
-              disabled={loading}
-              style={{ background: 'var(--surface)', border: '1px solid var(--line)', color: 'var(--text-2)', padding: '9px 13px' }}
-            >
-              {s}
-            </button>
-          ))}
+        <div className="anim-up d2" style={{ marginTop: 'var(--s-5)' }}>
+          <p className="form-label" style={{ marginTop: 0 }}>Probeer bijvoorbeeld</p>
+          <div className="card list">
+            {SUGGESTIONS.map((sg, i) => (
+              <button key={i} className="list-row" onClick={() => sendMessage(sg.text)} disabled={loading}>
+                <span className="icon-badge sm accent"><Icon name={sg.icon} size={15} /></span>
+                <span className="row-main row-title" style={{ fontSize: 14.5, fontWeight: 500 }}>{sg.text}</span>
+                <Icon name="arrowR" size={16} color="var(--text-3)" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Inputbalk — vast onderaan (blijft staan bij scrollen), met de
-          model-schakelaar ín de balk, net als andere AI-apps. */}
-      <div style={{ position: 'fixed', left: 'var(--gut)', right: 'var(--gut)', bottom: 96, zIndex: 30 }}>
-        <div style={{
-          background: 'var(--surface)', border: '1px solid var(--line-strong)',
-          borderRadius: 24, padding: '8px 8px 8px 16px',
-          boxShadow: '0 8px 30px rgba(0,0,0,0.35)',
-        }}>
-          <input
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
-            placeholder="Vraag je coach…"
-            disabled={loading}
-            style={{ width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontFamily: 'var(--font-ui)', padding: '6px 2px 10px' }}
-          />
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-            {currentUser === 'Aryan' ? (
-              <div className="seg" style={{ width: 132, padding: 2, flexShrink: 0 }}>
-                <button
-                  className={tier === 'free' ? 'on' : ''}
-                  onClick={() => chooseTier('free')}
-                  disabled={loading}
-                  style={{ fontSize: 11, padding: '5px 6px' }}
-                >
-                  Gratis
-                </button>
-                <button
-                  className={tier === 'paid' ? 'on' : ''}
-                  onClick={() => chooseTier('paid')}
-                  disabled={loading}
-                  style={{
-                    fontSize: 11, padding: '5px 6px',
-                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3,
-                    ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold-text)' } : {}),
-                  }}
-                >
-                  <Icon name="zap" size={10} /> Pro
-                </button>
-              </div>
-            ) : <span />}
-            <button
-              className="fab"
-              onClick={() => sendMessage()}
-              disabled={loading || !input.trim()}
-              style={{ width: 38, height: 38, margin: 0, border: 'none', boxShadow: 'none', opacity: loading || !input.trim() ? 0.4 : 1, flexShrink: 0 }}
-            >
-              <Icon name="send" size={17} color="var(--on-accent)" />
+      {/* Invoerbalk: via een portal in de app-shell, zodat hij echt onderaan
+          vast staat (in het scrollgebied werkt position:fixed niet door de animatie). */}
+      {typeof document !== 'undefined' && document.querySelector('.titan') && createPortal(
+        <div className="chat-dock">
+          {currentUser === 'Aryan' && (
+            <div className="seg" style={{ width: 132, padding: 2, marginBottom: 'var(--s-2)' }}>
+              <button className={tier === 'free' ? 'on' : ''} onClick={() => chooseTier('free')} disabled={loading} style={{ fontSize: 11, padding: '5px 6px' }}>Gratis</button>
+              <button
+                className={tier === 'paid' ? 'on' : ''}
+                onClick={() => chooseTier('paid')}
+                disabled={loading}
+                style={{ fontSize: 11, padding: '5px 6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3, ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold-text)' } : {}) }}
+              >
+                <Icon name="zap" size={10} /> Pro
+              </button>
+            </div>
+          )}
+          <div className="chat-input">
+            <input
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
+              placeholder="Vraag je coach…"
+              disabled={loading}
+              aria-label="Bericht aan je coach"
+            />
+            <button className="chat-send" onClick={() => sendMessage()} disabled={loading || !input.trim()} aria-label="Versturen">
+              <Icon name="send" size={16} />
             </button>
           </div>
-        </div>
-      </div>
+        </div>,
+        document.querySelector('.titan')!,
+      )}
     </div>
   )
 }

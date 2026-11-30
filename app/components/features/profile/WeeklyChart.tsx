@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
+import { volume } from '@/lib/format'
 
 interface WeeklyChartProps {
   currentUser: string
@@ -76,7 +77,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
   const todayStr = toLocalDateString(new Date())
 
   const formatValue = (n: number, m: Metric) => {
-    if (m === 'volume') return n >= 1000 ? `${(n / 1000).toFixed(1)}t` : `${Math.round(n)}kg`
+    if (m === 'volume') { const v = volume(n); return `${v.value} ${v.unit}` }
     if (m === 'duration') return `${n}m`
     return `${n}`
   }
