@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SubBack, SectionHead, EmptyState, IconBadge } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface FLog {
   oefening_naam: string
@@ -58,7 +59,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
       const prs = [...byEx.values()].sort((a, b) => b.w - a.w).slice(0, 6)
       const recent = [...byDate.keys()].sort((a, b) => b.localeCompare(a)).slice(0, 5).map(datum => ({
         datum,
-        items: byDate.get(datum)!.slice(0, 4).map(x => `${x.naam} · ${x.w} kg × ${x.r}`),
+        items: byDate.get(datum)!.slice(0, 4).map(x => `${x.naam} · ${nl(x.w)} kg × ${x.r}`),
       }))
       setSummary({ sessions: days.size, prs, recent })
       setState('ready')
@@ -122,7 +123,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
                     <IconBadge icon={i === 0 ? 'trophy' : 'dumbbell'} tone={i === 0 ? 'gold' : 'neutral'} size="sm" />
                     <div className="row-main"><p className="row-title" style={{ fontSize: 14.5 }}>{pr.naam}</p></div>
                     <p className="num" style={{ fontSize: 18, flexShrink: 0, color: i === 0 ? 'var(--gold-text)' : 'var(--text)' }}>
-                      {pr.w}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg × {pr.r}</span>
+                      {nl(pr.w)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg × {pr.r}</span>
                     </p>
                   </div>
                 ))}

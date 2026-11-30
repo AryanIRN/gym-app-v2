@@ -2,6 +2,7 @@
 import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface PRCardProps {
   exercise: string
@@ -78,7 +79,7 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
           <span className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.25em' }}>Nieuw record</span>
 
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold-text)' }}>{weight}</span>
+            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold-text)' }}>{nl(weight)}</span>
             <span className="num" style={{ fontSize: 28, color: 'var(--gold-2)' }}>kg</span>
           </div>
 

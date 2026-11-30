@@ -7,10 +7,10 @@ import { fetchAllLogs } from '@/lib/logs'
 import { computeBadgeStats, computeBadges, BadgeLog, BadgeStatus } from '@/lib/badges'
 import { Icon, Ring, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
+import { nl } from '@/lib/format'
 
 function fmtValue(b: BadgeStatus): string {
-  const fmt = (n: number) => (b.big ? n.toLocaleString('nl-NL') : String(n))
-  return `${fmt(Math.min(b.value, b.target))} / ${fmt(b.target)}`
+  return `${nl(Math.min(b.value, b.target), 0)} / ${nl(b.target, 0)}`
 }
 
 export default function BadgeGallery({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
@@ -118,7 +118,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
                 width: 74, height: 74, borderRadius: 22, margin: '0 auto 14px',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: selectedBadge.unlocked ? 'var(--gold-soft)' : 'var(--surface-2)',
-                border: '1px solid ' + (selectedBadge.unlocked ? 'rgba(245,180,60,0.35)' : 'var(--line)'),
+                border: '1px solid ' + (selectedBadge.unlocked ? 'var(--gold-line)' : 'var(--line)'),
                 boxShadow: selectedBadge.unlocked ? '0 0 32px var(--gold-glow)' : 'none',
               }}>
                 <Icon name={selectedBadge.icon} size={32} color={selectedBadge.unlocked ? selectedBadge.color : 'var(--text-4)'} />
@@ -180,8 +180,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
                     style={{
                       padding: '13px 8px', textAlign: 'center', cursor: 'pointer',
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
-                      borderColor: isSelected ? 'var(--accent-line)' : on ? 'rgba(245,180,60,0.22)' : 'var(--line)',
-                      opacity: on ? 1 : 0.55,
+                      borderColor: isSelected ? 'var(--accent-line)' : on ? 'var(--gold-line)' : 'var(--line)',
                       fontFamily: 'var(--font-ui)',
                     }}
                   >
@@ -189,16 +188,22 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
                       width: 40, height: 40, borderRadius: 12,
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       background: on ? 'var(--gold-soft)' : 'var(--surface-2)',
-                      border: '1px solid ' + (on ? 'rgba(245,180,60,0.3)' : 'var(--line)'),
+                      border: '1px solid ' + (on ? 'var(--gold-line)' : 'var(--line)'),
                       boxShadow: on ? '0 0 14px var(--gold-glow)' : 'none',
                     }}>
-                      <Icon name={b.icon} size={18} color={on ? b.color : 'var(--text-4)'} />
+                      <Icon name={b.icon} size={18} color={on ? b.color : 'var(--text-3)'} />
                     </div>
-                    <p style={{ fontSize: 11, fontWeight: 600, lineHeight: 1.2, color: on ? 'var(--text)' : 'var(--text-3)' }}>
+                    <p style={{ fontSize: 11.5, fontWeight: 600, lineHeight: 1.2, color: on ? 'var(--text)' : 'var(--text-2)' }}>
                       {b.naam}
                     </p>
                     {!on && (
-                      <p className="num" style={{ fontSize: 9, color: 'var(--text-4)' }}>{fmtValue(b)}</p>
+                      <>
+                        {/* voortgang i.p.v. alleen een vervaagde tegel */}
+                        <div className="badge-bar" aria-hidden="true">
+                          <i style={{ width: `${Math.min(100, (b.value / b.target) * 100)}%` }} />
+                        </div>
+                        <p className="num" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{fmtValue(b)}</p>
+                      </>
                     )}
                   </button>
                 )

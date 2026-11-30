@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 // DE ULTIEME LIJST MET SPECIFIEKE DINGEN
 const TITAN_OBJECTS = [
@@ -141,7 +142,7 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
                 textShadow: rank.glow ? '0 0 18px var(--accent-glow)' : undefined,
               }}
             >
-              {displayVolume.toLocaleString()}
+              {nl(displayVolume, 0)}
             </span>
             <span className="eyebrow" style={{ color: 'var(--text-3)' }}>kg</span>
           </div>
@@ -150,7 +151,7 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
           <p className="sub" style={{ marginTop: 6, color: 'var(--text-2)', fontSize: 12.5 }}>
             Dat is gelijk aan{' '}
             <span style={{ color: 'var(--text)', fontWeight: 600 }}>
-              <span className="num">{count}</span>x {objectLabel}
+              <span className="num">{nl(count, 1)}</span>× {objectLabel}
             </span>.
           </p>
         </div>

@@ -1,6 +1,7 @@
 'use client'
 
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface WarmupWizardProps {
   targetWeight: number
@@ -82,7 +83,7 @@ export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProp
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-                          <span className="num" style={{ fontSize: 20, color: 'var(--text)' }}>{s.weight}</span>
+                          <span className="num" style={{ fontSize: 20, color: 'var(--text)' }}>{nl(s.weight)}</span>
                           <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span>
                       </div>
                   </div>

@@ -2,6 +2,7 @@
 import { useState, useEffect, type CSSProperties } from 'react'
 import { ScreenTitle, SubBack, EmptyState } from '@/app/components/ui/titan'
 import { rank, METRIC_LABEL, type Metric, type Period, type RankEntry } from '@/lib/leaderboard'
+import { nl, volume } from '@/lib/format'
 
 
 // allow the `--stack` CSS custom property in inline styles
@@ -34,8 +35,8 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
   const unit = METRIC_LABEL[metric].unit
   const subLabel = METRIC_LABEL[metric].sub(period)
   const eyebrow = period === 'week' ? 'Deze week' : 'All-time'
-  const fmt = (n: number) => (metric === 'volume' && n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') : String(n))
-  const fmtUnit = (n: number) => (metric === 'volume' && n >= 1000 ? 't' : unit)
+  const fmt = (n: number) => (metric === 'volume' ? volume(n).value : nl(n))
+  const fmtUnit = (n: number) => (metric === 'volume' ? volume(n).unit : unit)
 
   // top-3 podium, ordered [silver, gold, bronze] so #1 sits in the center
   const podium = [ranking[1], ranking[0], ranking[2]]

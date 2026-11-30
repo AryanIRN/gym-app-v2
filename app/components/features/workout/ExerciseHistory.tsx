@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { SetData } from '@/app/types'
 import { Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface Props {
   currentUser: string
@@ -92,7 +93,7 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
 
                 {/* weight × reps (or gelukt/niet for a PR attempt) */}
                 <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                  <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{s.gewicht}</span>
+                  <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{nl(s.gewicht)}</span>
                   <span style={{ fontSize: 11, color: 'var(--text-4)' }}>kg</span>
                   {pr ? (
                     <span className="num" style={{ fontSize: 14, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>

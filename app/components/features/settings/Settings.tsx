@@ -1,8 +1,9 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { CHANGELOG_VERSION } from '@/lib/changelog'
 import { applyModePref, readModePref, type ModePref } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
-import { Icon, Eyebrow, ScreenTitle, SubBack } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, ScreenTitle, SubBack, SectionHead, ListRow } from '@/app/components/ui/titan'
 
 interface SettingsProps {
   weeklyGoal: number;
@@ -220,6 +221,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         </div>
       </div>
 
+      <div className="anim-up d2" style={{ marginBottom: 'calc(var(--s-2) - var(--stack))' }}><SectionHead icon="sparkles">Uiterlijk</SectionHead></div>
+
       {/* thema-kiezer */}
       <div className="card anim-up d2">
         <Eyebrow icon="layers">Thema</Eyebrow>
@@ -354,6 +357,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
           </div>
         </div>
       </div>
+      <div className="anim-up d3" style={{ marginBottom: 'calc(var(--s-2) - var(--stack))' }}><SectionHead icon="dumbbell">Training</SectionHead></div>
+
       {/* weekly goal */}
       <div className="card anim-up d3">
         <Eyebrow icon="target">Wekelijks doel</Eyebrow>
@@ -404,7 +409,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
       {/* weekly blueprint */}
       <div className="card anim-up d5">
-        <Eyebrow icon="calendar">Wekelijkse blueprint</Eyebrow>
+        <Eyebrow icon="calendar">Weekschema</Eyebrow>
         <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Je standaard schema</p>
 
         {loadingBlueprint ? (
@@ -472,27 +477,12 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         )}
       </div>
 
-      {/* rondleiding opnieuw bekijken */}
-      <button
-        className="anim-up d6"
-        onClick={() => window.dispatchEvent(new Event('titan-open-intro'))}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12,
-          padding: '12px', color: 'var(--text-2)', cursor: 'pointer',
-          fontFamily: 'var(--font-ui)', fontWeight: 600, fontSize: 13.5,
-        }}
-      >
-        <Icon name="play" size={14} /> Rondleiding opnieuw bekijken
-      </button>
+      <div className="anim-up d6" style={{ marginBottom: 'calc(var(--s-2) - var(--stack))' }}><SectionHead icon="settings">App</SectionHead></div>
+      <div className="card list anim-up d6">
+        <ListRow icon="play" title="Rondleiding opnieuw bekijken" onClick={() => window.dispatchEvent(new Event('titan-open-intro'))} />
+        <ListRow icon="sparkles" title="Wat is er nieuw" meta={`Versie ${CHANGELOG_VERSION}`} onClick={() => window.dispatchEvent(new Event('titan-open-whatsnew'))} />
+      </div>
 
-      <button
-        className="sub anim-up d6"
-        onClick={() => window.dispatchEvent(new Event('titan-open-whatsnew'))}
-        style={{ textAlign: 'center', color: 'var(--text-4)', fontSize: 11, background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-ui)' }}
-      >
-        TITAN · v2.1 — wat is er nieuw?
-      </button>
     </div>
   )
 }
