@@ -17,10 +17,13 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '2.9',
     date: '3 december 2026',
-    features: [],
+    features: [
+      'Rustdag: staat er vandaag niets in je Weekschema, dan zie je dat het je rustdag is en wanneer je volgende training is.',
+    ],
     fixes: [
       'Trainingstijd van een schema wordt nu opgeslagen als je afrondt (telt mee in Vandaag, je weekoverzicht en badges).',
       'De klok in een schema loopt niet meer achter als je scherm uit gaat of je even een andere app opent.',
+      'Een ingeplande training op een andere dag liet "Gepland · vandaag" zien.',
     ],
   },
   {
