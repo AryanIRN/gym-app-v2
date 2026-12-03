@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Reorder } from 'framer-motion'
 import { celebrate } from '@/lib/celebrate'
+import { supabase } from '@/lib/supabase'
 import { isBarbellExercise } from '@/lib/exercises'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { useToast } from '@/app/components/ui/Toast'
@@ -38,6 +39,8 @@ interface Props {
 }
 
 const genId = () => Math.random().toString(36).substring(2, 11)
+/** Huidige tijd; buiten het component zodat de React-linter het niet als render-werk ziet. */
+const nowMs = () => Date.now()
 
 type CleanSet = { gewicht: number; reps: number; type: string; status?: string }
 
@@ -104,12 +107,17 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   const currentExercise = exercises[currentIndex]
 
-  // session elapsed clock (presentation only)
+  // Sessieklok: gerekend vanaf het starttijdstip, zodat hij klopt ook als de
+  // telefoon de app pauzeert (scherm uit, andere app). Bij afronden opgeslagen.
+  // starttijd één keer vastgelegd bij het openen van de sessie
+  const [startedAt] = useState(() => Date.now())
   useEffect(() => {
     if (completed) return
-    const id = setInterval(() => setElapsed(e => e + 1), 1000)
-    return () => clearInterval(id)
-  }, [completed])
+    const tick = () => setElapsed(Math.floor((Date.now() - startedAt) / 1000))
+    const id = setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+  }, [completed, startedAt])
 
   useEffect(() => {
     if (!currentExercise) return
@@ -293,8 +301,37 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     const cleaned = cleanSets(sets)
     const ok = await saveCurrentExercise(cleaned)
     if (!ok) return
+    const endedAt = nowMs()
+    setElapsed(Math.floor((endedAt - startedAt) / 1000))
     setShowFinishSheet(false)
     setCompleted(true)
+    await saveSessionTime(endedAt)
+  }
+
+  /**
+   * Trainingstijd opslaan (workout_sessions), zodat de minuten in de Vandaag-kaart,
+   * het weekoverzicht en de badges meetellen. Niet als de losse sessie-timer op het
+   * dashboard al loopt (die slaat zelf op; anders tellen minuten dubbel), en niet
+   * voor sessies korter dan een minuut. Offline gaat dit via de wachtrij.
+   */
+  const saveSessionTime = async (endedAt: number) => {
+    const seconds = Math.floor((endedAt - startedAt) / 1000)
+    if (seconds < 60) return
+    let manualTimerRunning = false
+    try { manualTimerRunning = !!localStorage.getItem('titan_session_timer') } catch { /* ignore */ }
+    if (manualTimerRunning) return
+    const { error } = await supabase.from('workout_sessions').insert({
+      username: currentUser,
+      datum: selectedDate,
+      started_at: new Date(startedAt).toISOString(),
+      ended_at: new Date(endedAt).toISOString(),
+    })
+    if (error) {
+      console.error('Trainingstijd opslaan mislukt:', error)
+      toast({ message: 'Je sets zijn opgeslagen, maar de trainingstijd niet' })
+      return
+    }
+    onLogSaved?.()
   }
 
   /* ─────────────────────────  COMPLETED SUMMARY  ───────────────────────── */
