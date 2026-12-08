@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface PRCardProps {
   exercise: string
@@ -13,6 +14,7 @@ interface PRCardProps {
 }
 
 export default function PRCard({ exercise, weight, reps, date, onClose }: PRCardProps) {
+  useBackHandler(true, onClose)
   const cardRef = useRef<HTMLDivElement>(null)
   // Guard against bad rep values (e.g. a stray negative) — only show a sensible count.
   const safeReps = Number.isFinite(reps) && reps > 0 ? Math.round(reps) : null

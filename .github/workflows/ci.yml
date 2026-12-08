@@ -56,3 +56,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: supabase/tests/run_rls_tests.sh
+
+  e2e:
+    name: Eind-tot-eindtests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # de echte productie-build, maar tegen e2e/mock-supabase.mjs
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54329
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: e2e-anon-key
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+      - name: Trace bewaren als een test faalt
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7

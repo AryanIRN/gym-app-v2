@@ -10,6 +10,7 @@ import { Icon, Ring, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/t
 import { useToast } from '@/app/components/ui/Toast'
 import { compact } from '@/lib/format'
 import CountUp from '@/app/components/ui/CountUp'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 function fmtValue(b: BadgeStatus): string {
   return `${compact(Math.min(b.value, b.target))} / ${compact(b.target)}`
@@ -18,6 +19,7 @@ function fmtValue(b: BadgeStatus): string {
 export default function BadgeGallery({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
   const [badges, setBadges] = useState<BadgeStatus[] | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  useBackHandler(selected !== null, () => setSelected(null))
   const toast = useToast()
 
   useEffect(() => {

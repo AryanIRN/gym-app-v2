@@ -7,6 +7,7 @@ import { nl } from '@/lib/format'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { todayLocal } from '@/lib/date'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 import {
   WarRoomConfig, WarRoomPhase, PhaseKind,
   DEFAULT_WAR_ROOM_CONFIG, starterWarRoomConfig, saveWarRoomConfig, phaseLabel, fmtPhaseDates,
@@ -169,6 +170,7 @@ export default function ConfigEditor({
   onClose: () => void
   onSaved: (cfg: WarRoomConfig) => void
 }) {
+  useBackHandler(true, onClose)
   const [draft, setDraft] = useState<WarRoomConfig>(() => JSON.parse(JSON.stringify(config)))
   const [openPhase, setOpenPhase] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)

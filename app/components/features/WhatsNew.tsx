@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '@/app/components/ui/titan'
 import { CHANGELOG, CHANGELOG_VERSION } from '@/lib/changelog'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 const SEEN_KEY = 'titan_whatsnew_seen'
 
@@ -32,6 +33,8 @@ export default function WhatsNew() {
     setOpen(false)
     try { localStorage.setItem(SEEN_KEY, CHANGELOG_VERSION) } catch { /* ignore */ }
   }
+
+  useBackHandler(open, close)
 
   if (!open || typeof document === 'undefined') return null
   const entry = CHANGELOG[0]
