@@ -129,15 +129,15 @@ function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: Chart
           background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 8, padding: '3px 9px',
         }}>
           <span className="num" style={{ fontSize: 13, color }}>{fmtKg(points[active].v)}</span>
-          <span style={{ fontSize: 9, color: 'var(--text-4)' }}>kg</span>
+          <span style={{ fontSize: 9, color: 'var(--text-3)' }}>kg</span>
           <span className="sub" style={{ fontSize: 10, color: 'var(--text-3)' }}>{fmtDate(points[active].date)}</span>
         </div>
       )}
 
       <div style={{ position: 'relative' }}>
         {/* y-axis hints so de schaal nooit gokwerk is */}
-        <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-4)', pointerEvents: 'none' }}>{fmtKg(max)}</span>
-        <span className="num" style={{ position: 'absolute', bottom: 2, left: 2, fontSize: 9.5, color: 'var(--text-4)', pointerEvents: 'none' }}>{fmtKg(min)}</span>
+        <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-3)', pointerEvents: 'none' }}>{fmtKg(max)}</span>
+        <span className="num" style={{ position: 'absolute', bottom: 2, left: 2, fontSize: 9.5, color: 'var(--text-3)', pointerEvents: 'none' }}>{fmtKg(min)}</span>
 
         <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block' }}>
           <defs>
@@ -219,7 +219,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
           </p>
         </div>
         <span className="num" style={{ color: s.isPR ? 'var(--gold-text)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
-          {nl(s.peak)}<span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
+          {nl(s.peak)}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>kg</span>
         </span>
         <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
       </div>
@@ -261,7 +261,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
                   </span>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
                     <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{set.gewicht}</span>
-                    <span style={{ fontSize: 10, color: 'var(--text-4)' }}>kg</span>
+                    <span style={{ fontSize: 10, color: 'var(--text-3)' }}>kg</span>
                     {pr ? (
                       <span className="num" style={{ fontSize: 13, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
                     ) : (
@@ -385,8 +385,8 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
           <>
             <LineChart points={chart} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(chart[0]?.date ?? null)}</span>
-              <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmtDate(chart[chart.length - 1]?.date ?? null)}</span>
+              <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmtDate(chart[0]?.date ?? null)}</span>
+              <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmtDate(chart[chart.length - 1]?.date ?? null)}</span>
             </div>
           </>
         ) : (
@@ -528,12 +528,14 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
     fetchData()
   }, [currentUser])
 
-  useEffect(() => {
-    if (initialExerciseName && exercises.length > 0) {
-      const target = exercises.find(ex => nameKey(ex.naam) === nameKey(initialExerciseName))
-      if (target) setSelectedExercise(target)
-    }
-  }, [initialExerciseName, exercises])
+  // Openen op een bepaalde oefening (bv. vanuit een log): één keer zodra de lijst
+  // er is. Tijdens het renderen i.p.v. in een effect → geen extra render-ronde.
+  const [autoOpened, setAutoOpened] = useState<string | null>(null)
+  if (initialExerciseName && exercises.length > 0 && autoOpened !== initialExerciseName) {
+    setAutoOpened(initialExerciseName)
+    const target = exercises.find(ex => nameKey(ex.naam) === nameKey(initialExerciseName))
+    if (target) setSelectedExercise(target)
+  }
 
   const cats = useMemo(() => {
     const set = new Set<string>()

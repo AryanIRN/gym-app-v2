@@ -68,7 +68,7 @@ export default function AuthPage() {
   }
 
   return (
-    <div
+    <main
       style={{
         minHeight: '100dvh',
         background: 'var(--bg)',
@@ -95,7 +95,7 @@ export default function AuthPage() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <TitanMark size={34} />
-            <span
+            <h1
               className="num"
               style={{
                 fontSize: 34,
@@ -103,10 +103,11 @@ export default function AuthPage() {
                 textTransform: 'uppercase',
                 color: 'var(--text)',
                 lineHeight: 1,
+                margin: 0,
               }}
             >
               Titan
-            </span>
+            </h1>
           </div>
           <p className="eyebrow">
             {mode === 'login' ? 'Welkom terug, Atleet' : 'Maak je account aan'}
@@ -179,6 +180,6 @@ export default function AuthPage() {
           {mode === 'login' ? 'Nog geen account? Registreer' : 'Al een account? Log in'}
         </button>
       </div>
-    </div>
+    </main>
   )
 }

@@ -99,7 +99,7 @@ export const ProgressCard = ({
           <i style={{ width: `${percentage}%`, background: barColor }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
-          <span className="num sub" style={{ color: 'var(--text-4)' }}>Start {nl(base)} kg</span>
+          <span className="num sub" style={{ color: 'var(--text-3)' }}>Start {nl(base)} kg</span>
           <span className="num sub gold">{percentage}%</span>
         </div>
       </div>
@@ -128,7 +128,7 @@ export const ClimbCard = ({
           const reached = l.weight >= goal
           return (
             <div key={i} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
-              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{nl(l.weight)}</span>
+              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-3)' }}>{nl(l.weight)}</span>
               <div
                 style={{
                   width: '100%',
@@ -141,7 +141,7 @@ export const ClimbCard = ({
                   transition: 'all .4s var(--ease)',
                 }}
               />
-              <span className="eyebrow" style={{ fontSize: 9, color: l.active ? 'var(--text-2)' : 'var(--text-4)' }}>{l.label}</span>
+              <span className="eyebrow" style={{ fontSize: 9, color: l.active ? 'var(--text-2)' : 'var(--text-3)' }}>{l.label}</span>
             </div>
           )
         })}

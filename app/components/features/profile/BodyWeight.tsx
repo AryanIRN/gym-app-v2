@@ -27,8 +27,8 @@ function WeightChart({ data }: { data: Entry[] }) {
   const last = pts[pts.length - 1]
   return (
     <div style={{ position: 'relative' }}>
-      <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-4)' }}>{nl(max)}kg</span>
-      <span className="num" style={{ position: 'absolute', bottom: 18, left: 2, fontSize: 9.5, color: 'var(--text-4)' }}>{min}kg</span>
+      <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-3)' }}>{nl(max)}kg</span>
+      <span className="num" style={{ position: 'absolute', bottom: 18, left: 2, fontSize: 9.5, color: 'var(--text-3)' }}>{min}kg</span>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block' }}>
         <defs>
           <linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1">
@@ -41,8 +41,8 @@ function WeightChart({ data }: { data: Entry[] }) {
         {last && <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-        <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmt(data[0].datum)}</span>
-        <span className="sub" style={{ color: 'var(--text-4)', fontSize: 11 }}>{fmt(data[data.length - 1].datum)}</span>
+        <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmt(data[0].datum)}</span>
+        <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmt(data[data.length - 1].datum)}</span>
       </div>
     </div>
   )
@@ -144,7 +144,7 @@ export default function BodyWeight({ currentUser, onBack }: { currentUser: strin
               className="input-bare"
               style={{ flex: 1, minWidth: 0, width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 18, fontFamily: 'var(--font-num)', fontWeight: 700, padding: '12px 0' }}
             />
-            <span className="sub" style={{ color: 'var(--text-4)', flexShrink: 0 }}>kg</span>
+            <span className="sub" style={{ color: 'var(--text-3)', flexShrink: 0 }}>kg</span>
           </div>
           <button className="btn btn-primary" onClick={save} disabled={saving || !input.trim()} style={{ padding: '0 18px', flexShrink: 0 }}>
             {saving ? '…' : 'Log'}
@@ -200,7 +200,7 @@ export default function BodyWeight({ currentUser, onBack }: { currentUser: strin
                 const d = next ? Math.round((e.gewicht - next.gewicht) * 10) / 10 : 0
                 return (
                   <div key={e.datum} className="card" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 15px' }}>
-                    <span className="num" style={{ fontSize: 16, width: 70 }}>{nl(e.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-4)' }}>kg</span></span>
+                    <span className="num" style={{ fontSize: 16, width: 70 }}>{nl(e.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></span>
                     <span className="sub" style={{ flex: 1, color: 'var(--text-3)' }}>{fmt(e.datum)}</span>
                     {next && d !== 0 && (
                       <WeightDelta d={d} goal={goal} />

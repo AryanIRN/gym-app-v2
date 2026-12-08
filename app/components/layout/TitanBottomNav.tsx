@@ -36,13 +36,18 @@ export default function TitanBottomNav({ currentView, setCurrentView, editingLog
   const isChat = currentView === 'chat'
 
   return (
-    <nav className="nav">
+    <nav className="nav" aria-label="Hoofdmenu">
       <div className="nav-inner" style={{ justifyContent: 'space-between', padding: '9px 28px' }}>
-        <button className={'nav-btn ' + (isChat ? 'on' : '')} onClick={() => setCurrentView('chat')} style={{ flex: 'none', width: 64 }}>
+        <button className={'nav-btn ' + (isChat ? 'on' : '')} onClick={() => setCurrentView('chat')} style={{ flex: 'none', width: 64 }} aria-current={isChat ? 'page' : undefined}>
           <Icon name="message" size={22} stroke={isChat ? 2.1 : 1.8} /><span>Coach</span>
         </button>
 
-        <button className={'fab' + (isWorkout ? '' : ' idle')} onClick={() => setCurrentView('workout')}>
+        <button
+          className={'fab' + (isWorkout ? '' : ' idle')}
+          onClick={() => setCurrentView('workout')}
+          aria-label={editingLog ? 'Training — log bewerken' : 'Training'}
+          aria-current={isWorkout ? 'page' : undefined}
+        >
           <Icon
             name={editingLog ? 'pen' : 'dumbbell'}
             size={26}
@@ -51,10 +56,18 @@ export default function TitanBottomNav({ currentView, setCurrentView, editingLog
           />
         </button>
 
-        <button className={'nav-btn ' + (isProfile ? 'on' : '')} onClick={() => setCurrentView('profile')} style={{ flex: 'none', width: 64, position: 'relative' }}>
+        <button
+          className={'nav-btn ' + (isProfile ? 'on' : '')}
+          onClick={() => setCurrentView('profile')}
+          style={{ flex: 'none', width: 64, position: 'relative' }}
+          aria-current={isProfile ? 'page' : undefined}
+        >
           <Icon name="user" size={22} stroke={isProfile ? 2.1 : 1.8} /><span>Profiel</span>
           {friendRequests > 0 && (
-            <span style={{
+            <span className="sr-only">, {friendRequests} {friendRequests === 1 ? 'vriendschapsverzoek' : 'vriendschapsverzoeken'}</span>
+          )}
+          {friendRequests > 0 && (
+            <span aria-hidden="true" style={{
               position: 'absolute', top: 0, right: 12, minWidth: 16, height: 16, padding: '0 4px',
               borderRadius: 999, background: 'var(--red)', color: '#fff', fontSize: 10, fontWeight: 700,
               display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 2px var(--surface)',

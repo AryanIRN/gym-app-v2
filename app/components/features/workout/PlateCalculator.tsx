@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
@@ -67,24 +67,19 @@ function plateHeight(p: number): number {
 }
 
 export default function PlateCalculator({ targetWeight }: Props) {
-  const [bar, setBar] = useState(DEFAULT_BAR)
-  const [plates, setPlates] = useState<number[]>(DEFAULT_PLATES)
+  // alleen in de browser gerenderd (na inloggen) → localStorage direct lezen
+  const [initial] = useState(loadConfig)
+  const [bar, setBar] = useState(initial.bar)
+  const [plates, setPlates] = useState<number[]>(initial.plates)
   const [configOpen, setConfigOpen] = useState(false)
   // standaard ingeklapt; je keuze wordt onthouden
-  const [collapsed, setCollapsed] = useState(true)
-  useEffect(() => {
-    try { if (localStorage.getItem(STORAGE_OPEN) === '1') setCollapsed(false) } catch { /* ignore */ }
-  }, [])
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem(STORAGE_OPEN) !== '1' } catch { return true }
+  })
   const toggleCollapsed = () => setCollapsed(c => {
     try { localStorage.setItem(STORAGE_OPEN, c ? '1' : '0') } catch { /* ignore */ }
     return !c
   })
-
-  useEffect(() => {
-    const cfg = loadConfig()
-    setBar(cfg.bar)
-    setPlates(cfg.plates)
-  }, [])
 
   const perSide = useMemo(
     () => calcPlatesPerSide(targetWeight, bar, plates),
@@ -360,7 +355,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                   )
                 })}
               </div>
-              <p className="sub" style={{ marginTop: 10, color: 'var(--text-4)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
+              <p className="sub" style={{ marginTop: 10, color: 'var(--text-3)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
             </div>
           </div>
         </>,

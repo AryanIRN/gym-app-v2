@@ -203,7 +203,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
             {g.cat && (
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 4px 10px' }}>
                 <p className="eyebrow">{g.cat}</p>
-                <p className="stat-label" style={{ color: 'var(--text-4)' }}>{g.items.length}</p>
+                <p className="stat-label" style={{ color: 'var(--text-3)' }}>{g.items.length}</p>
               </div>
             )}
             <div className="stack" style={{ ['--stack' as string]: '8px' }}>

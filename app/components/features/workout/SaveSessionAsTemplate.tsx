@@ -144,7 +144,7 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
                     style={{ cursor: 'default', color: 'var(--text-2)', maxWidth: '100%' }}
                     title={ex.categorie}
                   >
-                    <span className="num" style={{ fontSize: 11, color: 'var(--text-4)' }}>{i + 1}</span>
+                    <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>{i + 1}</span>
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ex.oefening_naam}</span>
                   </div>
                 ))}

@@ -44,13 +44,11 @@ function formatDuration(seconds: number): string {
 }
 
 export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimerProps) {
-  const [state, setState] = useState<PersistedTimer | null>(null)
+  // alleen in de browser gerenderd (na inloggen) → direct uit localStorage herstellen
+  const [state, setState] = useState<PersistedTimer | null>(loadTimer)
   const [, setTick] = useState(0)
   const confirm = useConfirm()
   const toast = useToast()
-
-  // Restore from storage on mount
-  useEffect(() => { setState(loadTimer()) }, [])
 
   // Persist on every state change
   useEffect(() => { saveTimer(state) }, [state])

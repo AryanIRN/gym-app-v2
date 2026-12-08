@@ -277,7 +277,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                     <p className="sub" style={{ fontSize: 12, marginTop: 7, color: on ? 'var(--text)' : 'var(--text-2)', fontWeight: on ? 700 : 500 }}>
                       {t.name} {on && <Icon name="check" size={11} color="var(--accent-text)" stroke={3} style={{ display: 'inline' }} />}
                     </p>
-                    <p className="sub" style={{ fontSize: 10.5, color: 'var(--text-4)' }}>{t.desc}</p>
+                    <p className="sub" style={{ fontSize: 10.5, color: 'var(--text-3)' }}>{t.desc}</p>
                   </button>
                 )
               })}
@@ -301,7 +301,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
             </div>
           </div>
         ) : (
-          <p className="sub" style={{ color: 'var(--text-4)', fontSize: 11, marginTop: 8 }}>
+          <p className="sub" style={{ color: 'var(--text-3)', fontSize: 11, marginTop: 8 }}>
             &ldquo;{activeTheme?.name}&rdquo; heeft één vaste look. Thema&apos;s met ◐ kun je in licht én donker zetten.
           </p>
         )}

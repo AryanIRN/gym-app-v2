@@ -1,13 +1,16 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { LogEntry } from '@/app/types'
 import { nameMatch } from '@/lib/logs'
 
 export function useWorkoutData(currentUser: string) {
   const [logs, setLogs] = useState<LogEntry[]>([])
+  // volgnummer per opvraging: snel van dag wisselen → alleen het láátste antwoord telt
+  const seq = useRef(0)
 
   const fetchSessionLogs = useCallback(async (date: string) => {
     if (!currentUser) return []
+    const mine = ++seq.current
     const { data, error } = await supabase
       .from('logs')
       .select('*')
@@ -15,7 +18,7 @@ export function useWorkoutData(currentUser: string) {
       .eq('username', currentUser)
       .order('created_at', { ascending: false })
       
-    if (data && !error) {
+    if (data && !error && mine === seq.current) {
       setLogs(data)
     }
     return data || []
@@ -92,7 +95,7 @@ export function useWorkoutData(currentUser: string) {
     }
   }
 
-  const fetchTodayExerciseSets = async (exerciseName: string, selectedDate: string) => {
+  const fetchTodayExerciseSets = useCallback(async (exerciseName: string, selectedDate: string) => {
     const { data } = await supabase
        .from('logs')
        .select('sets_data')
@@ -100,9 +103,9 @@ export function useWorkoutData(currentUser: string) {
        .eq('username', currentUser)
        .eq('datum', selectedDate)
     return data || []
-  }
+  }, [currentUser])
 
-  const fetchAllTimeMax = async (exerciseName: string): Promise<number> => {
+  const fetchAllTimeMax = useCallback(async (exerciseName: string): Promise<number> => {
     const { data } = await supabase
       .from('logs')
       .select('sets_data')
@@ -117,12 +120,12 @@ export function useWorkoutData(currentUser: string) {
       })
     })
     return max
-  }
+  }, [currentUser])
 
-  const fetchExercises = async () => {
+  const fetchExercises = useCallback(async () => {
     const { data } = await supabase.from('oefeningen').select('naam, categorie').order('naam')
     return data || []
-  }
+  }, [])
 
   return {
     logs,

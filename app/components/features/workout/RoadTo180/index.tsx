@@ -104,12 +104,13 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
     return Math.max(0, Math.ceil((target.getTime() - new Date().getTime()) / (1000 * 3600 * 24)))
   }, [config])
 
+  // rust-timer: tikt af en verdwijnt vanzelf na de laatste seconde
+  const timerRunning = timer !== null && timer > 0
   useEffect(() => {
-    let interval: NodeJS.Timeout
-    if (timer !== null && timer > 0) interval = setInterval(() => setTimer(t => (t ? t - 1 : null)), 1000)
-    else if (timer === 0) setTimer(null)
+    if (!timerRunning) return
+    const interval = setInterval(() => setTimer(t => (t && t > 1 ? t - 1 : null)), 1000)
     return () => clearInterval(interval)
-  }, [timer])
+  }, [timerRunning])
 
   const activeSteps = useMemo<RoadStep[]>(() => {
     if (!config || !ph) return []
