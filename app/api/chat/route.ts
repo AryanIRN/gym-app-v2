@@ -1,6 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
-import { supabase } from '@/lib/supabase'
+import { requireUser, clip } from '@/lib/server-auth'
+import { checkDailyQuota, DAILY_LIMIT } from '@/lib/chat-quota'
 
 // Twee sporen: een gratis key (iedereen) en optioneel een betaalde key
 // (alleen de eigenaar, via de Gratis/Pro-schakelaar in de chat). De kennis
@@ -10,9 +11,11 @@ const paidKey = process.env.GEMINI_API_KEY_PAID
 const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
 const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
 
-// Berichten per gebruiker per dag (UTC). De eigenaar is onbeperkt; dit houdt
-// de gratis Gemini-tier (gedeelde dagquota) eerlijk verdeeld over gebruikers.
-const DAILY_LIMIT = Math.max(1, parseInt(process.env.CHAT_DAILY_LIMIT || '15', 10) || 15)
+// Grenzen aan wat een verzoek mag meesturen (kosten en misbruik beperken).
+const MAX_MESSAGE = 4000
+const MAX_CONTEXT = 40000
+const MAX_TURNS = 24
+const MAX_TURN_CHARS = 4000
 
 const SYSTEM = (userContext: string) => `Je bent Titan: een expert kracht- en conditiecoach in een fitness-app. Je denkt als een doorgewinterde personal trainer die deze atleet en zijn cijfers door en door kent.
 
@@ -35,37 +38,30 @@ HARDE REGELS:
 
 export async function POST(req: NextRequest) {
   try {
-    const { message, context, username, tier, history } = await req.json()
+    // Wie is dit? Alleen de gecontroleerde inlog telt, nooit een naam uit de body.
+    const me = await requireUser(req)
+    if (me instanceof Response) return me
+
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') return new Response('Ongeldig verzoek', { status: 400 })
+    const { tier, history } = body as Record<string, unknown>
+    const message = clip((body as Record<string, unknown>).message, MAX_MESSAGE).trim()
+    const context = clip((body as Record<string, unknown>).context, MAX_CONTEXT)
     if (!message) return new Response('message vereist', { status: 400 })
-    if (!username) return new Response('username vereist', { status: 400 })
 
     // Iedereen mag chatten, maar niet-eigenaren hebben een daglimiet zodat de
-    // (gratis) API-quota niet door één gebruiker leeggetrokken wordt.
-    if (username !== 'Aryan') {
-      const dayStart = new Date()
-      dayStart.setUTCHours(0, 0, 0, 0)
-      const { count, error: countError } = await supabase
-        .from('chat_messages')
-        .select('id', { count: 'exact', head: true })
-        .eq('username', username)
-        .eq('role', 'user')
-        .gte('created_at', dayStart.toISOString())
-      if (countError) {
-        console.error('CHAT LIMIT CHECK ERROR:', countError)
-        return new Response('Interne fout', { status: 500 })
-      }
-      // Het huidige bericht is al opgeslagen vóór deze call, dus count telt het mee.
-      if ((count ?? 0) > DAILY_LIMIT) {
-        return new Response(
-          `Daglimiet bereikt (${DAILY_LIMIT} berichten per dag). Morgen staat Titan weer voor je klaar! 💪`,
-          { status: 429 }
-        )
-      }
+    // (gratis) API-quota niet door één gebruiker leeggetrokken wordt. De teller
+    // staat in de database en kan niet gewist worden.
+    if (!me.isOwner && !(await checkDailyQuota(me))) {
+      return new Response(
+        `Daglimiet bereikt (${DAILY_LIMIT} berichten per dag). Morgen staat Titan weer voor je klaar! 💪`,
+        { status: 429 }
+      )
     }
 
     // Pro is owner-only en vereist een geconfigureerde betaalde key;
     // anders stil terugvallen op het gratis spoor.
-    const usePaid = tier === 'paid' && username === 'Aryan' && !!paidKey
+    const usePaid = tier === 'paid' && me.isOwner && !!paidKey
     const activeKey = usePaid ? paidKey : freeKey
     if (!activeKey) {
       return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
@@ -75,17 +71,17 @@ export async function POST(req: NextRequest) {
     const genAI = new GoogleGenerativeAI(activeKey)
     const model = genAI.getGenerativeModel({
       model: activeModel,
-      systemInstruction: SYSTEM(context || '')
+      systemInstruction: SYSTEM(context)
     })
 
     // Gespreksgeschiedenis als echte beurten doorgeven (i.p.v. platte tekst in
     // de prompt) zodat vervolgvragen context behouden. Gemini eist dat de
     // history met een 'user'-beurt begint en netjes alterneert.
-    const turns: { role: string; content: string }[] = Array.isArray(history) ? history : []
+    const turns: { role?: unknown; content?: unknown }[] = Array.isArray(history) ? history.slice(-MAX_TURNS) : []
     const chatHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = []
     for (const t of turns) {
-      const role = t.role === 'model' ? 'model' : 'user'
-      const text = String(t.content || '').trim()
+      const role = t?.role === 'model' ? 'model' : 'user'
+      const text = clip(t?.content, MAX_TURN_CHARS).trim()
       if (!text) continue
       if (chatHistory.length === 0 && role !== 'user') continue // moet met user beginnen
       const last = chatHistory[chatHistory.length - 1]
@@ -117,10 +113,9 @@ export async function POST(req: NextRequest) {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-cache',
         'X-Accel-Buffering': 'no',
-        // Debug: welk spoor/model/key dit antwoord gaf (key = laatste 4 tekens)
+        // Debug: welk spoor/model dit antwoord gaf (geen sleutel-informatie)
         'X-Titan-Tier': usePaid ? 'paid' : 'free',
         'X-Titan-Model': activeModel,
-        'X-Titan-Key': `...${activeKey.slice(-4)}`,
       }
     })
   } catch (err) {

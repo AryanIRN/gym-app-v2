@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
-import { supabase } from '@/lib/supabase'
+import { supabase, authHeaders } from '@/lib/supabase'
 import { buildAiContext } from '@/lib/aiContext'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { Icon, ScreenTitle, TitanMark } from '@/app/components/ui/titan'
@@ -132,8 +132,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
 
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser, tier, history: priorTurns })
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+        body: JSON.stringify({ message: userMsg, context: contextSummary, tier, history: priorTurns })
       })
 
       if (!response.ok) {
@@ -144,11 +144,10 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       }
       if (!response.body) throw new Error('Stream failed')
 
-      // Debug-headers van de server: welk spoor/model/key dit antwoord geeft
+      // Debug-headers van de server: welk spoor/model dit antwoord geeft
       const dbgTier = response.headers.get('X-Titan-Tier')
       const dbgModel = response.headers.get('X-Titan-Model')
-      const dbgKey = response.headers.get('X-Titan-Key')
-      const debug = dbgTier ? `${dbgTier === 'paid' ? 'Pro' : 'Gratis'} · ${dbgModel} · key ${dbgKey}` : undefined
+      const debug = dbgTier ? `${dbgTier === 'paid' ? 'Pro' : 'Gratis'} · ${dbgModel}` : undefined
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()

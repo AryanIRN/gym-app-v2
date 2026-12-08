@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.11'
+export const CHANGELOG_VERSION = '2.12'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.12',
+    date: '8 december 2026',
+    features: [
+      'Beveiliging flink aangescherpt: je data is nu alleen nog zichtbaar voor jou en je vrienden. Niemand kan zich meer als een ander voordoen.',
+      'De ranglijst laat alleen nog jou en je vrienden zien.',
+    ],
+    fixes: [
+      'Uitloggen wist ook de lokale kopie van je data op dit toestel (handig op een gedeelde telefoon).',
+      'Wachtwoorden bij registreren zijn minstens 8 tekens.',
+    ],
+  },
   {
     version: '2.11',
     date: '8 december 2026',

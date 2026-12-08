@@ -1,7 +1,9 @@
 /**
  * Vrienden + privacy. Helpers rond de friends-tabel en de friend_code /
- * is_private velden op user_bio. Privacy wordt — net als de rest van deze
- * app — client-side afgedwongen (permissieve RLS).
+ * is_private velden op user_bio. Privacy wordt in de database afgedwongen
+ * (RLS, zie supabase/migrations/20261208_security_rls.sql): je ziet alleen
+ * logs van geaccepteerde vrienden die niet op privé staan. Zoeken naar
+ * mensen gaat via functies die alleen naam + privé-vlag teruggeven.
  */
 import { supabase } from '@/lib/supabase'
 
@@ -40,10 +42,20 @@ export async function setPrivacy(username: string, isPrivate: boolean): Promise<
   return !error
 }
 
+/** RPC bestaat nog niet (migratie nog niet gedraaid)? Dan de oude manier. */
+const rpcMissing = (e: { code?: string } | null) => !!e && (e.code === 'PGRST202' || e.code === '42883')
+
 /** Zoekt een gebruiker op exacte friend_code of (hoofdletter-ongevoelig) gebruikersnaam. */
 export async function lookupUser(query: string): Promise<FriendInfo | null> {
-  const q = query.trim()
+  const q = query.trim().slice(0, 40)
   if (!q) return null
+
+  const rpc = await supabase.rpc('titan_lookup_user', { q })
+  if (!rpc.error) {
+    const row = (rpc.data as { username: string; is_private: boolean }[] | null)?.[0]
+    return row ? { username: row.username, isPrivate: !!row.is_private } : null
+  }
+  if (!rpcMissing(rpc.error)) return null
 
   const byCode = await supabase.from('user_bio').select('username, is_private').eq('friend_code', q.toUpperCase()).limit(1)
   if (byCode.data && byCode.data[0]) return { username: byCode.data[0].username, isPrivate: !!byCode.data[0].is_private }
@@ -79,8 +91,17 @@ export async function listFriends(username: string): Promise<FriendInfo[]> {
 
 /** Live zoeken naar mensen op (deel van) gebruikersnaam of exacte vriendcode. */
 export async function searchUsers(me: string, query: string): Promise<FriendInfo[]> {
-  const term = query.trim().replace(/[,%()*]/g, '')
+  const term = query.trim().replace(/[,%()*_\\]/g, '').slice(0, 40)
   if (term.length < 1) return []
+
+  const rpc = await supabase.rpc('titan_search_users', { term })
+  if (!rpc.error) {
+    return ((rpc.data as { username: string; is_private: boolean }[] | null) ?? [])
+      .filter(r => r.username && r.username.toLowerCase() !== me.toLowerCase())
+      .map(r => ({ username: r.username, isPrivate: !!r.is_private }))
+  }
+  if (!rpcMissing(rpc.error)) return []
+
   const { data } = await supabase
     .from('user_bio')
     .select('username, is_private')

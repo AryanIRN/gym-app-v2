@@ -87,14 +87,22 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
       return
     }
 
+    // Alleen je éígen logs en schema's bijwerken — nooit die van anderen met
+    // toevallig dezelfde oefeningnaam.
+    const { data: myTemplates } = await supabase.from('templates').select('id').eq('username', currentUser)
+    const myTemplateIds = (myTemplates ?? []).map(t => t.id)
+
     if (renameNeeded) {
       // ilike: pak ook logs met afwijkende hoofdletters (bv. oude 'CABLE FLY')
-      await supabase.from('logs').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
-      await supabase.from('template_oefeningen').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
+      await supabase.from('logs').update({ oefening_naam: newName })
+        .eq('username', currentUser).ilike('oefening_naam', nameMatch(original.naam))
+      if (myTemplateIds.length) await supabase.from('template_oefeningen').update({ oefening_naam: newName })
+        .in('template_id', myTemplateIds).ilike('oefening_naam', nameMatch(original.naam))
     }
     if (newCat !== original.categorie) {
-      await supabase.from('logs').update({ categorie: newCat }).eq('oefening_naam', newName)
-      await supabase.from('template_oefeningen').update({ categorie: newCat }).eq('oefening_naam', newName)
+      await supabase.from('logs').update({ categorie: newCat }).eq('username', currentUser).eq('oefening_naam', newName)
+      if (myTemplateIds.length) await supabase.from('template_oefeningen').update({ categorie: newCat })
+        .in('template_id', myTemplateIds).eq('oefening_naam', newName)
     }
 
     cancelEdit()

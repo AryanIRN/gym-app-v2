@@ -104,3 +104,14 @@ export const outboxDelete = async (seq: number): Promise<void> => {
 
 export const outboxCount = async (): Promise<number> =>
   done((await store('outbox', 'readonly')).count())
+
+/** Alles wissen (bij uitloggen): bewaarde antwoorden én de wachtrij. */
+export async function clearAll(): Promise<void> {
+  try {
+    const db = await open()
+    const tx = db.transaction(['cache', 'outbox'], 'readwrite')
+    tx.objectStore('cache').clear()
+    tx.objectStore('outbox').clear()
+    await new Promise<void>((resolve, reject) => { tx.oncomplete = () => resolve(); tx.onerror = () => reject(tx.error) })
+  } catch { /* geen IndexedDB: niets te wissen */ }
+}

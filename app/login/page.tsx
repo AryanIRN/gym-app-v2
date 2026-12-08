@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
-import { createBrowserClient } from '@supabase/ssr'
+import { supabase } from '@/lib/supabase'
+import { clearAll } from '@/lib/offline/idb'
 import { useRouter } from 'next/navigation'
 import { TitanMark } from '@/app/components/ui/titan'
 
@@ -11,27 +12,35 @@ export default function AuthPage() {
   const [loading, setLoading] = useState(false)
   const router = useRouter()
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  )
-
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
 
     if (mode === 'signup') {
+      if (password.length < 8) {
+        alert('Kies een wachtwoord van minstens 8 tekens.')
+        setLoading(false)
+        return
+      }
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` }
+        options: { emailRedirectTo: `${window.location.origin}/login` }
       })
-      if (error) alert(error.message)
-      else alert('Check je email voor de bevestigingslink!')
+      // zelfde melding of het adres al bestaat of niet: verraadt niet wie er een account heeft
+      if (error && !/registered|exists/i.test(error.message)) alert('Aanmelden lukte niet. Probeer het opnieuw.')
+      else alert('Check je e-mail voor de bevestigingslink!')
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) alert(error.message)
-      else router.push('/')
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) {
+        alert(/confirm/i.test(error.message) ? 'Bevestig eerst je e-mailadres via de link in je mail.' : 'E-mail of wachtwoord klopt niet.')
+      } else {
+        // ander account dan de vorige keer op dit toestel? Dan niets van die vorige laten zien.
+        let lastUid: string | null = null
+        try { lastUid = JSON.parse(localStorage.getItem('titan_last_user') || 'null')?.uid ?? null } catch { /* oud formaat */ }
+        if (lastUid !== data.user?.id) await clearAll()
+        router.push('/')
+      }
     }
     setLoading(false)
   }
@@ -111,6 +120,7 @@ export default function AuthPage() {
               <p className="eyebrow" style={{ marginBottom: 8 }}>E-mailadres</p>
               <input
                 type="email"
+                autoComplete="email"
                 placeholder="naam@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -125,6 +135,7 @@ export default function AuthPage() {
               <p className="eyebrow" style={{ marginBottom: 8 }}>Wachtwoord</p>
               <input
                 type="password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                 placeholder="Je wachtwoord"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

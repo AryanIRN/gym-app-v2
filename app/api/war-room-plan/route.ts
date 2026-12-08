@@ -1,5 +1,7 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
+import { requireUser, clip } from '@/lib/server-auth'
+import { checkDailyQuota } from '@/lib/chat-quota'
 
 // Iedereen genereert op de gratis key; alleen de eigenaar kan expliciet het
 // betaalde spoor kiezen (tier: 'paid') als GEMINI_API_KEY_PAID bestaat.
@@ -61,16 +63,28 @@ Geef UITSLUITEND geldige JSON, exact dit formaat:
 
 export async function POST(req: NextRequest) {
   try {
-    const { username, exercise, goal, targetDate, currentPR, today, history, tier } = await req.json()
+    const me = await requireUser(req)
+    if (me instanceof Response) return me
 
-    if (!username) return new Response('username vereist', { status: 400 })
-    if (!exercise || !goal || !targetDate) {
+    const body = await req.json().catch(() => null)
+    if (!body || typeof body !== 'object') return new Response('Ongeldig verzoek', { status: 400 })
+    const { exercise, goal, targetDate, currentPR, today, history, tier } = body as Record<string, unknown>
+
+    const goalNum = Number(goal)
+    const prNum = Number(currentPR) || 0
+    const isDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    if (!exercise || !isDate(targetDate) || !(goalNum > 0 && goalNum <= 1000) || prNum < 0 || prNum > 1000) {
       return new Response('exercise, goal en targetDate vereist', { status: 400 })
     }
 
-    // Het betaalde spoor is owner-only; iedereen anders (of zonder betaalde
-    // key) draait op de gratis key.
-    const usePaid = tier === 'paid' && username === 'Aryan' && !!paidKey
+    // telt mee in de daglimiet (anders kan iemand de gratis AI-quota leegtrekken)
+    if (!me.isOwner && !(await checkDailyQuota(me))) {
+      return new Response('Daglimiet bereikt. Morgen kun je weer een plan laten maken.', { status: 429 })
+    }
+
+    // Het betaalde spoor is alleen voor de eigenaar; iedereen anders (of zonder
+    // betaalde key) draait op de gratis key.
+    const usePaid = tier === 'paid' && me.isOwner && !!paidKey
     const activeKey = usePaid ? paidKey : freeKey
     if (!activeKey) {
       return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
@@ -83,12 +97,12 @@ export async function POST(req: NextRequest) {
     })
 
     const result = await model.generateContent(PROMPT(
-      String(exercise),
-      Number(goal),
+      clip(exercise, 80),
+      goalNum,
       String(targetDate),
-      Number(currentPR) || 0,
-      String(today || new Date().toISOString().slice(0, 10)),
-      Array.isArray(history) ? history.map(String) : [],
+      prNum,
+      isDate(today) ? String(today) : new Date().toISOString().slice(0, 10),
+      Array.isArray(history) ? history.slice(-120).map(h => clip(h, 80)) : [],
     ))
 
     let plan: unknown
@@ -103,11 +117,10 @@ export async function POST(req: NextRequest) {
     }
     return Response.json({
       ...(plan as Record<string, unknown>),
-      // Debug: welk spoor/model/key dit plan maakte (key = laatste 4 tekens)
+      // Debug: welk spoor/model dit plan maakte (geen sleutel-informatie meer)
       meta: {
         tier: usePaid ? 'paid' : 'free',
         model: usePaid ? paidModel : freeModel,
-        key: `...${activeKey.slice(-4)}`,
       },
     })
   } catch (err) {

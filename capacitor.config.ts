@@ -5,8 +5,10 @@ const config: CapacitorConfig = {
   appName: 'Titan Core',
   webDir: 'out',
   server: {
-    url: 'https://gym-app-v2-rho.vercel.app', 
-    cleartext: true
+    url: 'https://gym-app-v2-rho.vercel.app',
+    // alleen https: geen onversleuteld verkeer vanuit de app
+    cleartext: false,
+    androidScheme: 'https'
   }
 };
 

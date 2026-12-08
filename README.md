@@ -4,9 +4,8 @@ A workout & recovery tracker built as a Next.js PWA, also packaged as an Android
 app via Capacitor. Log sessions, build templates, track PRs, follow guided
 workouts, and chat with an AI personal trainer ("Titan").
 
-> Private app — built for me and a few friends. The data model trusts the
-> client (see [Security notes](#security-notes)); it is **not** hardened for
-> public/multi-tenant use.
+> Private app — built for me and a few friends. Data access is enforced in the
+> database with per-user Row Level Security (see [Security notes](#security-notes)).
 
 ## Stack
 
@@ -131,16 +130,39 @@ code-split with `next/dynamic`.
 
 ## Security notes
 
-This is a friends-only app and the data layer reflects that:
+Data is protected in the database, not in the app. Migration
+[`20261208_security_rls.sql`](supabase/migrations/20261208_security_rls.sql)
+sets this up:
 
-- **Identity is client-derived.** `username` comes from the e-mail address in
-  [`useTitanAuth.ts`](app/hooks/useTitanAuth.ts) and is used as the data key.
-- **Row Level Security is permissive.** Policies are `USING (true)`, so per-user
-  filtering happens client-side only. Any authenticated user could read/modify
-  other rows with the anon key.
-- **The AI runs on a free-tier key with a daily limit per user** (see
-  [`api/chat/route.ts`](app/api/chat/route.ts)); the paid "Pro" tier is gated
-  to the owner. Both checks trust the client-supplied username.
+- **Identity comes from the login.** Every account gets a row in `profiles`
+  (`user_id` → unique `username`), filled by a trigger on `auth.users`. The
+  app and the API routes read your name from there; nobody can pick a name.
+  Reserved names (`Aryan`, `Noa`) only go to their own e-mail addresses.
+- **Per-user RLS on every table.** You read and write your own rows. Logs and
+  bios of friends (accepted, non-private) are readable; nothing else is. The
+  `anon` role has no access at all. Friend requests can only be accepted by the
+  receiver, and only the `status` column can change.
+- **User search runs through RPCs** (`titan_search_users`, `titan_lookup_user`)
+  that return names only.
+- **API routes verify the Bearer token** with Supabase
+  ([`lib/server-auth.ts`](lib/server-auth.ts)) and ignore any username in the
+  body. AI usage has a daily quota per account, counted in the database
+  (`titan_chat_quota`); the paid tier is for the owner (`TITAN_OWNER_USERNAME`).
+- **Headers:** a strict Content-Security-Policy (only this site + Supabase),
+  HSTS, `X-Frame-Options: DENY`, no-store on `/api`
+  ([`next.config.ts`](next.config.ts)).
+- **On the device:** logout clears the offline cache and outbox; queued writes
+  are replayed with the current login, tokens are never stored in IndexedDB.
+  Android backups are disabled and cleartext traffic is off.
 
-If you ever open this up, switch to `auth.uid()`-based RLS and derive the user
-server-side from the Supabase session.
+### Rolling out the migration
+
+1. Deploy the app first (it sends the user's login with every request and
+   still works on the old database).
+2. Run `supabase/migrations/20261208_security_rls.sql` in the Supabase SQL
+   Editor. It is idempotent.
+3. Emergency button: `20261208_security_rls_rollback.sql` restores the old,
+   open policies.
+
+Tests: `supabase/tests/run_rls_tests.sh` runs the migration and ~60
+access checks against a local Postgres 16.

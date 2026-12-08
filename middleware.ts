@@ -38,10 +38,17 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { session } } = await supabase.auth.getSession()
+  // getClaims controleert de handtekening van de token (getSession leest alleen
+  // het cookie en vertrouwt het blind). Dit is alleen de voordeur: de echte
+  // afscherming van data zit in de database (RLS).
+  let signedIn = false
+  try {
+    const { data } = await supabase.auth.getClaims()
+    signedIn = !!data?.claims?.sub
+  } catch { signedIn = false }
 
-  // Beveiliging: als er geen sessie is, naar login (behalve als je al op login bent)
-  if (!session && !request.nextUrl.pathname.startsWith('/login')) {
+  // Geen geldige sessie: naar login (behalve als je al op login bent)
+  if (!signedIn && !request.nextUrl.pathname.startsWith('/login')) {
     return NextResponse.redirect(new URL('/login', request.url))
   }
 

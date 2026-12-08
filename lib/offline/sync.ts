@@ -9,6 +9,7 @@
  */
 import { cacheAll, cachePut, outboxAll, outboxDelete, outboxPut, outboxCount, type OutboxItem } from './idb'
 import { replaceId } from './query'
+import { currentAccessToken } from './auth'
 
 export interface SyncState { pending: number; syncing: boolean; online: boolean; synced?: number; failed?: number }
 
@@ -58,7 +59,12 @@ async function swapId(temp: number, real: unknown, after: number) {
 
 async function sendOne(item: OutboxItem): Promise<'ok' | 'retry' | 'drop'> {
   const { url, body } = item
-  const headers = { ...item.headers }
+  const headers: Record<string, string> = { ...item.headers }
+  // altijd de token van nu (oude wachtrij-items kunnen nog een verlopen token hebben)
+  delete headers['authorization']
+  const token = await currentAccessToken()
+  if (!token) return 'retry' // (nog) niet ingelogd: bewaren tot er weer een sessie is
+  headers['authorization'] = `Bearer ${token}`
   if (item.method === 'POST' && item.tempIds.length) {
     // we hebben de echte ids terug nodig om tijdelijke ids te vervangen
     const prefer = (headers['prefer'] || '').split(',').map(s => s.trim()).filter(s => s && !s.startsWith('return='))
