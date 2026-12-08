@@ -188,7 +188,22 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
     else console.error('Fout bij annuleren sessie:', error)
   }
 
-  if (loading) return null
+  // Laden: een lege kaart met exact dezelfde maat als 'Niets gepland', zodat de
+  // rest van het scherm niet verspringt als de planning binnenkomt.
+  if (loading) {
+    return (
+      <div className="card skel anim-up d2" aria-hidden="true">
+        <div className="row" style={{ visibility: 'hidden' }}>
+          <IconBadge icon="calendar" />
+          <div className="row-main">
+            <p className="row-title">Niets gepland</p>
+            <p className="row-meta">Kies een schema</p>
+          </div>
+          <span className="btn btn-soft btn-sm"><Icon name="plus" size={14} stroke={2.2} /> Inplannen</span>
+        </div>
+      </div>
+    )
+  }
 
   if (!schedule) {
     if (isPlanning) {

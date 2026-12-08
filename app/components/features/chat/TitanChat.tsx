@@ -227,7 +227,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                 </div>
                 {/* debug-label (alleen eigenaar): welk spoor/model/key dit antwoord gaf */}
                 {!mine && m.debug && currentUser === 'Aryan' && (
-                  <span className="sub" style={{ fontSize: 9.5, color: 'var(--text-4)', marginTop: 4, paddingLeft: 6, letterSpacing: '0.04em' }}>
+                  <span className="sub" style={{ fontSize: 9.5, color: 'var(--text-3)', marginTop: 4, paddingLeft: 6, letterSpacing: '0.04em' }}>
                     {m.debug}
                   </span>
                 )}
@@ -269,7 +269,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       {/* Invoerbalk: via een portal in de app-shell, zodat hij echt onderaan
           vast staat (in het scrollgebied werkt position:fixed niet door de animatie). */}
       {typeof document !== 'undefined' && document.querySelector('.titan') && createPortal(
-        <div className="chat-dock">
+        <div className="chat-dock" role="region" aria-label="Bericht aan je coach">
           {currentUser === 'Aryan' && (
             <div className="seg" style={{ width: 132, padding: 2, marginBottom: 'var(--s-2)' }}>
               <button className={tier === 'free' ? 'on' : ''} onClick={() => chooseTier('free')} disabled={loading} style={{ fontSize: 11, padding: '5px 6px' }}>Gratis</button>

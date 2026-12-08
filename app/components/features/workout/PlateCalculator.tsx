@@ -355,7 +355,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                   )
                 })}
               </div>
-              <p className="sub" style={{ marginTop: 10, color: 'var(--text-4)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
+              <p className="sub" style={{ marginTop: 10, color: 'var(--text-3)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
             </div>
           </div>
         </>,

@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.12'
+export const CHANGELOG_VERSION = '2.13'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,19 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.13',
+    date: '8 december 2026',
+    features: [
+      'Het startscherm springt niet meer: alles staat meteen op zijn plek terwijl je data binnenkomt.',
+      'Loopt een scherm ooit vast, dan zie je een nette melding met "Opnieuw proberen" in plaats van een wit scherm. Na een update herlaadt de app zichzelf.',
+    ],
+    fixes: [
+      'Beter leesbaar in elk thema: kleine labels, eenheden en datums hebben overal genoeg contrast, ook in licht, Clay, Olympia en Crimson.',
+      'Snel tussen dagen wisselen toont nooit meer de logs, cardio of planning van een andere dag.',
+      'Knoppen en het menu zijn beter te gebruiken met een schermlezer.',
+    ],
+  },
   {
     version: '2.12',
     date: '8 december 2026',

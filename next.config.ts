@@ -52,6 +52,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  experimental: {
+    // CSS (±12 kB gzip) direct in de HTML: geen extra verzoek dat het eerste
+    // beeld tegenhoudt. Kan door de CSP ('unsafe-inline' voor styles).
+    inlineCss: true,
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

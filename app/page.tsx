@@ -9,6 +9,7 @@ import { useTitanData } from '@/app/hooks/useTitanData'
 import TitanHeader from '@/app/components/layout/TitanHeader'
 import TitanBottomNav from '@/app/components/layout/TitanBottomNav'
 import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
+import ErrorBoundary from '@/app/components/ui/ErrorBoundary'
 import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
 import WhatsNew from '@/app/components/features/WhatsNew'
 import Onboarding from '@/app/components/features/Onboarding'
@@ -32,7 +33,9 @@ export default function Home() {
   // 3. Loading state
   if (auth.loading || !auth.currentUser) {
     return (
-      <div className="titan" style={{ alignItems: 'center', justifyContent: 'center' }}>
+      <div className="titan" style={{ alignItems: 'center', justifyContent: 'center' }} role="status" aria-label="Laden">
+        {/* zelfde gloed als in de app: geen sprong (en geen flits) als de app verschijnt */}
+        <div className="titan-wash" />
         <div style={{
           width: 8, height: 40, borderRadius: 999,
           background: 'var(--accent)', boxShadow: '0 0 20px var(--accent-glow)',
@@ -54,15 +57,17 @@ export default function Home() {
         onLogout={auth.logout}
       />
 
-      <div className="scroll" key={data.currentView}>
+      <main className="scroll" key={data.currentView}>
         <div className="anim-in">
-          <ViewSwitcher
-            currentUser={auth.currentUser}
-            data={data}
-            onLogout={auth.logout}
-          />
+          <ErrorBoundary where={data.currentView} onHome={data.currentView === 'workout' ? undefined : () => data.setCurrentView('workout')}>
+            <ViewSwitcher
+              currentUser={auth.currentUser}
+              data={data}
+              onLogout={auth.logout}
+            />
+          </ErrorBoundary>
         </div>
-      </div>
+      </main>
 
       <TitanBottomNav
         currentView={data.currentView}
@@ -73,13 +78,15 @@ export default function Home() {
 
       {/* Live guided-session overlay — full-screen, above the shell */}
       {data.activeTemplateSession && (
-        <GuidedTemplateSession
-          template={data.activeTemplateSession}
-          selectedDate={data.selectedDate}
-          currentUser={auth.currentUser}
-          onExit={data.exitGuidedSession}
-          onLogSaved={data.triggerRefresh}
-        />
+        <ErrorBoundary where="guided-session" overlay onHome={data.exitGuidedSession} homeLabel="Sessie sluiten">
+          <GuidedTemplateSession
+            template={data.activeTemplateSession}
+            selectedDate={data.selectedDate}
+            currentUser={auth.currentUser}
+            onExit={data.exitGuidedSession}
+            onLogSaved={data.triggerRefresh}
+          />
+        </ErrorBoundary>
       )}
 
       {/* "Wat is er nieuw" — verschijnt na een update, of via Instellingen */}
