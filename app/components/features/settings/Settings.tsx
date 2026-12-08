@@ -32,6 +32,8 @@ const THEMES: {
   { id: '', name: 'Titan', desc: 'Strak & donker', bg: '#0B0B0D', surface: '#161619', accent: '#4F7CFF', text: '#F5F5F6', radius: 12, modes: true },
   { id: 'clay', name: 'Clay', desc: 'Zachte 3D-klei', bg: '#E7E2F3', surface: '#ECE7F6', accent: '#7C5CFF', text: '#2E2A45', radius: 18, soft: true },
   { id: 'crimson', name: 'Crimson', desc: 'Rood & krijt', bg: '#F2EFE7', surface: '#FBF9F4', accent: '#DC143C', text: '#241B1B', radius: 16, soft: true, shadow: '3px 3px 8px rgba(155,138,128,0.45), -3px -3px 7px rgba(255,255,255,0.95)', modes: true },
+  { id: 'olympia', name: 'Olympia', desc: 'Wit, navy & goud', bg: '#F4F6FA', surface: '#FFFFFF', accent: '#1B3A8C', text: '#0E1B33', radius: 12 },
+  { id: 'nachtsessie', name: 'Nachtsessie', desc: 'Nachtblauw & ijs', bg: '#070B14', surface: '#101828', accent: '#5CE1E6', text: '#EAF2FF', radius: 14 },
 ]
 
 type Mode = ModePref
@@ -284,7 +286,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
       {/* uiterlijk: modus, accent (Titan) en dichtheid */}
       <div className="card anim-up d2">
-        <Eyebrow icon="sparkles">Uiterlijk</Eyebrow>
+        <Eyebrow icon="sparkles">Weergave</Eyebrow>
 
         {/* licht/donker — alleen voor thema's die beide kanten hebben */}
         {activeTheme?.modes ? (
