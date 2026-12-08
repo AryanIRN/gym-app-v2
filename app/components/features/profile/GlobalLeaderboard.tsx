@@ -79,9 +79,17 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
           {/* podium met medailles */}
           <div className="podium anim-up d1">
             {podium.map((p, i) => {
-              if (!p) return <div key={i} style={{ flex: 1 }} />
               const place = i === 0 ? 2 : i === 1 ? 1 : 3
               const medal = ['gold', 'silver', 'bronze'][place - 1]
+              // lege plek: zelfde vorm, maar als stippellijn — dan blijft het podium heel
+              if (!p) return (
+                <div key={i} className={`podium-col p${place} empty`}>
+                  <div className="podium-avatar"><span>?</span></div>
+                  <p className="podium-name">Nog vrij</p>
+                  <p className="num podium-score">–</p>
+                  <div className="podium-block"><span>{place}</span></div>
+                </div>
+              )
               const me = p.name === currentUser
               return (
                 <div key={p.name} className={`podium-col p${place}`}>
@@ -91,7 +99,7 @@ export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderb
                   </div>
                   <p className="podium-name">{me ? 'Jij' : p.name}</p>
                   <p className="num podium-score">{fmt(p.score)}<span>{fmtUnit(p.score)}</span></p>
-                  <div className={`podium-block ${medal}`} />
+                  <div className={`podium-block ${medal}`}><span>{place}</span></div>
                 </div>
               )
             })}

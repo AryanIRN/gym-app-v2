@@ -6,7 +6,7 @@ import { nameMatch } from '@/lib/logs'
 import { Reorder } from 'framer-motion'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
-import { SetRow, type EditableSet } from './SetRow'
+import { SetRow, workSetNumber, type EditableSet } from './SetRow'
 import SaveSessionAsTemplate from './SaveSessionAsTemplate'
 import { Icon, IconBadge, SectionHead, EmptyState } from '@/app/components/ui/titan'
 
@@ -376,6 +376,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                               value={editNaam}
                               onChange={e => setEditNaam(e.target.value)}
                               placeholder="Naam oefening…"
+                              className="input-bare"
                               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 15, fontWeight: 500, fontFamily: 'var(--font-ui)' }}
                             />
                           </div>
@@ -387,6 +388,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                               <SetRow
                                 key={s.id}
                                 index={i}
+                                number={workSetNumber(editSets, i)}
                                 set={s}
                                 ghost={null}
                                 onChange={(updated) => updateEditSet(s.id, updated)}

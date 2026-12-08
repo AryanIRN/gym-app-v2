@@ -108,6 +108,9 @@ export const ProgressCard = ({
 }
 
 /* ── "De klim" — phase ladder as gold/surface bars ───────────────── */
+const BAR_MIN = 10
+const BAR_MAX = 64
+
 export const ClimbCard = ({
   ladder, goal,
 }: {
@@ -120,24 +123,25 @@ export const ClimbCard = ({
   return (
     <div className="card anim-up d2">
       <Eyebrow icon="trendUp">De klim · top singles per fase</Eyebrow>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 84, marginTop: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'stretch', gap: 8, height: BAR_MAX + 44, marginTop: 16 }}>
         {ladder.map((l, i) => {
           const reached = l.weight >= goal
           return (
-            <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+            <div key={i} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-end', gap: 6 }}>
               <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{nl(l.weight)}</span>
               <div
                 style={{
                   width: '100%',
-                  height: `${Math.max(8, ((l.weight - min) / (max - min)) * 100)}%`,
+                  // vaste pixels: een %-hoogte werkt niet in een kolom zonder vaste hoogte
+                  height: Math.round(BAR_MIN + Math.max(0, (l.weight - min) / Math.max(1, max - min)) * (BAR_MAX - BAR_MIN)),
                   borderRadius: 5,
                   background: reached ? 'var(--gold)' : l.active ? 'var(--gold-soft)' : 'var(--surface-3)',
-                  border: l.active && !reached ? '1px solid var(--gold-soft)' : 'none',
+                  border: l.active && !reached ? '1px solid var(--gold-line)' : 'none',
                   boxShadow: reached ? '0 0 12px var(--gold-glow)' : 'none',
                   transition: 'all .4s var(--ease)',
                 }}
               />
-              <span className="eyebrow" style={{ fontSize: 8, color: l.active ? 'var(--text-2)' : 'var(--text-4)' }}>{l.label}</span>
+              <span className="eyebrow" style={{ fontSize: 9, color: l.active ? 'var(--text-2)' : 'var(--text-4)' }}>{l.label}</span>
             </div>
           )
         })}
@@ -214,7 +218,8 @@ export const StepCard = ({
       </div>
 
       {isActive && (
-        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} style={{ overflow: 'hidden' }}>
+        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} style={{ overflow: 'hidden', padding: '0 14px 14px', margin: '0 -14px -14px' }}>
+          {/* overflow is nodig voor het uitklappen; de padding (met negatieve marge) geeft de knopschaduw ruimte */}
           <div style={{ marginTop: 18, display: 'flex', alignItems: 'flex-start', gap: 9 }}>
             <span style={{ width: 3, alignSelf: 'stretch', minHeight: 16, borderRadius: 99, background: accent, flexShrink: 0 }} />
             <p className="sub" style={{ color: 'var(--text-2)' }}>{step.desc}</p>
