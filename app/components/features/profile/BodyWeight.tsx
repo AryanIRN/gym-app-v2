@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { todayLocal } from '@/lib/date'
+import { todayLocal, shortDate } from '@/lib/date'
 import { Icon, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
@@ -9,8 +9,7 @@ import { nl } from '@/lib/format'
 
 interface Entry { datum: string; gewicht: number }
 
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-const fmt = (iso: string) => { const p = iso.split('-'); return p.length === 3 ? `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}` : iso }
+const fmt = (iso: string) => shortDate(iso)
 
 /* compacte SVG-lijngrafiek van het gewichtsverloop */
 function WeightChart({ data }: { data: Entry[] }) {
@@ -18,29 +17,47 @@ function WeightChart({ data }: { data: Entry[] }) {
   const vals = data.map(d => d.gewicht)
   const max = Math.max(...vals), min = Math.min(...vals)
   const range = max - min || 1
+  // binnenmarge zodat de eindstip niet half buiten de grafiek valt
+  const padX = 6, top = 8, bottom = 8
   const pts = data.map((d, i) => [
-    (i / Math.max(1, data.length - 1)) * w,
-    h - 10 - ((d.gewicht - min) / range) * (h - 28),
+    padX + (i / Math.max(1, data.length - 1)) * (w - padX * 2),
+    top + (1 - (d.gewicht - min) / range) * (h - top - bottom),
   ] as [number, number])
   const path = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
-  const area = path + ` L${w},${h} L0,${h} Z`
+  const area = path + ` L${pts[pts.length - 1][0].toFixed(1)},${h} L${pts[0][0].toFixed(1)},${h} Z`
   const last = pts[pts.length - 1]
   return (
-    <div style={{ position: 'relative' }}>
-      <span className="num" style={{ position: 'absolute', top: -2, left: 2, fontSize: 9.5, color: 'var(--text-3)' }}>{nl(max)}kg</span>
-      <span className="num" style={{ position: 'absolute', bottom: 18, left: 2, fontSize: 9.5, color: 'var(--text-3)' }}>{min}kg</span>
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block' }}>
-        <defs>
-          <linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        <path d={area} fill="url(#wgrad)" />
-        <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        {last && <circle cx={last[0]} cy={last[1]} r="4.5" fill="var(--accent)" stroke="var(--surface)" strokeWidth="2" />}
-      </svg>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
+    <div>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {/* y-as: hoogste en laagste gewicht, naast (niet óp) de lijn */}
+        <div className="num" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: `${top - 6}px 0 ${bottom - 6}px`, fontSize: 10, color: 'var(--text-3)', textAlign: 'right', minWidth: 30 }}>
+          <span>{nl(max)}</span>
+          <span>{nl(min)}</span>
+        </div>
+        <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>
+          <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }} aria-hidden="true">
+            <defs>
+              <linearGradient id="wgrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+                <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            <line x1="0" x2={w} y1={top} y2={top} stroke="var(--line-strong)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            <line x1="0" x2={w} y1={h - bottom} y2={h - bottom} stroke="var(--line-strong)" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+            <path d={area} fill="url(#wgrad)" />
+            <path d={path} fill="none" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {/* eindstip als HTML: blijft rond, ook als de grafiek breder of smaller wordt */}
+          {last && (
+            <span style={{
+              position: 'absolute', left: `${(last[0] / w) * 100}%`, top: last[1], width: 11, height: 11, borderRadius: 999,
+              transform: 'translate(-50%, -50%)', background: 'var(--accent)', border: '2px solid var(--surface)',
+              boxShadow: '0 0 10px var(--accent-glow)',
+            }} />
+          )}
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6, paddingLeft: 38 }}>
         <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmt(data[0].datum)}</span>
         <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmt(data[data.length - 1].datum)}</span>
       </div>

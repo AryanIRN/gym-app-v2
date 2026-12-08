@@ -4,7 +4,7 @@ import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { logVolume } from '@/lib/stats'
 import type { SetData } from '@/app/types'
 import { todayLocal, toLocalDateString } from '@/lib/date'
-import { Icon, Eyebrow, SubBack } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, SubBack, EmptyState } from '@/app/components/ui/titan'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
@@ -153,8 +153,9 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
           <Eyebrow icon="trophy">Sessie geschiedenis</Eyebrow>
         </div>
         {sortedVisits.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', color: 'var(--text-3)' }}>
-            <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen sessies geregistreerd.</p>
+          <div className="card">
+            <EmptyState icon="calendar" title="Nog geen sessies"
+              text="Elke dag dat je traint kleurt hier een vakje. Hoe zwaarder, hoe feller." />
           </div>
         ) : (
           <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>

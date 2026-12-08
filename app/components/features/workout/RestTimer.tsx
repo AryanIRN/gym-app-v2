@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect, useRef, useEffectEvent } from 'react'
 import { Icon } from '@/app/components/ui/titan'
+import { haptic } from '@/lib/haptics'
 
 /** 90 → "1:30" */
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
@@ -98,7 +99,8 @@ export default function RestTimer() {
         const remaining = Math.round((endTimeRef.current! - now) / 1000)
 
         if (remaining <= 0) {
-          playBeep() // De beep moet je functie aanroepen
+          playBeep()
+          haptic('alarm')
           stopTimer()
           clearInterval(interval)
         } else {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { nl, volume } from '@/lib/format'
-import { toLocalDateString } from '@/lib/date'
+import { nl, volume, compact } from '@/lib/format'
+import { toLocalDateString, shortDate } from '@/lib/date'
 import { nameKey, nameMatch } from '@/lib/logs'
 import { isBarbellExercise } from '@/lib/exercises'
 import { workSetNumber } from '@/app/components/features/workout/SetRow'
@@ -26,10 +26,27 @@ describe('getallen in NL-notatie', () => {
   })
 })
 
+describe('compact', () => {
+  it('kort grote getallen af', () => {
+    expect(compact(950)).toBe('950')
+    expect(compact(4220)).toBe('4.220')
+    expect(compact(17056)).toBe('17,1k')
+    expect(compact(500000)).toBe('500k')
+    expect(compact(1000000)).toBe('1M')
+    expect(compact(2500000)).toBe('2,5M')
+  })
+})
+
 describe('datum', () => {
   it('lokale datum, ook laat op de avond (geen UTC-terugval)', () => {
     expect(toLocalDateString(new Date(2026, 11, 8, 23, 59))).toBe('2026-12-08')
     expect(toLocalDateString(new Date(2026, 0, 1, 0, 1))).toBe('2026-01-01')
+  })
+  it('korte datum overal hetzelfde', () => {
+    expect(shortDate('2026-12-04')).toBe('4 dec')
+    expect(shortDate('2026-03-15T21:30:00Z')).toBe('15 mrt')
+    expect(shortDate('2020-05-01', true)).toBe("1 mei '20")
+    expect(shortDate(null)).toBe('—')
   })
 })
 

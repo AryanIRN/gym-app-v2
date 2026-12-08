@@ -5,6 +5,8 @@ import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
 import { Icon, Eyebrow, Delta, ScreenTitle, SubBack, SearchField } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { shortDate } from '@/lib/date'
+import ChipScroll from '@/app/components/ui/ChipScroll'
 
 interface SessionSet {
   gewicht: number
@@ -160,17 +162,9 @@ function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: Chart
   )
 }
 
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 /** "2025-08-14" → "14 aug" (+ " '25" als het een ander jaar is). */
-function fmtDate(iso: string | null): string {
-  if (!iso) return '—'
-  const p = iso.split('-')
-  if (p.length !== 3) return iso
-  const base = `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}`
-  const thisYear = String(new Date().getFullYear())
-  return p[0] === thisYear ? base : `${base} '${p[0].slice(2)}`
-}
+const fmtDate = (iso: string | null) => shortDate(iso, true)
 
 type ChartMetric = 'peak' | 'e1rm' | 'volume'
 const CHART_METRICS: [ChartMetric, string][] = [['peak', 'Top'], ['e1rm', 'e1RM'], ['volume', 'Volume']]
@@ -583,11 +577,11 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
 
       <SearchField className="anim-up" value={search} onChange={setSearch} placeholder="Zoek oefening" />
 
-      <div className="chip-scroll anim-up d1">
+      <ChipScroll className="anim-up d1">
         {cats.map(c => (
           <button key={c} className={'chip' + (cat === c ? ' on' : '')} style={{ flexShrink: 0 }} onClick={() => setCat(c)}>{c}</button>
         ))}
-      </div>
+      </ChipScroll>
 
       <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
         {filtered.map((ex, i) => {

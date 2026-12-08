@@ -3,9 +3,10 @@ import { useState, useEffect, useMemo } from 'react'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
-import { todayLocal } from '@/lib/date'
-import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge } from '@/app/components/ui/titan'
+import { todayLocal, shortDate } from '@/lib/date'
+import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge, EmptyState } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import ChipScroll from '@/app/components/ui/ChipScroll'
 
 interface PRRecord {
   oefening: string;
@@ -30,8 +31,7 @@ interface PRDashboardProps {
   onBack: () => void;
 }
 
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })
+const fmtDate = (d: string) => shortDate(d)
 
 export default function PRDashboard({ currentUser, onSelectExercise, onBack }: PRDashboardProps) {
   const [prs, setPrs] = useState<PRRecord[]>([])
@@ -179,7 +179,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
       <SearchField className="anim-up d2" value={searchTerm} onChange={setSearchTerm} placeholder="Zoek record" />
 
       {/* category filter */}
-      <div className="chip-scroll anim-up d2">
+      <ChipScroll className="anim-up d2">
         {categories.map(c => (
           <button
             key={c}
@@ -190,12 +190,18 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
             {c} <span style={{ opacity: 0.6, marginLeft: 2 }}>{countFor(c)}</span>
           </button>
         ))}
-      </div>
+      </ChipScroll>
 
       {/* grouped / filtered list */}
       {filteredPrs.length === 0 ? (
-        <div className="card anim-up" style={{ textAlign: 'center', padding: 28 }}>
-          <p className="sub" style={{ color: 'var(--text-3)' }}>Geen records gevonden.</p>
+        <div className="card anim-up">
+          {prs.length === 0 ? (
+            <EmptyState icon="trophy" title="Nog geen records"
+              text="Verbeter je beste gewicht op een oefening en je record verschijnt hier." />
+          ) : (
+            <EmptyState icon="search" title="Niets gevonden"
+              text="Probeer een andere zoekterm of categorie." />
+          )}
         </div>
       ) : (
         groups.map((g, gi) => (

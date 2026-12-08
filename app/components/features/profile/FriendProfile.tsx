@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SubBack, SectionHead, EmptyState, IconBadge } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { shortDate } from '@/lib/date'
 
 interface FLog {
   oefening_naam: string
@@ -11,8 +12,7 @@ interface FLog {
   sets_data: { gewicht?: number | string; reps?: number | string; type?: string; status?: string }[] | null
 }
 
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-const fmt = (iso: string) => { const p = iso.split('-'); return p.length === 3 ? `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}` : iso }
+const fmt = (iso: string) => shortDate(iso)
 const isWarm = (t?: string) => t === 'warmup' || t === 'opwarmset'
 
 interface Summary {

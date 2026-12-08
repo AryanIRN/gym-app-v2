@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { Reorder } from 'framer-motion'
 import { celebrate } from '@/lib/celebrate'
+import { haptic } from '@/lib/haptics'
 
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
@@ -17,6 +18,7 @@ import ExerciseHistory from './ExerciseHistory'
 
 import { isBarbellExercise } from '@/lib/exercises'
 import { LogEntry } from '@/app/types'
+import ChipScroll from '@/app/components/ui/ChipScroll'
 
 interface WorkoutFormProps {
   selectedDate: string
@@ -175,6 +177,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     setIsSaving(false)
 
     if (!error) {
+      haptic('success')
       // Clear form after confirmed save
       if (!initialLog) {
         setNaam('')
@@ -190,6 +193,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
           if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
             void celebrate(0.7, 150)
+            haptic('pr')
             setShowPRCard({ exercise: payload.oefening_naam, weight: currentMax, reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0 })
           }
         }
@@ -338,7 +342,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         {/* CATEGORY CHIPS */}
         {availableCategories.length > 0 && (
-          <div className="chip-scroll" style={{ marginTop: 'calc(var(--s-3) - 14px)' }}>
+          <ChipScroll style={{ marginTop: 'calc(var(--s-3) - 14px)' }}>
             {availableCategories.map(c => (
               <button
                 key={c}
@@ -350,7 +354,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                 {c}
               </button>
             ))}
-          </div>
+          </ChipScroll>
         )}
 
         {/* Conditional helpers — self-contained, full width */}
