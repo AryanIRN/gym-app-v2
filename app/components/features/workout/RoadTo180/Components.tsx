@@ -1,224 +1,341 @@
 'use client'
 import { motion } from 'framer-motion'
-import { CheckCircle2, AlertTriangle, Zap, Clock, Flame, XCircle, Swords, Target, Activity, Trophy } from 'lucide-react'
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
-export const TacticalHeader = ({ name, weeks, dates, daysLeft, isBoss, onBack }: any) => (
-  <div className="space-y-4 px-2 pt-2">
-    <div className="flex justify-between items-center">
-      <button onClick={onBack} className="w-10 h-10 flex items-center justify-center bg-neutral-900 border border-white/5 rounded-xl text-neutral-400 active:scale-90 transition-all shadow-lg">
-        <Swords size={20} />
+/* ============================================================
+   ROAD TO 180 — War Room, restyled to TITAN v2
+   Presentation only. All data/logic lives in ./index.tsx.
+   ============================================================ */
+
+export interface RoadStep {
+  type: 'warmup' | 'main' | 'acc'
+  title: string
+  work: string
+  desc: string
+  objective?: string
+  warning?: string
+  badge?: string
+}
+
+/* ── header: back chip + war-room eyebrow + phase h1 ─────────────── */
+export const TacticalHeader = ({
+  name, dates, daysLeft, isBoss, onBack, onConfig,
+}: {
+  name: string; dates: string; daysLeft: number; isBoss: boolean; onBack: () => void; onConfig: () => void
+}) => (
+  <div className="anim-up" style={{ padding: '4px 4px 6px' }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <button
+        className="chip"
+        style={{ background: 'transparent', padding: '4px 4px 4px 0', color: 'var(--text-3)' }}
+        onClick={onBack}
+      >
+        <Icon name="chevL" size={16} /> Profiel
       </button>
-      <div className="bg-neutral-900 px-4 py-2 rounded-2xl border border-white/5 flex items-center gap-3 shadow-xl">
-        <div className="flex flex-col items-end">
-          <span className="text-[7px] font-black text-neutral-500 uppercase tracking-[0.2em]">Deployment Timer</span>
-          <span className="text-[10px] font-black text-white tracking-widest">{daysLeft} DAYS REMAINING</span>
-        </div>
-        <div className="w-px h-6 bg-white/10" />
-        <Target size={16} className={isBoss ? 'text-orange-500' : 'text-primary'} />
+      <button className="icon-btn" style={{ width: 34, height: 34 }} onClick={onConfig} title="War Room instellen" aria-label="War Room instellen">
+        <Icon name="settings" size={16} color="var(--text-3)" />
+      </button>
+    </div>
+
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 8 }}>
+      <Icon name="swords" size={22} color="var(--gold-text)" />
+      <p className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.2em' }}>
+        War room
+      </p>
+    </div>
+
+    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginTop: 8 }}>
+      <h1 className="h1 title-xl">{name}</h1>
+      <div
+        style={{
+          display: 'inline-flex', alignItems: 'center', gap: 7, flexShrink: 0,
+          background: isBoss ? 'var(--gold-soft)' : 'var(--surface-2)',
+          border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line)'}`,
+          borderRadius: 999, padding: '7px 13px',
+        }}
+      >
+        <Icon name="timer" size={14} color={isBoss ? 'var(--gold-text)' : 'var(--text-3)'} />
+        <span className="num" style={{ fontSize: 14, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{daysLeft}</span>
+        <span className="eyebrow" style={{ color: isBoss ? 'var(--gold-text)' : 'var(--text-3)' }}>dagen</span>
       </div>
     </div>
-    
-    <div className="relative group">
-      <div className={`absolute -inset-1 rounded-3xl blur-xl opacity-20 transition-all duration-1000 ${isBoss ? 'bg-orange-600 group-hover:opacity-40' : 'bg-primary group-hover:opacity-30'}`} />
-      <div className="relative bg-black/40 border border-white/10 rounded-[2rem] p-6 backdrop-blur-md">
-        <div className="flex justify-between items-start">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <Activity size={10} className={isBoss ? 'text-orange-500' : 'text-primary'} />
-              <span className="text-[8px] font-black text-neutral-500 uppercase tracking-[0.3em]">{weeks} // {dates}</span>
-            </div>
-            <h2 className="text-2xl font-black text-white italic uppercase tracking-tighter leading-none">
-              {name}
-            </h2>
-          </div>
-          {isBoss && (
-            <div className="px-3 py-1 bg-orange-600/20 border border-orange-500/30 rounded-full">
-              <span className="text-[8px] font-black text-orange-500 uppercase tracking-widest animate-pulse">Critical Mission</span>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>{dates}</p>
   </div>
 )
 
-export const ProgressCard = ({ currentPR, goal, isBoss, isDeload }: any) => {
-  const percentage = Math.max(0, Math.min(100, Math.round(((currentPR - 100) / (goal - 100)) * 100)));
-  
+/* ── hero: current output → goal, with gold progress ─────────────── */
+export const ProgressCard = ({
+  currentPR, goal, base, isBoss, isDeload,
+}: {
+  currentPR: number; goal: number; base: number; isBoss: boolean; isDeload: boolean
+}) => {
+  const span = goal - base || 1
+  const percentage = Math.max(0, Math.min(100, Math.round(((currentPR - base) / span) * 100)))
+  const barColor = isDeload ? 'var(--green)' : 'var(--gold)'
+
   return (
-    <div className={`mx-1 p-6 rounded-[2.5rem] border relative overflow-hidden transition-all duration-700 ${
-      isBoss ? 'bg-orange-600/10 border-orange-500/20 shadow-[0_0_40px_rgba(234,88,12,0.1)]' : isDeload ? 'bg-green-600/10 border-green-500/20' : 'bg-neutral-900/50 border-white/5'
-    }`}>
-      {/* HUD Accents */}
-      <div className="absolute top-0 left-0 w-2 h-2 border-t-2 border-l-2 border-white/10 m-4" />
-      <div className="absolute top-0 right-0 w-2 h-2 border-t-2 border-r-2 border-white/10 m-4" />
-      
-      <div className="flex justify-between items-end mb-4 relative z-10">
-        <div>
-          <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-1">Current Output</p>
-          <div className="flex items-baseline gap-1">
-            <p className="text-5xl font-black text-white italic leading-none">{currentPR}</p>
-            <span className="text-xs text-neutral-600 font-bold uppercase">KG</span>
+    <div className="card pr-card anim-up d1" style={{ overflow: 'hidden', textAlign: 'center', padding: '24px 20px' }}>
+      <div
+        style={{
+          position: 'absolute', inset: 0, pointerEvents: 'none', opacity: 0.4,
+          background: 'radial-gradient(circle at 50% 0%, var(--gold-glow), transparent 65%)',
+        }}
+      />
+      <div style={{ position: 'relative' }}>
+        <Eyebrow icon="trophy" color="var(--gold-text)">Huidig record · doel {nl(goal)} kg</Eyebrow>
+
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 14, margin: '14px 0 6px' }}>
+          <h2 className="num gold" style={{ fontSize: 84, lineHeight: 0.85 }}>
+            {currentPR}<span style={{ fontSize: 26 }}>kg</span>
+          </h2>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+            <Icon name="arrowR" size={18} color="var(--text-3)" />
+            <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{nl(goal)}</span>
           </div>
         </div>
-        <div className="text-right">
-          <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-1">Target</p>
-          <p className={`text-xl font-black italic leading-none ${isBoss ? 'text-orange-500' : 'text-neutral-400'}`}>{goal}KG</p>
+
+        <div className={`bar gold`} style={{ height: 9, marginTop: 14 }}>
+          <i style={{ width: `${percentage}%`, background: barColor }} />
         </div>
-      </div>
-      
-      <div className="space-y-2 relative z-10">
-        <div className="flex justify-between text-[7px] font-black text-neutral-600 uppercase tracking-widest">
-            <span>Base: 100KG</span>
-            <span>Progress: {percentage}%</span>
-        </div>
-        <div className="h-3 w-full bg-black/60 rounded-full overflow-hidden border border-white/5 p-0.5">
-          <motion.div 
-            initial={{ width: 0 }}
-            animate={{ width: `${percentage}%` }}
-            transition={{ duration: 1.5, ease: "easeOut" }}
-            className={`h-full rounded-full relative ${isBoss ? 'bg-orange-500 shadow-[0_0_20px_#ea580c]' : isDeload ? 'bg-green-500 shadow-[0_0_15px_#16a34a]' : 'bg-primary shadow-[0_0_15px_var(--primary)]'}`} 
-          >
-            <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-white/20 to-transparent" />
-          </motion.div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 8 }}>
+          <span className="num sub" style={{ color: 'var(--text-4)' }}>Start {nl(base)} kg</span>
+          <span className="num sub gold">{percentage}%</span>
         </div>
       </div>
     </div>
   )
 }
 
-export const StepCard = ({ isActive, isDone, step, isBoss, note, onNoteChange, onComplete, isPR, onIsPRChange }: any) => (
-  <motion.div 
-    layout
-    initial={{ opacity: 0, scale: 0.95 }}
-    animate={{ opacity: 1, scale: 1 }}
-    className={`p-6 rounded-[2.5rem] border transition-all duration-500 relative overflow-hidden ${
-      isActive ? (isBoss ? 'bg-orange-600/20 border-orange-500 shadow-2xl' : 'bg-neutral-900 border-primary shadow-2xl') : 
-      isDone ? 'bg-neutral-950/50 border-green-500/10 opacity-40' : 'bg-neutral-950/20 border-white/5 opacity-10'
-    } ${isPR && isActive ? 'ring-2 ring-amber-500 ring-offset-4 ring-offset-black' : ''}`}
-  >
-    {/* Corner Index */}
-    <div className={`absolute top-0 right-0 p-4 text-[40px] font-black italic select-none pointer-events-none opacity-[0.03] ${isActive ? 'opacity-[0.07]' : ''}`}>
-        {step.type === 'warmup' ? 'W' : (isPR ? 'PR' : 'M')}
-    </div>
+/* ── "De klim" — phase ladder as gold/surface bars ───────────────── */
+export const ClimbCard = ({
+  ladder, goal,
+}: {
+  ladder: { label: string; weight: number; active: boolean }[]; goal: number
+}) => {
+  const weights = ladder.map(l => l.weight)
+  const max = Math.max(goal, ...weights)
+  const min = Math.min(...weights) - 10
 
-    <div className="flex justify-between items-start relative z-10">
-      <div className="flex-1">
-        <div className="flex items-center gap-2 mb-2">
-          {step.type === 'warmup' ? (
-            <Flame size={12} className="text-amber-500" />
-          ) : isPR ? (
-            <Zap size={12} className="text-amber-500 animate-pulse" />
-          ) : (
-            <Zap size={12} className={isBoss ? 'text-orange-500' : 'text-primary'} />
-          )}
-          <h3 className={`text-[9px] font-black uppercase tracking-[0.2em] ${isActive ? (isPR ? 'text-amber-500' : 'text-white') : 'text-neutral-600'}`}>
-            {step.title} {isPR && ' [PR PROTOCOL]'}
-          </h3>
-          {step.badge && (
-             <span className="px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[7px] font-black text-neutral-400 uppercase tracking-widest">
+  return (
+    <div className="card anim-up d2">
+      <Eyebrow icon="trendUp">De klim · top singles per fase</Eyebrow>
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 84, marginTop: 16 }}>
+        {ladder.map((l, i) => {
+          const reached = l.weight >= goal
+          return (
+            <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+              <span className="num" style={{ fontSize: 11, color: l.active ? 'var(--gold-text)' : 'var(--text-4)' }}>{nl(l.weight)}</span>
+              <div
+                style={{
+                  width: '100%',
+                  height: `${Math.max(8, ((l.weight - min) / (max - min)) * 100)}%`,
+                  borderRadius: 5,
+                  background: reached ? 'var(--gold)' : l.active ? 'var(--gold-soft)' : 'var(--surface-3)',
+                  border: l.active && !reached ? '1px solid var(--gold-soft)' : 'none',
+                  boxShadow: reached ? '0 0 12px var(--gold-glow)' : 'none',
+                  transition: 'all .4s var(--ease)',
+                }}
+              />
+              <span className="eyebrow" style={{ fontSize: 8, color: l.active ? 'var(--text-2)' : 'var(--text-4)' }}>{l.label}</span>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Zelfde woorden als de intensiteit elders in de app. */
+const SIGNAL_LABEL: Record<string, string> = { easy: 'Makkelijk', solid: 'Goed', fail: 'Tot falen', failed: 'Mislukt' }
+
+/* ── one objective / step card ───────────────────────────────────── */
+export const StepCard = ({
+  isActive, isDone, step, isBoss, note, onNoteChange, onComplete, isPR, onIsPRChange,
+}: {
+  isActive: boolean; isDone: boolean; step: RoadStep; isBoss: boolean
+  note: string | undefined; onNoteChange: (status: string) => void; onComplete: () => void
+  isPR: boolean; onIsPRChange: (val: boolean) => void
+}) => {
+  const accent = isPR ? 'var(--gold)' : isBoss ? 'var(--gold)' : 'var(--accent)'
+  const isWarmup = step.type === 'warmup'
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className={`card ${isPR ? 'pr-card' : ''}`}
+      style={{
+        opacity: isActive ? 1 : isDone ? 0.55 : 0.3,
+        borderColor: isActive ? (isPR ? 'var(--gold-line)' : isBoss ? 'var(--gold-soft)' : 'var(--accent-line)') : 'var(--line)',
+        boxShadow: isActive ? 'var(--shadow-pop)' : 'none',
+        transition: 'opacity .4s var(--ease), border-color .3s, box-shadow .3s',
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+            <Icon
+              name={isWarmup ? 'flame' : isPR ? 'trophy' : 'zap'}
+              size={14}
+              color={isWarmup ? 'var(--gold-text)' : accent}
+            />
+            <span className="eyebrow" style={{ color: isActive ? 'var(--text)' : 'var(--text-3)' }}>
+              {step.title}{isPR ? ' · PR' : ''}
+            </span>
+            {step.badge && (
+              <span
+                className="eyebrow"
+                style={{ fontSize: 8, padding: '3px 8px', borderRadius: 999, background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--text-3)' }}
+              >
                 {step.badge}
-             </span>
+              </span>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <p className={`num ${isPR ? 'gold' : ''}`} style={{ fontSize: 30, color: isPR ? undefined : isActive ? 'var(--text)' : 'var(--text-3)' }}>{step.work}</p>
+            {step.objective && (
+              <span className="eyebrow" style={{ fontSize: 9, color: 'var(--text-3)' }}>{step.objective}</span>
+            )}
+          </div>
+        </div>
+        {isDone && (
+          <div
+            style={{
+              width: 34, height: 34, borderRadius: 999, flexShrink: 0,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'var(--green-soft)', border: '1px solid var(--green-line)', color: 'var(--green)',
+            }}
+          >
+            <Icon name="check" size={16} stroke={3} color="var(--green)" />
+          </div>
+        )}
+      </div>
+
+      {isActive && (
+        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} style={{ overflow: 'hidden' }}>
+          <div style={{ marginTop: 18, display: 'flex', alignItems: 'flex-start', gap: 9 }}>
+            <span style={{ width: 3, alignSelf: 'stretch', minHeight: 16, borderRadius: 99, background: accent, flexShrink: 0 }} />
+            <p className="sub" style={{ color: 'var(--text-2)' }}>{step.desc}</p>
+          </div>
+
+          {/* PR attempt toggle (main steps only) */}
+          {step.type !== 'warmup' && step.type !== 'acc' && (
+            <button
+              onClick={() => onIsPRChange(!isPR)}
+              className="card tap"
+              style={{
+                width: '100%', marginTop: 16, padding: '13px 15px',
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                background: isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
+                borderColor: isPR ? 'var(--gold-line)' : 'var(--line)',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Icon name="trophy" size={16} color={isPR ? 'var(--gold-text)' : 'var(--text-3)'} />
+                <span className="eyebrow" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)' }}>Officiële PR-poging</span>
+              </span>
+              <span style={{ width: 44, height: 26, borderRadius: 999, background: isPR ? 'var(--gold)' : 'var(--surface-3)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
+                <span style={{ position: 'absolute', top: 3, left: isPR ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: '#fff', transition: 'left .2s var(--ease)' }} />
+              </span>
+            </button>
           )}
-        </div>
-        <div className="flex items-baseline gap-2">
-            <p className={`text-3xl font-black italic leading-none ${isActive ? (isPR ? 'text-amber-500' : 'text-white') : 'text-neutral-700'}`}>{step.work}</p>
-            {step.objective && <span className="text-[8px] font-black text-neutral-500 uppercase tracking-widest italic">{step.objective}</span>}
-        </div>
-      </div>
-      {isDone && (
-        <div className="w-8 h-8 rounded-full bg-green-500/20 border border-green-500/30 flex items-center justify-center text-green-500">
-            <CheckCircle2 size={16} />
-        </div>
-      )}
-    </div>
 
-    {isActive && (
-      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} className="mt-8 space-y-8 relative z-10">
-        <div className="space-y-4">
-            <div className="flex items-center gap-2">
-                <div className={`w-1 h-3 rounded-full ${isPR ? 'bg-amber-500' : (isBoss ? 'bg-orange-500' : 'bg-primary')}`} />
-                <p className="text-[10px] text-neutral-300 font-bold tracking-wide leading-relaxed">
-                    {step.desc}
-                </p>
+          {step.warning && (
+            <div
+              style={{
+                marginTop: 14, padding: '12px 15px', borderRadius: 'var(--r-input)',
+                display: 'flex', alignItems: 'center', gap: 10,
+                background: 'var(--red-soft)', border: '1px solid var(--red-line)',
+              }}
+            >
+              <Icon name="zap" size={14} color="var(--red)" />
+              <span className="eyebrow" style={{ color: 'var(--red)' }}>{step.warning}</span>
             </div>
+          )}
 
-            {/* PR ATTEMPT TOGGLE FOR MAIN STEPS */}
-            {step.type !== 'warmup' && step.type !== 'acc' && (
-               <button 
-                 onClick={() => onIsPRChange(!isPR)}
-                 className={`w-full p-4 rounded-2xl border flex items-center justify-between transition-all ${isPR ? 'bg-amber-500/20 border-amber-500 shadow-lg' : 'bg-black/40 border-white/5 text-neutral-600 hover:border-white/10'}`}
-               >
-                  <div className="flex items-center gap-3">
-                    <Trophy size={14} className={isPR ? 'text-amber-500' : 'text-neutral-700'} />
-                    <span className={`text-[9px] font-black uppercase tracking-widest ${isPR ? 'text-amber-500' : 'text-neutral-600'}`}>Official PR Attempt</span>
-                  </div>
-                  <div className={`w-10 h-5 rounded-full p-1 transition-colors ${isPR ? 'bg-amber-500' : 'bg-neutral-800'}`}>
-                    <div className={`w-3 h-3 bg-white rounded-full transition-transform ${isPR ? 'translate-x-5' : 'translate-x-0'}`} />
-                  </div>
-               </button>
-            )}
-            
-            {step.warning && (
-            <div className="flex items-center gap-3 p-4 bg-red-500/5 border border-red-500/20 rounded-2xl">
-                <AlertTriangle size={14} className="text-red-500" />
-                <span className="text-[9px] font-black text-red-500 uppercase tracking-widest leading-none">{step.warning}</span>
+          {/* performance signal */}
+          <div style={{ marginTop: 18 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 9 }}>
+              <span className="stat-label">Hoe ging het?</span>
+              <span className="stat-label" style={{ color: 'var(--text-2)' }}>{note ? (SIGNAL_LABEL[note] ?? note) : 'Nog niet ingevuld'}</span>
             </div>
-            )}
-        </div>
-        
-        <div className="space-y-4">
-            <div className="flex justify-between items-center px-1">
-                <span className="text-[8px] font-black text-neutral-500 uppercase tracking-widest">Performance Signal</span>
-                <span className="text-[8px] font-black text-neutral-400 uppercase tracking-widest">{note || 'PENDING'}</span>
-            </div>
-            <div className="flex gap-2">
-            {[
-                { id: 'easy', label: 'EASY', icon: <CheckCircle2 size={12}/> },
-                { id: 'solid', label: 'SOLID', icon: <Zap size={12}/> },
-                { id: 'fail', label: 'FAIL', icon: <Flame size={12}/> },
-                { id: 'failed', label: 'FAIL', icon: <XCircle size={12}/> }
-            ].map(s => (
-                <button 
-                key={s.id} 
-                onClick={() => onNoteChange(s.id)} 
-                className={`flex-1 py-4 rounded-2xl text-[8px] font-black uppercase border transition-all flex flex-col items-center gap-2 ${
-                    note === s.id 
-                    ? (s.id === 'failed' ? 'bg-red-600 border-red-400 text-white shadow-lg shadow-red-900/40' : 'bg-white text-black border-white shadow-xl') 
-                    : 'bg-black/40 text-neutral-600 border-white/5 hover:border-white/10'
-                }`}
-                >
-                    {s.icon}
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([
+                { id: 'easy', label: SIGNAL_LABEL.easy, icon: 'check' },
+                { id: 'solid', label: SIGNAL_LABEL.solid, icon: 'zap' },
+                { id: 'fail', label: SIGNAL_LABEL.fail, icon: 'flame' },
+                { id: 'failed', label: SIGNAL_LABEL.failed, icon: 'x' },
+              ] as const).map(s => {
+                const on = note === s.id
+                const danger = s.id === 'failed'
+                return (
+                  <button
+                    key={s.id}
+                    onClick={() => onNoteChange(s.id)}
+                    style={{
+                      flex: 1, borderRadius: 'var(--r-input)', padding: '13px 4px', cursor: 'pointer',
+                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+                      fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 9, letterSpacing: '0.08em',
+                      background: on ? (danger ? 'var(--red)' : 'var(--gold)') : 'var(--surface-2)',
+                      color: on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)',
+                      border: `1px solid ${on ? 'transparent' : 'var(--line)'}`,
+                      transition: 'all .18s var(--ease)',
+                    }}
+                  >
+                    <Icon name={s.icon} size={13} color={on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)'} />
                     {s.label}
-                </button>
-            ))}
+                  </button>
+                )
+              })}
             </div>
-        </div>
+          </div>
 
-        <button 
-          onClick={onComplete} 
-          className={`w-full py-5 rounded-[2rem] font-black text-[11px] uppercase shadow-2xl transition-all active:scale-95 tracking-[0.2em] ${
-            isBoss ? 'bg-orange-600 text-white shadow-orange-900/40' : 'bg-primary text-white shadow-primary/40 shadow-lg'
-          }`}
-        >
-          CONFIRM OBJECTIVE
-        </button>
-      </motion.div>
-    )}
-  </motion.div>
-)
+          <button
+            onClick={onComplete}
+            className="btn btn-block btn-lg"
+            style={{
+              marginTop: 18,
+              background: isBoss || isPR ? 'var(--gold)' : 'var(--accent)',
+              color: isBoss || isPR ? 'var(--on-gold)' : 'var(--on-accent)',
+            }}
+          >
+            Stap voltooid
+          </button>
+        </motion.div>
+      )}
+    </motion.div>
+  )
+}
 
-export const TimerPill = ({ timer, isBoss, formatTime, onCancel }: any) => (
-  <motion.div 
+/* ── floating rest timer ─────────────────────────────────────────── */
+export const TimerPill = ({
+  timer, isBoss, formatTime, onCancel,
+}: {
+  timer: number; isBoss: boolean; formatTime: (s: number) => string; onCancel: () => void
+}) => (
+  <motion.div
     initial={{ y: -50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -50, opacity: 0 }}
-    className="fixed top-6 left-1/2 -translate-x-1/2 z-[100] w-48"
+    style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 100, width: 200 }}
   >
-    <div className={`border border-white/20 rounded-2xl py-4 px-6 flex items-center justify-between shadow-2xl backdrop-blur-xl ${isBoss ? 'bg-orange-600/90' : 'bg-neutral-900/95'}`}>
-      <div className="flex items-center gap-3">
-        <Clock size={16} className={isBoss ? 'text-white' : 'text-primary'} />
-        <span className="text-xl font-black text-white font-mono leading-none tracking-tighter">{formatTime(timer)}</span>
-      </div>
-      <button onClick={onCancel} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/10 text-white/40 hover:text-white transition-all active:scale-90">✕</button>
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '13px 18px', borderRadius: 18,
+        background: 'var(--chrome)', backdropFilter: 'blur(20px) saturate(160%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(160%)',
+        border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line-strong)'}`,
+        boxShadow: 'var(--shadow-pop)',
+      }}
+    >
+      <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Icon name="clock" size={16} color={isBoss ? 'var(--gold-text)' : 'var(--accent)'} />
+        <span className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{formatTime(timer)}</span>
+      </span>
+      <button className="icon-btn" style={{ width: 30, height: 30 }} onClick={onCancel}>
+        <Icon name="x" size={15} />
+      </button>
     </div>
   </motion.div>
 )

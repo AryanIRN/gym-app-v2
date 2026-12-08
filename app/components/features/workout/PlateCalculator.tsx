@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
-import { Settings as SettingsIcon, X, ChevronDown, ChevronUp } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface Props {
   targetWeight: number
@@ -11,6 +13,7 @@ const DEFAULT_PLATES = [25, 20, 15, 10, 5, 2.5, 1.25]
 const DEFAULT_BAR = 20
 const STORAGE_BAR = 'titan_bar_weight'
 const STORAGE_PLATES = 'titan_plates'
+const STORAGE_OPEN = 'titan_plates_open'
 
 function loadConfig(): { bar: number; plates: number[] } {
   if (typeof window === 'undefined') return { bar: DEFAULT_BAR, plates: DEFAULT_PLATES }
@@ -41,23 +44,41 @@ function calcPlatesPerSide(target: number, bar: number, available: number[]): nu
   return flat
 }
 
-/** Visual styling per plate weight — IPF-ish colors + size scale (height + width). */
-function plateStyle(p: number) {
-  // Width grows with weight, height grows with weight (real plates have larger diameter)
-  if (p >= 25) return { color: 'bg-red-500',     h: 'h-16', w: 'w-3.5' }
-  if (p >= 20) return { color: 'bg-blue-500',    h: 'h-[60px]', w: 'w-3.5' }
-  if (p >= 15) return { color: 'bg-yellow-400',  h: 'h-14', w: 'w-3' }
-  if (p >= 10) return { color: 'bg-green-500',   h: 'h-12', w: 'w-3' }
-  if (p >= 5)  return { color: 'bg-neutral-200', h: 'h-9',  w: 'w-2.5' }
-  if (p >= 2.5) return { color: 'bg-neutral-400', h: 'h-7', w: 'w-2' }
-  return                  { color: 'bg-neutral-600', h: 'h-5',  w: 'w-2' }
+/** IPF-ish accent color per plate weight — used as accents inside v2 chips/tiles. */
+function plateColor(p: number): string {
+  if (p >= 25) return '#FB5E5E'  // red
+  if (p >= 20) return '#4F7CFF'  // blue
+  if (p >= 15) return '#F5B43C'  // yellow
+  if (p >= 10) return '#51E08B'  // green
+  if (p >= 5)  return '#E6E6E8'  // white-ish
+  if (p >= 2.5) return '#9A9AA2' // light grey
+  return '#5E5E68'               // dark grey
+}
+
+/** Relative height of the plate in the bar visual (bigger plates = taller). */
+function plateHeight(p: number): number {
+  if (p >= 25) return 52
+  if (p >= 20) return 48
+  if (p >= 15) return 42
+  if (p >= 10) return 36
+  if (p >= 5)  return 28
+  if (p >= 2.5) return 22
+  return 16
 }
 
 export default function PlateCalculator({ targetWeight }: Props) {
   const [bar, setBar] = useState(DEFAULT_BAR)
   const [plates, setPlates] = useState<number[]>(DEFAULT_PLATES)
   const [configOpen, setConfigOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState(false)
+  // standaard ingeklapt; je keuze wordt onthouden
+  const [collapsed, setCollapsed] = useState(true)
+  useEffect(() => {
+    try { if (localStorage.getItem(STORAGE_OPEN) === '1') setCollapsed(false) } catch { /* ignore */ }
+  }, [])
+  const toggleCollapsed = () => setCollapsed(c => {
+    try { localStorage.setItem(STORAGE_OPEN, c ? '1' : '0') } catch { /* ignore */ }
+    return !c
+  })
 
   useEffect(() => {
     const cfg = loadConfig()
@@ -95,128 +116,158 @@ export default function PlateCalculator({ targetWeight }: Props) {
   const stop = (e: React.MouseEvent | React.PointerEvent) => { e.stopPropagation() }
 
   return (
-    <div
-      className="bg-neutral-900/60 border border-white/10 rounded-xl overflow-hidden"
-      onClick={stop}
-    >
+    <div className="card" style={{ padding: 'var(--cardpad)', overflow: 'hidden' }} onClick={stop}>
       {/* HEADER */}
-      <div className="flex items-center justify-between px-3 py-2 border-b border-white/5">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[8px] font-black text-neutral-600 uppercase tracking-[0.2em]">Barbell</span>
-          <span className="text-[9px] font-mono text-neutral-500">{bar}kg bar</span>
-          {targetWeight > 0 && (
-            <>
-              <span className="text-neutral-700">·</span>
-              <span className="text-xs font-black text-white">{targetWeight}kg totaal</span>
-            </>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          aria-expanded={!collapsed}
+          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 'var(--s-2)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'inherit' }}
+        >
+          <Eyebrow icon="layers">Schijven per kant</Eyebrow>
+          {collapsed && targetWeight > 0 && (
+            <span className="num" style={{ fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {grouped.length ? grouped.map(([p, n]) => (n > 1 ? `${p}×${n}` : `${p}`)).join(' · ') : 'alleen de bar'}
+            </span>
           )}
-        </div>
-        <div className="flex items-center gap-1">
+        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <button
             type="button"
-            onClick={() => setCollapsed(c => !c)}
-            className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 text-neutral-400 hover:text-white flex items-center justify-center active:scale-95 transition-all"
-            title={collapsed ? 'Toon' : 'Verberg'}
+            onClick={toggleCollapsed}
+            className="icon-btn"
+            style={{ width: 32, height: 32, borderRadius: 10 }}
+            aria-label={collapsed ? 'Schijven tonen' : 'Schijven verbergen'}
           >
-            {collapsed ? <ChevronDown size={12} /> : <ChevronUp size={12} />}
+            <Icon name="chevD" size={15} style={{ transform: collapsed ? 'none' : 'rotate(180deg)', transition: 'transform .2s var(--ease)' }} />
           </button>
           <button
             type="button"
             onClick={() => setConfigOpen(true)}
-            className="w-7 h-7 rounded-lg bg-white/5 border border-white/10 text-neutral-400 hover:text-white flex items-center justify-center active:scale-95 transition-all"
+            className="icon-btn"
+            style={{ width: 32, height: 32, borderRadius: 10 }}
             title="Configureer barbell"
           >
-            <SettingsIcon size={12} />
+            <Icon name="settings" size={15} />
           </button>
         </div>
       </div>
 
+      {/* meta line: bar + total */}
+      {!collapsed && <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
+        <span className="stat-label">Bar</span>
+        <span className="num" style={{ fontSize: 13, color: 'var(--text-2)' }}>{bar}<span style={{ fontSize: 10, color: 'var(--text-3)', fontWeight: 600 }}>kg</span></span>
+        {targetWeight > 0 && (
+          <>
+            <span style={{ color: 'var(--text-4)' }}>·</span>
+            <span className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{targetWeight}<span style={{ fontSize: 10, color: 'var(--text-3)', fontWeight: 600 }}>kg totaal</span></span>
+          </>
+        )}
+      </div>}
+
       {/* BODY */}
       {!collapsed && (
-        <div className="p-3">
+        <div style={{ marginTop: 14 }}>
           {targetWeight <= 0 ? (
-            <p className="text-[10px] text-neutral-600 text-center font-bold uppercase tracking-wider py-2">
+            <p className="sub" style={{ textAlign: 'center', color: 'var(--text-3)', padding: '8px 0' }}>
               Voer een gewicht in om plaat-breakdown te zien
             </p>
           ) : targetWeight < bar ? (
-            <p className="text-[10px] text-amber-500 text-center font-bold uppercase tracking-wider py-2">
-              {targetWeight}kg is onder bar gewicht ({bar}kg)
+            <p className="sub" style={{ textAlign: 'center', color: 'var(--gold-text)', padding: '8px 0', fontWeight: 600 }}>
+              <span className="num">{targetWeight}</span>kg is onder bar gewicht (<span className="num">{bar}</span>kg)
             </p>
           ) : (
             <>
               {/* VISUAL BARBELL */}
-              <div className="flex items-center justify-center gap-0.5 py-2">
-                {/* LEFT plates: outermost first (smallest plates outside? no, real loading: heaviest closest to bar)
-                    Visually we render heaviest closest to bar -> mirror order on left */}
-                {[...perSide].reverse().map((p, i) => {
-                  const s = plateStyle(p)
-                  return (
-                    <div
-                      key={`l-${i}`}
-                      className={`${s.color} ${s.h} ${s.w} rounded-sm shadow-md flex items-center justify-center`}
-                      title={`${p}kg`}
-                    >
-                      <span className="text-[7px] font-black text-black/70 -rotate-90 whitespace-nowrap">
-                        {p}
-                      </span>
-                    </div>
-                  )
-                })}
+              <div
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2,
+                  padding: '14px 8px', borderRadius: 'var(--r-input)',
+                  background: 'var(--surface-2)', border: '1px solid var(--line)',
+                }}
+              >
+                {/* LEFT plates: heaviest closest to bar -> mirror order on left */}
+                {[...perSide].reverse().map((p, i) => (
+                  <div
+                    key={`l-${i}`}
+                    title={`${p}kg`}
+                    style={{
+                      height: plateHeight(p), width: 7, borderRadius: 3,
+                      background: plateColor(p),
+                      boxShadow: `0 0 8px ${plateColor(p)}55`,
+                    }}
+                  />
+                ))}
 
                 {/* Sleeve + bar core */}
-                <div className="h-1.5 w-3 bg-neutral-400" />
-                <div className="h-1 w-12 bg-neutral-300 rounded-full shadow-inner relative">
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[7px] font-black text-neutral-700">{bar}</span>
-                  </div>
+                <div style={{ height: 6, width: 12, background: 'var(--text-4)', borderRadius: 2 }} />
+                <div
+                  style={{
+                    height: 4, width: 48, borderRadius: 99,
+                    background: 'var(--line-strong)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}
+                >
+                  <span className="num" style={{ fontSize: 8, color: 'var(--text-3)' }}>{bar}</span>
                 </div>
-                <div className="h-1.5 w-3 bg-neutral-400" />
+                <div style={{ height: 6, width: 12, background: 'var(--text-4)', borderRadius: 2 }} />
 
                 {/* RIGHT plates: heaviest closest to bar */}
-                {perSide.map((p, i) => {
-                  const s = plateStyle(p)
-                  return (
-                    <div
-                      key={`r-${i}`}
-                      className={`${s.color} ${s.h} ${s.w} rounded-sm shadow-md flex items-center justify-center`}
-                      title={`${p}kg`}
-                    >
-                      <span className="text-[7px] font-black text-black/70 -rotate-90 whitespace-nowrap">
-                        {p}
-                      </span>
-                    </div>
-                  )
-                })}
+                {perSide.map((p, i) => (
+                  <div
+                    key={`r-${i}`}
+                    title={`${p}kg`}
+                    style={{
+                      height: plateHeight(p), width: 7, borderRadius: 3,
+                      background: plateColor(p),
+                      boxShadow: `0 0 8px ${plateColor(p)}55`,
+                    }}
+                  />
+                ))}
               </div>
 
-              {/* TEXT BREAKDOWN */}
-              <div className="mt-2 pt-2 border-t border-white/5">
+              {/* TEXT BREAKDOWN — pills */}
+              <div style={{ marginTop: 14 }}>
                 {grouped.length === 0 ? (
-                  <p className="text-[10px] text-neutral-500 text-center font-bold">
+                  <p className="sub" style={{ textAlign: 'center', color: 'var(--text-3)', fontWeight: 600 }}>
                     Alleen de bar — geen platen nodig
                   </p>
                 ) : (
-                  <div className="flex items-center justify-center flex-wrap gap-x-3 gap-y-1">
-                    <span className="text-[9px] font-black text-neutral-600 uppercase tracking-wider">Per zijde:</span>
-                    {grouped.map(([p, count]) => {
-                      const s = plateStyle(p)
-                      return (
-                        <div key={p} className="flex items-center gap-1">
-                          <span className={`inline-block w-2 h-3 rounded-sm ${s.color}`} />
-                          <span className="text-[11px] font-black text-white">{p}</span>
-                          <span className="text-[10px] text-neutral-500 font-mono">×{count}</span>
-                        </div>
-                      )
-                    })}
-                    <span className="text-[9px] text-neutral-600 font-mono">= {usedPerSide}kg</span>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    {grouped.map(([p, count]) => (
+                      <div
+                        key={p}
+                        style={{
+                          display: 'inline-flex', alignItems: 'center', gap: 7,
+                          padding: '6px 11px', borderRadius: 999,
+                          background: 'var(--surface-2)', border: '1px solid var(--line)',
+                        }}
+                      >
+                        <span style={{ width: 8, height: 14, borderRadius: 3, background: plateColor(p), flexShrink: 0 }} />
+                        <span className="num" style={{ fontSize: 14, color: 'var(--text)' }}>{p}</span>
+                        <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>×{count}</span>
+                      </div>
+                    ))}
+                    <div
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 4,
+                        padding: '6px 11px', borderRadius: 999,
+                        background: 'var(--accent-soft)', border: '1px solid var(--accent-line)',
+                      }}
+                    >
+                      <span className="stat-label" style={{ color: 'var(--accent-text)' }}>=</span>
+                      <span className="num" style={{ fontSize: 13, color: 'var(--accent-text)' }}>{usedPerSide}</span>
+                      <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--accent-text)' }}>kg</span>
+                    </div>
                   </div>
                 )}
 
                 {!exact && targetWeight > bar && (
-                  <p className="text-[10px] text-amber-500 text-center font-bold mt-2">
+                  <p className="sub" style={{ textAlign: 'center', color: 'var(--gold-text)', fontWeight: 600, marginTop: 12 }}>
                     {remainder > 0
-                      ? `+${remainder.toFixed(2)}kg te kort — voeg kleinere platen toe`
-                      : `${remainder.toFixed(2)}kg te zwaar`}
+                      ? <>+<span className="num">{nl(remainder)}</span> kg te kort — voeg kleinere platen toe</>
+                      : <><span className="num">{nl(Math.abs(remainder))}</span> kg te zwaar</>}
                   </p>
                 )}
               </div>
@@ -225,55 +276,54 @@ export default function PlateCalculator({ targetWeight }: Props) {
         </div>
       )}
 
-      {/* CONFIG SHEET */}
-      {configOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4 animate-in fade-in duration-200"
-          onClick={() => setConfigOpen(false)}
-        >
-          <div
-            className="w-full max-w-sm bg-neutral-950 border border-white/10 rounded-2xl p-5 space-y-5 shadow-2xl animate-in slide-in-from-bottom-4 duration-200"
-            onClick={e => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
+      {/* CONFIG SHEET — portaled to <body> so it's a real full-screen sheet and
+          not trapped inside this card (which is position:relative + overflow:hidden). */}
+      {configOpen && typeof document !== 'undefined' && createPortal(
+        <>
+          <div className="scrim anim-in" style={{ position: 'fixed' }} onClick={() => setConfigOpen(false)} />
+          <div className="sheet anim-sheet" style={{ position: 'fixed' }} onClick={e => e.stopPropagation()}>
+            <div className="sheet-grab" />
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginBottom: 18 }}>
               <div>
-                <h3 className="text-sm font-black text-white uppercase tracking-wider">Barbell Setup</h3>
-                <p className="text-[9px] text-neutral-500 uppercase tracking-widest font-bold mt-0.5">
-                  Bar + beschikbare platen
-                </p>
+                <Eyebrow icon="settings">Barbell setup</Eyebrow>
+                <p className="sub" style={{ marginTop: 4, color: 'var(--text-3)' }}>Bar + beschikbare platen</p>
               </div>
               <button
                 type="button"
                 onClick={() => setConfigOpen(false)}
-                className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-neutral-400 hover:text-white flex items-center justify-center"
+                className="icon-btn"
+                title="Sluit"
               >
-                <X size={14} />
+                <Icon name="x" size={16} />
               </button>
             </div>
 
             {/* Bar weight */}
-            <div>
-              <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-2">Bar (kg)</p>
-              <div className="flex gap-2">
+            <div style={{ marginBottom: 20 }}>
+              <p className="stat-label" style={{ marginBottom: 9 }}>Bar (kg)</p>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {[10, 15, 20, 25].map(v => (
                   <button
                     key={v}
                     type="button"
                     onClick={() => updateBar(v)}
-                    className={`flex-1 py-2.5 rounded-lg text-xs font-black transition-all ${
-                      bar === v
-                        ? 'bg-primary text-white shadow-lg shadow-primary/20'
-                        : 'bg-neutral-900 border border-white/10 text-neutral-500 hover:text-white'
-                    }`}
+                    className={'chip' + (bar === v ? ' on' : '')}
+                    style={{ flex: 1, justifyContent: 'center', padding: '11px 8px', borderRadius: 'var(--r-chip)' }}
                   >
-                    {v}
+                    <span className="num" style={{ fontSize: 14 }}>{v}</span>
                   </button>
                 ))}
                 <input
                   type="number"
                   value={bar}
                   onChange={e => updateBar(parseFloat(e.target.value) || 0)}
-                  className="w-16 bg-neutral-900 border border-white/10 rounded-lg text-center text-xs font-black text-white outline-none focus:border-primary/40"
+                  className="num"
+                  style={{
+                    width: 64, height: 40, textAlign: 'center', fontSize: 14,
+                    borderRadius: 'var(--r-chip)', outline: 'none',
+                    background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--text)',
+                  }}
                   step="0.5"
                 />
               </div>
@@ -281,32 +331,40 @@ export default function PlateCalculator({ targetWeight }: Props) {
 
             {/* Available plates */}
             <div>
-              <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest mb-2">Beschikbare platen (kg)</p>
-              <div className="grid grid-cols-4 gap-2">
+              <p className="stat-label" style={{ marginBottom: 9 }}>Beschikbare platen (kg)</p>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
                 {ALL_PLATES.map(p => {
                   const active = plates.includes(p)
-                  const s = plateStyle(p)
                   return (
                     <button
                       key={p}
                       type="button"
                       onClick={() => togglePlate(p)}
-                      className={`py-3 rounded-lg text-xs font-black transition-all flex flex-col items-center gap-1 ${
-                        active
-                          ? 'bg-primary/20 border border-primary text-white'
-                          : 'bg-neutral-900 border border-white/10 text-neutral-600 hover:text-white'
-                      }`}
+                      className="tile"
+                      style={{
+                        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8,
+                        padding: '12px 0', borderRadius: 'var(--r-chip)',
+                        background: active ? 'var(--accent-soft)' : 'var(--surface-2)',
+                        border: active ? '1px solid var(--accent-line)' : '1px solid var(--line)',
+                      }}
                     >
-                      <span className={`inline-block w-2 h-5 rounded-sm ${s.color} ${active ? 'opacity-100' : 'opacity-30'}`} />
-                      {p}
+                      <span
+                        style={{
+                          width: 8, height: 20, borderRadius: 3,
+                          background: plateColor(p),
+                          opacity: active ? 1 : 0.3,
+                        }}
+                      />
+                      <span className="num" style={{ fontSize: 13, color: active ? 'var(--accent-text)' : 'var(--text-3)' }}>{p}</span>
                     </button>
                   )
                 })}
               </div>
-              <p className="text-[9px] text-neutral-600 mt-2 italic">Tap om aan/uit te zetten</p>
+              <p className="sub" style={{ marginTop: 10, color: 'var(--text-4)', fontStyle: 'italic' }}>Tap om aan/uit te zetten</p>
             </div>
           </div>
-        </div>
+        </>,
+        document.body,
       )}
     </div>
   )

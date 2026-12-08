@@ -1,7 +1,9 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { SetData } from '@/app/types'
+import { Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface Props {
   currentUser: string
@@ -9,80 +11,122 @@ interface Props {
   selectedDate: string
 }
 
-interface SessionTop {
+interface GhostRecord {
+  sets_data: SetData[] | null
+  notitie: string | null
   datum: string
-  gewicht: number
-  reps: number
 }
 
-function topWorkSet(sets: any[]): { gewicht: number; reps: number } {
-  let best = { gewicht: 0, reps: 0 }
-  for (const s of sets || []) {
-    if (s.type === 'warmup' || s.type === 'opwarmset') continue
-    const g = parseFloat(String(s.gewicht)) || 0
-    if (g > best.gewicht) best = { gewicht: g, reps: parseFloat(String(s.reps)) || 0 }
-  }
-  return best
+const INTENSITY_TAGS: Record<string, { label: string; color: string }> = {
+  EASY: { label: 'Makkelijk', color: 'var(--green)' },
+  SOLID: { label: 'Goed', color: 'var(--gold-text)' },
+  FAIL: { label: 'Tot falen', color: 'var(--red)' },
 }
+
+const MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 function formatDate(d: string) {
-  const parts = d.split('-')
-  if (parts.length !== 3) return d
-  return `${parts[2]}/${parts[1]}`
+  const p = d.split('-')
+  if (p.length !== 3) return d
+  return `${parseInt(p[2], 10)} ${MONTHS[parseInt(p[1], 10) - 1] ?? ''}`
 }
 
+const isWarm = (s: SetData) => s.type === 'warmup' || s.type === 'opwarmset'
+
+/**
+ * "Vorige keer" — the FULL set breakdown of the most recent previous session for
+ * this exercise, so you can see exactly what to match/beat (not just the top set).
+ */
 export default function ExerciseHistory({ currentUser, exerciseName, selectedDate }: Props) {
-  const { fetchRecentSessions } = useWorkoutData(currentUser)
-  const [sessions, setSessions] = useState<SessionTop[]>([])
+  const { fetchGhostRecord } = useWorkoutData(currentUser)
+  const [ghost, setGhost] = useState<GhostRecord | null>(null)
 
   useEffect(() => {
-    if (!exerciseName || exerciseName.length < 3) {
-      setSessions([])
-      return
-    }
-    fetchRecentSessions(exerciseName, selectedDate, 5).then((rows: any[]) => {
-      const mapped = rows
-        .map(r => ({ datum: r.datum, ...topWorkSet(r.sets_data) }))
-        .filter(r => r.gewicht > 0)
-      setSessions(mapped)
-    })
-  }, [exerciseName, selectedDate, fetchRecentSessions])
+    if (!exerciseName || exerciseName.length < 3) { setGhost(null); return }
+    fetchGhostRecord(exerciseName, selectedDate).then(r => setGhost((r as GhostRecord) || null))
+  }, [exerciseName, selectedDate, fetchGhostRecord])
 
-  if (sessions.length < 2) return null
+  const sets = (ghost?.sets_data || []).filter(s => {
+    const g = parseFloat(String(s.gewicht)) || 0
+    const r = parseFloat(String(s.reps)) || 0
+    return g > 0 || r > 0
+  })
+  if (!ghost || sets.length === 0) return null
 
-  // Order chronologically (oldest left → newest right) so the eye reads trend left-to-right
-  const chrono = [...sessions].reverse()
-  const newest = chrono[chrono.length - 1]
-  const second = chrono[chrono.length - 2]
-  const trend = newest.gewicht > second.gewicht ? 'up' : newest.gewicht < second.gewicht ? 'down' : 'flat'
+  const note = ghost.notitie || ''
+  const tagKey = ['EASY', 'SOLID', 'FAIL'].find(t => note.includes(`[${t}]`))
+  const tag = tagKey ? INTENSITY_TAGS[tagKey] : null
+  const cleanNote = note.replace(/\[(EASY|SOLID|FAIL|FAILED|WORK|WAR_ROOM|SUCCESS)\]/g, '').trim()
 
   return (
-    <div className="bg-white/[0.02] border border-white/5 rounded-2xl p-3 space-y-2">
-      <div className="flex items-center justify-between">
-        <p className="text-[9px] font-black text-neutral-500 uppercase tracking-widest">Recente sessies</p>
-        <div className={`flex items-center gap-1 text-[9px] font-black uppercase tracking-widest ${trend === 'up' ? 'text-emerald-400' : trend === 'down' ? 'text-red-400' : 'text-neutral-500'}`}>
-          {trend === 'up' && <TrendingUp size={11} />}
-          {trend === 'down' && <TrendingDown size={11} />}
-          {trend === 'flat' && <Minus size={11} />}
-          {trend === 'up' ? 'omhoog' : trend === 'down' ? 'omlaag' : 'plateau'}
-        </div>
+    <div className="card flat" style={{ padding: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 11 }}>
+        <Eyebrow icon="clock">Vorige keer</Eyebrow>
+        <span className="num" style={{ fontSize: 12, color: 'var(--text-3)' }}>{formatDate(ghost.datum)}</span>
       </div>
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-        {chrono.map((s, i) => {
-          const isLatest = i === chrono.length - 1
-          return (
-            <div
-              key={i}
-              className={`shrink-0 px-2.5 py-1.5 rounded-lg border text-center min-w-[60px] ${isLatest ? 'border-primary/30 bg-primary/5' : 'border-white/5 bg-black/20'}`}
-            >
-              <p className={`text-[7px] font-bold uppercase tracking-widest ${isLatest ? 'text-primary/70' : 'text-neutral-600'}`}>{formatDate(s.datum)}</p>
-              <p className={`text-[10px] font-black font-mono mt-0.5 ${isLatest ? 'text-primary' : 'text-neutral-300'}`}>
-                {s.gewicht}<span className="text-[7px] opacity-50 ml-0.5">kg</span>×{s.reps}
-              </p>
-            </div>
-          )
-        })}
+
+      <div className="stack" style={{ ['--stack' as string]: '7px' }}>
+        {(() => {
+          let workNum = 0
+          return sets.map((s, i) => {
+            const warm = isWarm(s)
+            const pr = s.type === 'pr'
+            const failed = s.status === 'failed'
+            if (!warm && !pr) workNum += 1
+            const gold = warm || pr
+            const tag = warm ? 'W' : pr ? '★' : String(workNum)
+            const typeLabel = warm ? 'Opwarmen' : pr ? (failed ? 'PR · niet' : 'PR · gehaald') : 'Werkset'
+            return (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+                {/* set tag — W / number / ★ */}
+                <span
+                  style={{
+                    width: 26, height: 26, borderRadius: 8, flexShrink: 0,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    background: gold ? 'var(--gold-soft)' : 'var(--accent-soft)',
+                    border: '1px solid ' + (gold ? 'var(--gold-line)' : 'var(--accent-line)'),
+                    color: gold ? 'var(--gold-text)' : 'var(--accent-text)',
+                  }}
+                >
+                  <span className="num" style={{ fontSize: 12 }}>{tag}</span>
+                </span>
+
+                {/* weight × reps (or gelukt/niet for a PR attempt) */}
+                <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+                  <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{nl(s.gewicht)}</span>
+                  <span style={{ fontSize: 11, color: 'var(--text-4)' }}>kg</span>
+                  {pr ? (
+                    <span className="num" style={{ fontSize: 14, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
+                  ) : (
+                    <>
+                      <span style={{ fontSize: 12, color: 'var(--text-4)' }}>×</span>
+                      <span className="num" style={{ fontSize: 16, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{s.reps}</span>
+                    </>
+                  )}
+                </span>
+
+                {/* type label */}
+                <span
+                  style={{
+                    marginLeft: 'auto', fontSize: 10, fontWeight: 600,
+                    textTransform: 'uppercase', letterSpacing: '0.08em',
+                    color: gold ? 'var(--gold-text)' : 'var(--text-3)',
+                  }}
+                >
+                  {typeLabel}
+                </span>
+              </div>
+            )
+          })
+        })()}
       </div>
+
+      {(tag || cleanNote) && (
+        <p className="sub" style={{ marginTop: 11, color: 'var(--text-3)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          {tag && <span className="eyebrow" style={{ color: tag.color }}>{tag.label}</span>}
+          {cleanNote && <span style={{ fontStyle: 'italic' }}>{cleanNote}</span>}
+        </p>
+      )}
     </div>
   )
 }

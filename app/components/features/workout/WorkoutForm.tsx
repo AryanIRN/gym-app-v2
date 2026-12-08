@@ -1,22 +1,22 @@
 'use client'
 import { useState, useEffect, useRef, useMemo } from 'react'
-import { THEME } from '@/lib/theme'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { Reorder } from 'framer-motion'
-import confetti from 'canvas-confetti'
+import { celebrate } from '@/lib/celebrate'
+
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
 import { IntensitySelector } from './IntensitySelector'
-import RestTimer from './RestTimer' 
+import RestTimer from './RestTimer'
 import PRCard from './PRCard'
-import { SetRow } from './SetRow'
+import { SetRow, type EditableSet } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
-import GhostOverlay from './GhostOverlay'
 import PlateCalculator from './PlateCalculator'
 import NewExerciseModal from './NewExerciseModal'
 import ExerciseHistory from './ExerciseHistory'
 
 import { isBarbellExercise } from '@/lib/exercises'
-import { LogEntry, SetData } from '@/app/types'
+import { LogEntry } from '@/app/types'
 
 interface WorkoutFormProps {
   selectedDate: string
@@ -26,25 +26,26 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
+// A form set row — an editable set plus the form-only "locked" flag.
+type FormSet = EditableSet & { locked?: boolean }
+
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
   const { fetchGhostRecord, saveLog, fetchTodayExerciseSets, fetchAllTimeMax, fetchExercises } = useWorkoutData(currentUser)
   const [naam, setNaam] = useState('')
-  const [sets, setSets] = useState<{ id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }[]>([
+  const [sets, setSets] = useState<FormSet[]>([
     { id: 'init-1', gewicht: '', reps: '', type: 'work', locked: false }
   ])
   const [notitie, setNotitie] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
   const [isSaving, setIsSaving] = useState(false)
   const [ghostSets, setGhostSets] = useState<{gewicht: number, reps: number, type?: string}[] | null>(null)
-  const [ghostNote, setGhostNote] = useState<string>('')
-  const [ghostDate, setGhostDate] = useState<string>('') 
   const [alleOefeningen, setAlleOefeningen] = useState<{naam: string, categorie: string}[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
   const [showPRCard, setShowPRCard] = useState<{exercise: string, weight: number, reps: number} | null>(null)
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string>('')
-  
+
   // NEW: State voor de custom dropdown
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
   const [showNewExerciseModal, setShowNewExerciseModal] = useState(false)
@@ -76,7 +77,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       else { setIntensity(null); }
       setNotitie(noteText)
       setGhostSets(null)
-      setGhostNote('')
     } else {
       setNaam(''); setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }]); setNotitie(''); setIntensity(null); setSelCat(null);
     }
@@ -96,27 +96,23 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   useEffect(() => {
     if (initialLog) return
     const fetchGhost = async () => {
-      if (naam.length < 3) { setGhostSets(null); setGhostNote(''); setGhostDate(''); return }
-      
+      if (naam.length < 3) { setGhostSets(null); return }
+
       const ghostRecord = await fetchGhostRecord(naam, selectedDate)
 
       if (ghostRecord) {
           setGhostSets(ghostRecord.sets_data)
-          setGhostNote(ghostRecord.notitie || '')
-          setGhostDate(ghostRecord.datum)
-          
+
           const maxGhost = Math.max(...ghostRecord.sets_data.filter((s: {type?: string, gewicht: number}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht || 0))
           if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
-      } else { 
-        setGhostSets(null); 
-        setGhostNote('');
-        setGhostDate('');
+      } else {
+        setGhostSets(null);
       }
     }
     fetchGhost()
   }, [naam, selectedDate, initialLog, currentUser])
 
-  const handleSetChange = (index: number, updatedSet: { id: string; gewicht: number | string; reps: number | string; type?: string; locked: boolean }) => {
+  const handleSetChange = (index: number, updatedSet: EditableSet) => {
     const newSets = [...sets]
     newSets[index] = updatedSet
     setSets(newSets)
@@ -137,24 +133,25 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     setIsSaving(true)
     const matching = alleOefeningen.find(o => o.naam === naam)
     const finalNote = intensity ? `[${intensity.toUpperCase()}] ${notitie}` : notitie
-    
-    const cleanSets = sets.map(({ id, locked, gewicht, reps, ...rest }: any) => {
-      const { pending, ...keep } = rest
-      return {
-        ...keep,
-        gewicht: typeof gewicht === 'string' ? (parseFloat(gewicht) || 0) : gewicht,
-        reps: typeof reps === 'string' ? (parseFloat(reps) || 0) : reps,
+
+    const cleanSets = sets.map((s) => {
+      const cleaned: { gewicht: number; reps: number; type?: string; status?: string } = {
+        gewicht: typeof s.gewicht === 'string' ? (parseFloat(s.gewicht) || 0) : s.gewicht,
+        reps: typeof s.reps === 'string' ? (parseFloat(s.reps) || 0) : s.reps,
       }
+      if (s.type !== undefined) cleaned.type = s.type
+      if (s.status !== undefined) cleaned.status = s.status
+      return cleaned
     })
     const validSets = cleanSets.filter(s => s.reps > 0 || s.gewicht > 0)
 
-    const payload = { 
-        oefening_naam: naam, 
-        username: currentUser, 
-        datum: selectedDate, 
-        sets_data: validSets, 
-        notitie: finalNote, 
-        categorie: selCat || matching?.categorie || 'Overig' 
+    const payload = {
+        oefening_naam: naam,
+        username: currentUser,
+        datum: selectedDate,
+        sets_data: validSets,
+        notitie: finalNote,
+        categorie: selCat || matching?.categorie || 'Overig'
     }
 
     // --- SERVER UPDATE ---
@@ -164,7 +161,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     ])
 
     let maxToday = 0
-    todayLogs.forEach((log: any) => log.sets_data.forEach((s: {gewicht: number, type?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset') maxToday = s.gewicht }))
+    todayLogs.forEach((log: { sets_data: { gewicht: number; type?: string; status?: string }[] }) => log.sets_data.forEach((s: {gewicht: number, type?: string, status?: string}) => { if (s.gewicht > maxToday && s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed') maxToday = s.gewicht }))
 
     const { error } = await saveLog(payload, initialLog?.id ? String(initialLog.id) : undefined)
     setIsSaving(false)
@@ -179,13 +176,12 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         setSelCat(null)
         setWarmupTarget('')
         setShowWarmupWizard(false)
-        setGhostNote('')
 
-        const workSets = validSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset')
+        const workSets = validSets.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
         if (workSets.length > 0) {
           const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
           if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
-            confetti({ particleCount: 150, spread: 70, origin: { y: 0.7 }, colors: ['#3b82f6', '#f59e0b'] })
+            void celebrate(0.7, 150)
             setShowPRCard({ exercise: payload.oefening_naam, weight: currentMax, reps: workSets.find(s => s.gewicht === currentMax)?.reps || 0 })
           }
         }
@@ -216,142 +212,224 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     return matchesSearch && matchesCat;
   }), [alleOefeningen, naam, selCat]);
 
-  return (
-    <section className="space-y-3 animate-in fade-in duration-300">
-      {!initialLog && <RestTimer />}
-      <form onSubmit={save} className="space-y-3">
-        {initialLog && (
-          <div className="flex justify-between items-center px-1">
-            <span className="text-[10px] font-black text-amber-400 uppercase tracking-widest">Log bewerken</span>
-            <button type="button" onClick={onCancelEdit} className="text-[10px] font-bold text-neutral-500 hover:text-white uppercase tracking-widest transition-colors">Annuleer</button>
-          </div>
-        )}
+  const formValid = naam.trim().length > 0 && sets.some(s => {
+    const w = typeof s.gewicht === 'string' ? parseFloat(s.gewicht) : s.gewicht
+    const r = typeof s.reps === 'string' ? parseFloat(s.reps) : s.reps
+    return (w || 0) > 0 || (r || 0) > 0
+  })
+  const canSave = formValid && !isSaving
 
-        {/* PANEL 1: OEFENING */}
-        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3" ref={dropdownRef}>
-          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Oefening</label>
-          <div className="flex gap-2 relative">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={naam}
-                onFocus={() => setIsDropdownOpen(true)}
-                onChange={e => { setNaam(e.target.value); setIsDropdownOpen(true); }}
-                placeholder="OEFENING NAAM"
-                className={THEME.input + " font-black pr-10 uppercase tracking-widest"}
-                required
-              />
-              {isDropdownOpen && naam.length > 0 && (
-                <div className={`absolute top-full left-0 w-full mt-1 z-[100] max-h-48 overflow-y-auto overflow-x-hidden no-scrollbar rounded-xl ${THEME.surface}`}>
-                  {filteredOefeningen.map((o, i) => (
-                    <div
-                      key={i}
-                      onClick={() => { setNaam(o.naam); setIsDropdownOpen(false); }}
-                      className="p-3 border-b border-white/5 hover:bg-primary/20 text-xs font-bold text-white uppercase tracking-wider active:bg-primary transition-colors"
-                    >
-                      {o.naam}
-                    </div>
-                  ))}
-                  {filteredOefeningen.length === 0 && (
-                    <button
-                      type="button"
-                      onClick={() => { setIsDropdownOpen(false); setShowNewExerciseModal(true); }}
-                      className="w-full p-3 text-left text-[10px] font-black text-primary uppercase tracking-widest hover:bg-primary/20 transition-colors"
-                    >
-                      + Maak nieuwe oefening: "{naam}"
-                    </button>
-                  )}
-                </div>
-              )}
-              {!initialLog && ghostSets && <div className="absolute right-3 top-1/2 -translate-y-1/2 w-1.5 h-1.5 bg-primary rounded-full animate-pulse shadow-[0_0_8px_var(--primary)]" />}
-            </div>
+  return (
+    <section className="anim-up d3">
+      {!initialLog && <RestTimer />}
+
+      <form onSubmit={save} className="card">
+        {/* HEADER — eyebrow + warmup toggle (or edit-mode bar) */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 13 }}>
+          {initialLog ? (
+            <Eyebrow icon="pen" color="var(--accent-text)">Log bewerken</Eyebrow>
+          ) : (
+            <Eyebrow icon="pen">Snel loggen</Eyebrow>
+          )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {initialLog && (
+              <button
+                type="button"
+                onClick={onCancelEdit}
+                className="chip"
+              >
+                <Icon name="x" size={12} /> Annuleer
+              </button>
+            )}
             {!initialLog && naam.length > 2 && (
               <button
                 type="button"
                 onClick={() => setShowWarmupWizard(!showWarmupWizard)}
-                className={`px-3 rounded-xl border flex items-center justify-center transition-all ${showWarmupWizard ? 'bg-amber-500 text-black border-amber-500 shadow-lg shadow-amber-500/20' : 'bg-neutral-900 border-white/10 text-neutral-500 hover:text-amber-500 hover:border-amber-500/50'}`}
-              >🔥</button>
+                className={'chip' + (showWarmupWizard ? ' on' : '')}
+                aria-pressed={showWarmupWizard}
+              ><Icon name="flame" size={13} /> Opwarmen</button>
+            )}
+          </div>
+        </div>
+
+        {/* EXERCISE TYPEAHEAD */}
+        <div style={{ position: 'relative' }} ref={dropdownRef}>
+          <div className="search-field">
+            <Icon name="dumbbell" size={17} color="var(--text-3)" />
+            <input
+              type="text"
+              value={naam}
+              onFocus={() => setIsDropdownOpen(true)}
+              onChange={e => { setNaam(e.target.value); setIsDropdownOpen(true); }}
+              placeholder="Kies of typ een oefening…"
+              required
+              aria-label="Oefening"
+              style={{ fontWeight: 500 }}
+            />
+            {!initialLog && ghostSets && (
+              <span
+                aria-hidden
+                style={{ width: 6, height: 6, borderRadius: 99, flexShrink: 0, background: 'var(--accent)', boxShadow: '0 0 8px var(--accent-glow)', animation: 'pulse-dot 1.2s infinite' }}
+              />
+            )}
+            {naam && (
+              <button
+                type="button"
+                onClick={() => { setNaam(''); setIsDropdownOpen(true); }}
+                className="search-clear"
+                aria-label="Wis oefening"
+              >
+                <Icon name="x" size={15} />
+              </button>
             )}
           </div>
 
-          {availableCategories.length > 0 && (
-            <div className="flex gap-2 overflow-x-auto no-scrollbar">
-              {availableCategories.map(c => (
+          {isDropdownOpen && naam.length > 0 && (
+            <div
+              className="anim-pop no-scrollbar"
+              style={{
+                position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 6, zIndex: 100,
+                background: 'var(--surface)', border: '1px solid var(--line-strong)', borderRadius: 'var(--r-input)',
+                overflow: 'hidden', maxHeight: 230, overflowY: 'auto', overflowX: 'hidden',
+                boxShadow: 'var(--shadow-pop)',
+              }}
+            >
+              {filteredOefeningen.map((o, i) => (
                 <button
-                  key={c}
+                  key={i}
                   type="button"
-                  onClick={() => setSelCat(selCat === c ? null : c)}
-                  className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
+                  onClick={() => { setNaam(o.naam); setIsDropdownOpen(false); }}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 11,
+                    padding: '11px 14px', background: 'none', border: 'none',
+                    borderTop: i ? '1px solid var(--line)' : 'none', cursor: 'pointer', textAlign: 'left',
+                  }}
                 >
-                  {c}
+                  <span className="row-title" style={{ flex: 1, fontSize: 14 }}>{o.naam}</span>
+                  <span className="row-meta" style={{ marginTop: 0 }}>{o.categorie}</span>
                 </button>
               ))}
+              {filteredOefeningen.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => { setIsDropdownOpen(false); setShowNewExerciseModal(true); }}
+                  style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 9,
+                    padding: '12px 14px', background: 'none', border: 'none', cursor: 'pointer',
+                    textAlign: 'left', color: 'var(--accent-text)', fontSize: 13, fontWeight: 600,
+                    fontFamily: 'var(--font-ui)',
+                  }}
+                >
+                  <Icon name="plus" size={15} color="var(--accent-text)" /> Maak nieuwe oefening: “{naam}”
+                </button>
+              )}
             </div>
           )}
         </div>
 
-        {/* Conditional helpers — full width, no panel wrap (they're already self-contained) */}
+        {/* CATEGORY CHIPS */}
+        {availableCategories.length > 0 && (
+          <div className="chip-scroll" style={{ marginTop: 'calc(var(--s-3) - 14px)' }}>
+            {availableCategories.map(c => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setSelCat(selCat === c ? null : c)}
+                className={'chip' + (selCat === c ? ' on' : '')}
+                style={{ flexShrink: 0 }}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Conditional helpers — self-contained, full width */}
         {showWarmupWizard && (
-          <div className="bg-black/40 border border-white/10 rounded-2xl p-4 animate-in slide-in-from-top-2">
-            <div className="flex flex-col gap-2 mb-4">
-              <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest">Target Weight (kg)</label>
-              <input type="number" autoFocus value={warmupTarget} onChange={e => setWarmupTarget(e.target.value)} placeholder="100" className="bg-transparent border-b-2 border-amber-500 text-2xl font-black text-white focus:outline-none w-full pb-1 transition-all" />
-            </div>
-            {parseFloat(warmupTarget) > 20 && <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />}
+          <div
+            className="anim-up"
+            style={{
+              background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-input)',
+              padding: 14, marginTop: 'var(--s-4)',
+            }}
+          >
+            <p className="form-label" style={{ marginTop: 0 }}>Werkgewicht (kg)</p>
+            <input
+              type="number"
+              autoFocus
+              value={warmupTarget}
+              onChange={e => setWarmupTarget(e.target.value)}
+              placeholder="100"
+              className="num"
+              style={{
+                width: '100%', background: 'transparent', border: 'none',
+                borderBottom: '2px solid var(--gold)', color: 'var(--text)',
+                fontSize: 24, padding: '0 0 6px', outline: 'none',
+              }}
+            />
+            {parseFloat(warmupTarget) > 20 && (
+              <div style={{ marginTop: 14 }}>
+                <WarmupWizard targetWeight={parseFloat(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />
+              </div>
+            )}
           </div>
         )}
 
         {!initialLog && naam.length >= 3 && !showWarmupWizard && (
-          <>
+          <div style={{ marginTop: 14 }}>
             <ExerciseHistory currentUser={currentUser} exerciseName={naam} selectedDate={selectedDate} />
-            <GhostOverlay currentUser={currentUser} ghostSets={ghostSets} ghostNote={ghostNote} ghostDate={ghostDate} />
-          </>
+          </div>
         )}
 
         {showPlateCalc && (
-          <div className="animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="anim-pop" style={{ marginTop: 14 }}>
             <PlateCalculator targetWeight={topSetWeight} />
           </div>
         )}
 
-        {/* PANEL 2: SETS */}
-        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Sets</label>
-          <Reorder.Group axis="y" values={sets} onReorder={setSets} className="space-y-2">
-            {sets.map((s, i) => (
-              <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
-            ))}
-          </Reorder.Group>
-          <button
-            type="button"
-            onClick={addSet}
-            className="w-full py-3 border border-dashed border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-neutral-500 hover:text-primary hover:border-primary/30 transition-all"
-          >
-            + Set
-          </button>
-        </div>
+        {/* SETS */}
+        <p className="form-label">Sets</p>
+        <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ ['--stack' as string]: '8px' }}>
+          {sets.map((s, i) => (
+            <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
+          ))}
+        </Reorder.Group>
+        <button
+          type="button"
+          onClick={addSet}
+          className="btn btn-ghost btn-sm btn-block"
+          style={{ marginTop: 'var(--s-2)' }}
+        >
+          <Icon name="plus" size={15} /> Set toevoegen
+        </button>
 
-        {/* PANEL 3: AFRONDING */}
-        <div className="p-4 bg-white/[0.02] border border-white/5 rounded-2xl space-y-3">
-          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest block">Afronding</label>
-          <IntensitySelector value={intensity} onChange={setIntensity} />
-          <input
-            type="text"
-            value={notitie}
-            onChange={(e) => setNotitie(e.target.value)}
-            placeholder="Notitie (optioneel)..."
-            className={THEME.input + " py-3 text-[10px] uppercase tracking-widest"}
-          />
-        </div>
+        {/* INTENSITY */}
+        <p className="form-label">Intensiteit</p>
+        <IntensitySelector value={intensity} onChange={setIntensity} />
+
+        {/* NOTE */}
+        <p className="form-label">Notitie <span style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500 }}>· optioneel</span></p>
+        <textarea
+          value={notitie}
+          onChange={(e) => setNotitie(e.target.value)}
+          rows={2}
+          placeholder="Hoe voelde het?"
+          className="textarea"
+          aria-label="Notitie"
+        />
 
         <button
           type="submit"
-          disabled={isSaving}
-          className={THEME.btnPrimary + " w-full py-4 uppercase font-black tracking-widest text-[10px] active:scale-95"}
+          disabled={!canSave}
+          className="btn btn-primary btn-block btn-lg"
+          style={{ marginTop: 'var(--s-5)' }}
         >
-          {isSaving ? 'Opslaan...' : (initialLog ? 'Update log' : 'Sla log op')}
+          <Icon name="check" size={18} stroke={2.4} />
+          {isSaving ? 'Opslaan…' : (initialLog ? 'Update log' : 'Opslaan')}
         </button>
       </form>
+
       {showPRCard && <PRCard exercise={showPRCard.exercise} weight={showPRCard.weight} reps={showPRCard.reps} date={new Date().toLocaleDateString('nl-NL')} onClose={() => setShowPRCard(null)} />}
       <NewExerciseModal
         isOpen={showNewExerciseModal}
@@ -364,7 +442,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           const fresh = await fetchExercises()
           if (fresh) {
             setAlleOefeningen(fresh)
-            setAvailableCategories(Array.from(new Set(fresh.map((o: any) => o.categorie))).filter(Boolean) as string[])
+            setAvailableCategories(Array.from(new Set(fresh.map((o: {naam: string, categorie: string}) => o.categorie))).filter(Boolean) as string[])
           }
           setNaam(ex.naam)
           setSelCat(ex.categorie)

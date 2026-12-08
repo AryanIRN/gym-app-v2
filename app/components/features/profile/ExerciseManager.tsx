@@ -1,22 +1,27 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Pencil, Trash2, Search, Plus, Check, X } from 'lucide-react'
-import PageHeader from '@/app/components/ui/PageHeader'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
 import NewExerciseModal from '@/app/components/features/workout/NewExerciseModal'
+import { nameMatch } from '@/lib/logs'
+import { Icon, SubBack, SearchField, EmptyState } from '@/app/components/ui/titan'
+
+interface Exercise {
+  id: number
+  naam: string
+  categorie: string | null
+}
 
 interface Props {
   currentUser: string
+  onBack: () => void
 }
 
-export default function ExerciseManager({ currentUser }: Props) {
-  const [exercises, setExercises] = useState<any[]>([])
+export default function ExerciseManager({ currentUser, onBack }: Props) {
+  const [exercises, setExercises] = useState<Exercise[]>([])
   const [categories, setCategories] = useState<string[]>([])
   const [search, setSearch] = useState('')
-  const [selCat, setSelCat] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
   const [editCat, setEditCat] = useState('')
@@ -31,22 +36,18 @@ export default function ExerciseManager({ currentUser }: Props) {
       supabase.from('oefeningen').select('*').eq('username', currentUser).order('naam'),
       supabase.from('oefeningen').select('categorie'),
     ])
-    if (own) setExercises(own)
-    if (all) setCategories(Array.from(new Set(all.map((o: any) => o.categorie))).filter(Boolean) as string[])
+    if (own) setExercises(own as Exercise[])
+    if (all) setCategories(Array.from(new Set(all.map((o: { categorie: string | null }) => o.categorie))).filter(Boolean) as string[])
     setIsLoading(false)
   }
 
   useEffect(() => { fetch() }, [])
 
   const filtered = useMemo(() => {
-    return exercises.filter(o => {
-      const matchesCat = selCat ? o.categorie === selCat : true
-      const matchesSearch = o.naam.toLowerCase().includes(search.toLowerCase())
-      return matchesCat && matchesSearch
-    })
-  }, [exercises, selCat, search])
+    return exercises.filter(o => o.naam.toLowerCase().includes(search.toLowerCase()))
+  }, [exercises, search])
 
-  const startEdit = (o: any) => {
+  const startEdit = (o: Exercise) => {
     setEditingId(o.id)
     setEditName(o.naam)
     setEditCat(o.categorie || '')
@@ -58,7 +59,7 @@ export default function ExerciseManager({ currentUser }: Props) {
     setEditCat('')
   }
 
-  const saveEdit = async (original: any) => {
+  const saveEdit = async (original: Exercise) => {
     const newName = editName.trim()
     const newCat = editCat.trim()
     if (!newName || !newCat) return
@@ -87,8 +88,9 @@ export default function ExerciseManager({ currentUser }: Props) {
     }
 
     if (renameNeeded) {
-      await supabase.from('logs').update({ oefening_naam: newName }).eq('oefening_naam', original.naam)
-      await supabase.from('template_oefeningen').update({ oefening_naam: newName }).eq('oefening_naam', original.naam)
+      // ilike: pak ook logs met afwijkende hoofdletters (bv. oude 'CABLE FLY')
+      await supabase.from('logs').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
+      await supabase.from('template_oefeningen').update({ oefening_naam: newName }).ilike('oefening_naam', nameMatch(original.naam))
     }
     if (newCat !== original.categorie) {
       await supabase.from('logs').update({ categorie: newCat }).eq('oefening_naam', newName)
@@ -99,11 +101,11 @@ export default function ExerciseManager({ currentUser }: Props) {
     fetch()
   }
 
-  const remove = async (o: any) => {
+  const remove = async (o: Exercise) => {
     const { count } = await supabase
       .from('logs')
       .select('*', { count: 'exact', head: true })
-      .eq('oefening_naam', o.naam)
+      .ilike('oefening_naam', nameMatch(o.naam))
       .eq('username', currentUser)
 
     const usedMsg = count && count > 0
@@ -127,114 +129,110 @@ export default function ExerciseManager({ currentUser }: Props) {
   }
 
   return (
-    <div className="space-y-6 pb-20">
-      <PageHeader
-        title="Oefeningen"
-        accent="Mijn"
-        subtitle="Eigen-gemaakte oefeningen — bewerk of verwijder"
-        highlight={`${exercises.length} eigen`}
-      />
+    <div className="page stack">
+      <SubBack onBack={onBack} />
 
-      <div className="px-2 space-y-3">
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-600" size={14} />
-          <input
-            type="text"
-            placeholder="ZOEK OEFENING..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            className={THEME.input + ' py-3 pl-11 text-[10px] font-bold uppercase'}
-          />
+      {/* ── title row ── */}
+      <div
+        className="anim-up"
+        style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', padding: '2px 4px 4px' }}
+      >
+        <div>
+          <p className="eyebrow" style={{ marginBottom: 5 }}>Beheer</p>
+          <h1 className="h1">Mijn oefeningen</h1>
         </div>
-
-        <div className="flex gap-2 overflow-x-auto no-scrollbar">
-          <button
-            onClick={() => setSelCat(null)}
-            className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${!selCat ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500'}`}
-          >Alle</button>
-          {categories.map(c => (
-            <button
-              key={c}
-              onClick={() => setSelCat(selCat === c ? null : c)}
-              className={`px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-wider whitespace-nowrap transition-all ${selCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500'}`}
-            >{c}</button>
-          ))}
-        </div>
-
         <button
+          className="icon-btn"
           onClick={() => setShowNewModal(true)}
-          className={THEME.btnPrimary + ' w-full py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black'}
+          aria-label="Nieuwe oefening"
+          style={{ background: 'var(--accent-soft)', borderColor: 'var(--accent-line)', color: 'var(--accent-text)' }}
         >
-          <Plus size={12} /> Nieuwe oefening
+          <Icon name="plus" size={20} />
         </button>
       </div>
 
-      <div className="px-2 space-y-2">
+      {/* ── search ── */}
+      <SearchField className="anim-up d1" value={search} onChange={setSearch} placeholder="Zoek oefening" />
+
+      {/* ── list ── */}
+      <div className="stack" style={{ '--stack': '9px' } as React.CSSProperties}>
         {isLoading && (
-          <p className="text-[10px] text-neutral-600 uppercase tracking-widest text-center py-8">Laden...</p>
+          <p className="sub" style={{ color: 'var(--text-3)', textAlign: 'center', padding: '32px 0' }}>Laden…</p>
         )}
 
         {!isLoading && filtered.length === 0 && (
-          <div className="py-12 border border-dashed border-white/5 rounded-2xl text-center space-y-1">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-600 italic">
-              {exercises.length === 0 ? 'Nog geen eigen oefeningen' : 'Geen resultaten'}
-            </p>
-            {exercises.length === 0 && (
-              <p className="text-[9px] text-neutral-700 uppercase tracking-widest">Gebruik "+ Nieuwe oefening" hierboven</p>
-            )}
+          <div className="card" style={{ padding: 0 }}>
+            {exercises.length === 0
+              ? <EmptyState icon="dumbbell" title="Nog geen eigen oefeningen" text="Voeg een oefening toe met de + rechtsboven." />
+              : <EmptyState icon="search" title="Geen resultaten" text={`Niets gevonden voor “${search}”.`} />}
           </div>
         )}
 
-        {!isLoading && filtered.map(o => (
-          <div key={o.id} className="p-3 bg-white/[0.02] border border-white/5 rounded-2xl">
+        {!isLoading && filtered.map((o, i) => (
+          <div
+            key={o.id}
+            className="card anim-up"
+            style={{ animationDelay: (i * 0.04) + 's', padding: 14 }}
+          >
             {editingId === o.id ? (
-              <div className="space-y-2">
+              <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
                 <input
-                  type="text"
                   value={editName}
-                  onChange={e => setEditName(e.target.value.toUpperCase())}
-                  className={THEME.input + ' py-2 text-[11px] font-black uppercase tracking-widest'}
+                  onChange={e => setEditName(e.target.value)}
                   autoFocus
+                  style={{
+                    width: '100%', background: 'var(--surface-2)', border: '1px solid var(--line)',
+                    borderRadius: 11, padding: '11px 13px', color: 'var(--text)', outline: 'none',
+                    fontSize: 15, fontWeight: 600, fontFamily: 'var(--font-ui)',
+                  }}
                 />
-                <div className="flex gap-2 flex-wrap">
+                <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
                   {categories.map(c => (
                     <button
                       key={c}
                       type="button"
+                      className={'chip' + (editCat === c ? ' on' : '')}
                       onClick={() => setEditCat(c)}
-                      className={`px-2.5 py-1 rounded-lg text-[8px] font-black uppercase tracking-wider transition-all ${editCat === c ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500 hover:text-neutral-300'}`}
                     >{c}</button>
                   ))}
                 </div>
-                <div className="flex gap-2 pt-1">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <button
+                    className="btn btn-ghost"
+                    onClick={() => remove(o)}
+                    aria-label="Verwijderen"
+                    style={{ color: 'var(--red)', padding: '11px 14px' }}
+                  ><Icon name="trash" size={16} /></button>
+                  <button
+                    className="btn btn-ghost"
+                    style={{ flex: 1 }}
                     onClick={cancelEdit}
-                    className="flex-1 py-2 rounded-lg bg-white/5 text-neutral-500 text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-1 hover:text-white transition-all active:scale-95"
-                  ><X size={12} /> Annuleer</button>
+                  ><Icon name="x" size={16} /> Annuleer</button>
                   <button
+                    className="btn btn-primary"
+                    style={{ flex: 1 }}
                     onClick={() => saveEdit(o)}
-                    className={THEME.btnPrimary + ' flex-1 py-2 text-[10px] flex items-center justify-center gap-1 uppercase tracking-widest font-black'}
-                  ><Check size={12} /> Opslaan</button>
+                  ><Icon name="check" size={16} /> Opslaan</button>
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-[11px] font-bold text-white uppercase tracking-tight truncate">{o.naam}</p>
-                  <p className="text-[8px] font-bold text-neutral-600 uppercase tracking-widest mt-0.5">{o.categorie}</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{
+                  width: 38, height: 38, borderRadius: 11, background: 'var(--surface-2)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                }}>
+                  <Icon name="dumbbell" size={17} color="var(--text-3)" />
                 </div>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => startEdit(o)}
-                    className="w-8 h-8 bg-white/5 rounded-xl flex items-center justify-center text-neutral-500 hover:text-white hover:bg-neutral-800 transition-all active:scale-90"
-                    aria-label="Bewerken"
-                  ><Pencil size={12} /></button>
-                  <button
-                    onClick={() => remove(o)}
-                    className="w-8 h-8 bg-red-500/5 rounded-xl flex items-center justify-center text-red-500/50 hover:text-red-500 hover:bg-red-500/10 transition-all active:scale-90"
-                    aria-label="Verwijderen"
-                  ><Trash2 size={12} /></button>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontWeight: 600, fontSize: 14.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.naam}</p>
+                  <p className="sub" style={{ color: 'var(--text-3)', marginTop: 1 }}>{o.categorie}</p>
                 </div>
+                <button
+                  className="icon-btn"
+                  onClick={() => startEdit(o)}
+                  aria-label="Bewerken"
+                  style={{ width: 34, height: 34 }}
+                ><Icon name="pen" size={15} /></button>
               </div>
             )}
           </div>

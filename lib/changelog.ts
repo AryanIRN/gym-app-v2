@@ -1,0 +1,149 @@
+/**
+ * Changelog voor het "Wat is er nieuw"-scherm. De nieuwste versie staat
+ * bovenaan; WhatsNew toont die zodra CHANGELOG_VERSION afwijkt van wat de
+ * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
+ * voeg een entry toe bij elke release.
+ */
+export const CHANGELOG_VERSION = '2.10'
+
+export interface ChangelogEntry {
+  version: string
+  date: string
+  features: string[]
+  fixes: string[]
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.10',
+    date: '8 december 2026',
+    features: [
+      'Twee nieuwe thema’s: Olympia (wit, marineblauw en goud) en Nachtsessie (nachtblauw met ijsblauw). Kies ze in Instellingen.',
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.9',
+    date: '3 december 2026',
+    features: [
+      'Rustdag: staat er vandaag niets in je Weekschema, dan zie je dat het je rustdag is en wanneer je volgende training is.',
+    ],
+    fixes: [
+      'Trainingstijd van een schema wordt nu opgeslagen als je afrondt (telt mee in Vandaag, je weekoverzicht en badges).',
+      'De klok in een schema loopt niet meer achter als je scherm uit gaat of je even een andere app opent.',
+      'Een ingeplande training op een andere dag liet "Gepland · vandaag" zien.',
+    ],
+  },
+  {
+    version: '2.8',
+    date: '30 november 2026',
+    features: [
+      'Exporteren (Profiel → Beheer): al je trainingen in één keer kopiëren voor een AI zoals Gemini, of als CSV voor een spreadsheet.',
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.7',
+    date: '30 november 2026',
+    features: [
+      'War Room volledig in het Nederlands, in dezelfde stijl als de rest van de app.',
+      'Rondleiding bijgewerkt: met vrienden en high-fives, en de Coach heet nu overal Coach.',
+    ],
+    fixes: [
+      'Rondleiding en profiel-instellen zagen er in de lichte modus en in Clay/Crimson verkeerd uit.',
+    ],
+  },
+  {
+    version: '2.6',
+    date: '30 november 2026',
+    features: [
+      'Coach voelt als een echte chat: invoer onderaan, suggesties als kaartjes.',
+      'Badges die je nog niet hebt zijn goed zichtbaar, met een voortgangsbalk.',
+      'Gewicht: kies je doel (afvallen, behouden, aankomen) en de kleuren kloppen daarbij.',
+      'Instellingen netjes ingedeeld in Uiterlijk, Training en App.',
+    ],
+    fixes: [
+      'Alle getallen in Nederlandse notatie (82,4 kg · 1.250 kg), zonder rare afrondingen.',
+      'Het invoerveld van de Coach stond soms midden op het scherm.',
+    ],
+  },
+  {
+    version: '2.5',
+    date: '30 november 2026',
+    features: [
+      'Nieuw beginscherm: één Vandaag-kaart met je weekdoel als ring, vandaag getild, sets en tijd.',
+      'Ranglijst met podium en medailles, en je ziet precies hoeveel je achter (of voor) staat.',
+      'Records tonen hoeveel je erbij hebt gedaan sinds je vorige record.',
+      'Kalender kleurt mee met hoe zwaar je trainde; PR-dagen krijgen een gouden rand.',
+      'Weekdoel als ring op je profiel, duidelijkere navigatie (Coach) en een warmere lichte modus.',
+    ],
+    fixes: [
+      'Een eerste keer een oefening doen werd soms als nieuw record met +kg getoond.',
+    ],
+  },
+  {
+    version: '2.4',
+    date: '30 november 2026',
+    features: [
+      'Activiteit: zie de trainingen en PR’s van je vrienden en geef ze een high-five (Profiel → Sociaal).',
+      'Ranglijst per week: elke maandag begint het opnieuw. Kies tussen Volume, Sessies en Bench.',
+      'Codex toont per oefening een trendlijn van je geschatte 1RM en hoeveel procent je vooruit bent gegaan.',
+      'Licht/donker op Auto: volgt je telefoon.',
+      'Schijvencalculator standaard ingeklapt, met een samenvatting per kant.',
+    ],
+    fixes: [
+      'Consistentie-ranglijst klopte niet meer na 1000 logs.',
+      'Groene tekst (vooruitgang) beter leesbaar in de lichte modus.',
+    ],
+  },
+  {
+    version: '2.3',
+    date: '30 november 2026',
+    features: [
+      'Werkt nu ook zonder internet: log gewoon verder in de gym, ook zonder bereik. Alles wordt automatisch verstuurd zodra je weer verbinding hebt.',
+      'Linksboven zie je “Offline” of hoeveel wijzigingen nog wachten. Tik erop om meteen te synchroniseren.',
+      'App start veel sneller: na de eerste keer wordt de app op je telefoon bewaard.',
+    ],
+    fixes: [
+      'Een verwijderde oefening verdwijnt nu meteen uit de lijst, en “Ongedaan maken” werkt weer.',
+    ],
+  },
+  {
+    version: '2.2',
+    date: '29 november 2026',
+    features: [
+      'Nieuw, strakker design door de hele app: rustiger dashboard, beter leesbare teksten en alles werkt netjes in licht én donker.',
+      'Profiel opgedeeld in Sociaal, Prestaties en Beheer. Vrienden en de Ranglijst staan nu bovenaan.',
+      'Vriendenprofiel vernieuwd: dagen, laatste training, beste lifts en recente sessies in één oogopslag.',
+      'Ranglijst laat zien waar jij staat met een “Jij”-label.',
+      'Schema’s overzichtelijker, met de oefeningen op een rij en één duidelijke Start-knop.',
+      'Rusttimer toont nu minuten (1:30) en zit in de geleide sessie vast onderin.',
+      'Thema’s teruggebracht tot Titan (licht/donker + accentkleuren), Clay en Crimson. Had je een ander thema? Dan sta je nu op Titan.',
+    ],
+    fixes: [
+      'Een PR telt nu pas als je een eerder record verbetert — je allereerste log van een oefening is een startpunt.',
+    ],
+  },
+  {
+    version: '2.1',
+    date: '13 juni 2026',
+    features: [
+      'Cardio per dag loggen: ja/nee, plus incline, snelheid en duur.',
+      'Codex-grafieken: tik of sleep over de grafiek om per sessie het exacte gewicht en de datum te zien.',
+      'War Room voor iedereen én volledig instelbaar — kies je eigen oefening, doel en fases.',
+      'Laat Titan AI een compleet, realistisch trainingsprogramma bouwen op basis van je echte progressie.',
+      'TITAN AI-chat nu voor iedereen (met een eerlijk daglimiet); de eigenaar kan wisselen tussen gratis en Pro.',
+      'Badges: 38 prestaties die je hele trainingsgeschiedenis belonen.',
+      '12 thema’s — van Terminal en Comic tot Blueprint, Arcade, Cosmos en Forge.',
+      'Geanimeerde achtergronden per thema: matrix-regen, sterrenveld, opstijgende vonken en meer.',
+    ],
+    fixes: [
+      'Geleide sessie: ingevulde sets blijven nu bewaard als je terug navigeert naar een eerdere oefening.',
+      'De terug-knop in de Codex gaat terug naar de lijst in plaats van naar je profiel.',
+      'Chatgeschiedenis bleef niet altijd bewaard — opgelost.',
+      'De AI ziet nu je volledige trainingsgeschiedenis en mist geen oudere sessies meer.',
+      'Het badge-detail opent nu netjes als pop-up in beeld.',
+      'Thema-lettertypes worden nu correct toegepast.',
+    ],
+  },
+]

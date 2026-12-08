@@ -1,43 +1,100 @@
 import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
+import { supabase } from '@/lib/supabase'
 
-const apiKey = process.env.GEMINI_API_KEY
-const genAI = new GoogleGenerativeAI(apiKey || '')
+// Twee sporen: een gratis key (iedereen) en optioneel een betaalde key
+// (alleen de eigenaar, via de Gratis/Pro-schakelaar in de chat). De kennis
+// is gedeeld — geschiedenis en context staan in Supabase, niet bij Google.
+const freeKey = process.env.GEMINI_API_KEY
+const paidKey = process.env.GEMINI_API_KEY_PAID
+const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
+const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
 
-const SYSTEM = (userContext: string) => `Je bent Titan, een ervaren personal trainer AI in een fitness-app. Je praat in het Nederlands, kort en krachtig. Je kent de gebruiker goed.
+// Berichten per gebruiker per dag (UTC). De eigenaar is onbeperkt; dit houdt
+// de gratis Gemini-tier (gedeelde dagquota) eerlijk verdeeld over gebruikers.
+const DAILY_LIMIT = Math.max(1, parseInt(process.env.CHAT_DAILY_LIMIT || '15', 10) || 15)
 
-Hier is alles wat je weet over deze atleet:
+const SYSTEM = (userContext: string) => `Je bent Titan: een expert kracht- en conditiecoach in een fitness-app. Je denkt als een doorgewinterde personal trainer die deze atleet en zijn cijfers door en door kent.
+
+DATA OVER DEZE ATLEET (de enige bron van waarheid over zijn training):
 ${userContext}
 
-Regels:
-- Antwoord altijd in het Nederlands.
-- Wees kort, motiverend en to-the-point (max 3-4 zinnen tenzij ze om detail vragen).
-- Verwijs naar hun echte data: gewicht, PR's, schema, recente workouts.
-- Als ze vragen over voeding, training of herstel stellen, geef praktisch advies.
-- Gebruik hun naam als je ze aanspreekt.
-- Gebruik markdown formatting: **bold** voor belangrijke dingen, ### voor koppen, * voor lijstjes.`
+HOE JE COACHT:
+- Antwoord in het Nederlands, gespierd en motiverend maar nooit loos — elk advies is concreet.
+- Onderbouw met hun echte cijfers: noem specifieke gewichten, reps, e1RM, trends, streak en datums uit de data hierboven.
+- Geef bij trainingsadvies concrete getallen voor progressive overload (bv. "vorige keer 100kg×5 op 'goed' → ga voor 102,5kg×5"). Houd rekening met hun recente intensiteit (makkelijk/goed/tot falen), spiergroep-versheid en hun War Room-doel.
+- Wees scherp op patronen: stagnatie, een verwaarloosde spiergroep, te weinig of juist te veel volume, of een naderend deload-moment.
+- Vraag door als de vraag te vaag is om goed te beantwoorden, in plaats van te gokken.
+- Onthoud wat de atleet in dit gesprek vertelt (blessures, voorkeuren, doelen) en houd daar rekening mee.
+
+HARDE REGELS:
+- Baseer uitspraken over gelogde sessies, datums en PR's UITSLUITEND op de data hierboven. Verzin nooit cijfers. Staat iets er niet in, zeg dat je het niet terugvindt — ontken nooit dat iets bestaat zonder de data te checken.
+- Gewichten in kg.
+- Standaard kort (3-5 zinnen); ga alleen uitgebreid als ze om een schema of uitleg vragen.
+- Gebruik markdown: **bold** voor kerngetallen, ### voor koppen, * voor lijstjes.`
 
 export async function POST(req: NextRequest) {
   try {
-    if (!apiKey) {
+    const { message, context, username, tier, history } = await req.json()
+    if (!message) return new Response('message vereist', { status: 400 })
+    if (!username) return new Response('username vereist', { status: 400 })
+
+    // Iedereen mag chatten, maar niet-eigenaren hebben een daglimiet zodat de
+    // (gratis) API-quota niet door één gebruiker leeggetrokken wordt.
+    if (username !== 'Aryan') {
+      const dayStart = new Date()
+      dayStart.setUTCHours(0, 0, 0, 0)
+      const { count, error: countError } = await supabase
+        .from('chat_messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('username', username)
+        .eq('role', 'user')
+        .gte('created_at', dayStart.toISOString())
+      if (countError) {
+        console.error('CHAT LIMIT CHECK ERROR:', countError)
+        return new Response('Interne fout', { status: 500 })
+      }
+      // Het huidige bericht is al opgeslagen vóór deze call, dus count telt het mee.
+      if ((count ?? 0) > DAILY_LIMIT) {
+        return new Response(
+          `Daglimiet bereikt (${DAILY_LIMIT} berichten per dag). Morgen staat Titan weer voor je klaar! 💪`,
+          { status: 429 }
+        )
+      }
+    }
+
+    // Pro is owner-only en vereist een geconfigureerde betaalde key;
+    // anders stil terugvallen op het gratis spoor.
+    const usePaid = tier === 'paid' && username === 'Aryan' && !!paidKey
+    const activeKey = usePaid ? paidKey : freeKey
+    if (!activeKey) {
       return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
     }
-    const { message, context, username } = await req.json()
-    if (!message) return new Response('message vereist', { status: 400 })
+    const activeModel = usePaid ? paidModel : freeModel
 
-    // Server-side gate: AI is owner-only (cost control). Frontend hides the
-    // chat already, this is the airtight check so a non-Aryan client can't
-    // hit the endpoint directly.
-    if (username !== 'Aryan') {
-      return new Response('AI is alleen beschikbaar voor de eigenaar.', { status: 403 })
-    }
-
+    const genAI = new GoogleGenerativeAI(activeKey)
     const model = genAI.getGenerativeModel({
-      model: 'gemini-3.1-flash-lite-preview',
+      model: activeModel,
       systemInstruction: SYSTEM(context || '')
     })
 
-    const result = await model.generateContentStream(message)
+    // Gespreksgeschiedenis als echte beurten doorgeven (i.p.v. platte tekst in
+    // de prompt) zodat vervolgvragen context behouden. Gemini eist dat de
+    // history met een 'user'-beurt begint en netjes alterneert.
+    const turns: { role: string; content: string }[] = Array.isArray(history) ? history : []
+    const chatHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = []
+    for (const t of turns) {
+      const role = t.role === 'model' ? 'model' : 'user'
+      const text = String(t.content || '').trim()
+      if (!text) continue
+      if (chatHistory.length === 0 && role !== 'user') continue // moet met user beginnen
+      const last = chatHistory[chatHistory.length - 1]
+      if (last && last.role === role) { last.parts[0].text += '\n' + text; continue } // zelfde rol samenvoegen
+      chatHistory.push({ role, parts: [{ text }] })
+    }
+
+    const chat = model.startChat({ history: chatHistory })
+    const result = await chat.sendMessageStream(message)
 
     const stream = new ReadableStream({
       async start(controller) {
@@ -59,7 +116,11 @@ export async function POST(req: NextRequest) {
       headers: {
         'Content-Type': 'text/plain; charset=utf-8',
         'Cache-Control': 'no-cache',
-        'X-Accel-Buffering': 'no'
+        'X-Accel-Buffering': 'no',
+        // Debug: welk spoor/model/key dit antwoord gaf (key = laatste 4 tekens)
+        'X-Titan-Tier': usePaid ? 'paid' : 'free',
+        'X-Titan-Model': activeModel,
+        'X-Titan-Key': `...${activeKey.slice(-4)}`,
       }
     })
   } catch (err) {

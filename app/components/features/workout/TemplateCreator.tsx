@@ -1,31 +1,47 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
 import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion'
-import {
-  GripVertical,
-  Plus,
-  Search,
-  Trash2,
-  Save,
-  LayoutList,
-  ChevronDown
-} from 'lucide-react'
+import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import NewExerciseModal from './NewExerciseModal'
+
+interface OefeningRow {
+  id: number
+  naam: string
+  categorie?: string | null
+}
+
+interface TemplateOefeningRow {
+  id?: number
+  oefening_naam: string
+  categorie?: string | null
+  volgorde?: number
+}
+
+interface InitialTemplate {
+  id: number
+  naam: string
+  template_oefeningen?: TemplateOefeningRow[]
+}
+
+interface ChosenExercise {
+  id: string
+  naam: string
+  categorie?: string | null
+}
 
 interface TemplateCreatorProps {
   onSave: () => void
   currentUser: string
-  initialData?: any
+  initialData?: InitialTemplate | null
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 11)
 
 export default function TemplateCreator({ onSave, currentUser, initialData }: TemplateCreatorProps) {
   const [templateNaam, setTemplateNaam] = useState(initialData?.naam || '')
-  const [gekozenOefeningen, setGekozenOefeningen] = useState<any[]>([])
-  const [alleOefeningen, setAlleOefeningen] = useState<any[]>([])
+  const [gekozenOefeningen, setGekozenOefeningen] = useState<ChosenExercise[]>([])
+  const [alleOefeningen, setAlleOefeningen] = useState<OefeningRow[]>([])
   const [categories, setCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
   const [search, setSearch] = useState('')
@@ -37,13 +53,13 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     const load = async () => {
       const { data } = await supabase.from('oefeningen').select('*').order('naam')
       if (data) {
-        setAlleOefeningen(data)
-        const uniqueCats = Array.from(new Set(data.map((o: any) => o.categorie))).filter(Boolean) as string[]
+        setAlleOefeningen(data as OefeningRow[])
+        const uniqueCats = Array.from(new Set((data as OefeningRow[]).map(o => o.categorie))).filter(Boolean) as string[]
         setCategories(uniqueCats)
 
         if (initialData?.template_oefeningen) {
-          const sorted = [...initialData.template_oefeningen].sort((a, b) => a.volgorde - b.volgorde)
-          setGekozenOefeningen(sorted.map((to: any) => ({
+          const sorted = [...initialData.template_oefeningen].sort((a, b) => (a.volgorde ?? 0) - (b.volgorde ?? 0))
+          setGekozenOefeningen(sorted.map((to) => ({
             id: generateId(),
             naam: to.oefening_naam,
             categorie: to.categorie
@@ -62,7 +78,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     })
   }, [alleOefeningen, selCat, search])
 
-  const voegToe = (oef: any) => {
+  const voegToe = (oef: { naam: string; categorie?: string | null }) => {
     if (!gekozenOefeningen.find(o => o.naam === oef.naam)) {
       setGekozenOefeningen([...gekozenOefeningen, { ...oef, id: generateId() }])
       if (foutmelding === "KIES MINIMAAL ÉÉN OEFENING") setFoutmelding(null)
@@ -107,118 +123,190 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     }
   }
 
+  const naamError = foutmelding === "NAAM VAN SCHEMA ONTBREEKT"
+  const lijstError = foutmelding === "KIES MINIMAAL ÉÉN OEFENING"
+
+  const inputBase: React.CSSProperties = {
+    width: '100%', padding: '0 14px',
+    background: 'var(--surface-2)', border: '1px solid var(--line)',
+    borderRadius: 'var(--r-input)', color: 'var(--text)',
+    fontFamily: 'var(--font-ui)', fontSize: 15, fontWeight: 600,
+    outline: 'none', transition: 'border-color .2s',
+  }
+
   return (
-    <div className={`${THEME.card} ${THEME.surface} space-y-6 mb-8 border-white/5`}>
-      
+    <div className="card anim-up" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+
       {/* HEADER */}
-      <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-        <LayoutList size={18} className="text-primary" />
-        <h3 className="text-xs font-bold text-white uppercase tracking-widest">
-          {initialData ? 'Schema aanpassen' : 'Nieuw schema maken'}
-        </h3>
-      </div>
-      
+      <Eyebrow icon="layers">{initialData ? 'Schema aanpassen' : 'Nieuw schema maken'}</Eyebrow>
+
       {/* NAAM INVOER */}
-      <div className="space-y-2">
-        <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-wider ml-1">Naam van schema</label>
-        <input 
-          type="text" 
-          placeholder="BIJV. BLAUW PROTOCOL, PUSH DAY..." 
-          value={templateNaam} 
-          onChange={e => { setTemplateNaam(e.target.value.toUpperCase()); if (foutmelding === "NAAM VAN SCHEMA ONTBREEKT") setFoutmelding(null); }}
-          className={`${THEME.input} py-4 text-[10px] font-bold uppercase tracking-widest transition-colors ${foutmelding === "NAAM VAN SCHEMA ONTBREEKT" ? 'border-red-500 bg-red-500/5 ring-1 ring-red-500/50' : ''}`}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <p className="eyebrow">Naam van schema</p>
+        <input
+          type="text"
+          placeholder="BIJV. BLAUW PROTOCOL, PUSH DAY..."
+          value={templateNaam}
+          onChange={e => { setTemplateNaam(e.target.value.toUpperCase()); if (naamError) setFoutmelding(null); }}
+          style={{
+            ...inputBase, height: 52, letterSpacing: '0.04em', textTransform: 'uppercase',
+            ...(naamError ? { borderColor: 'var(--red)', background: 'var(--red-soft)' } : {}),
+          }}
         />
       </div>
 
+      <hr className="hr" />
+
       {/* OEFENINGEN ZOEKEN */}
-      <div className="space-y-4 pt-2">
-        <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-wider ml-1">Oefeningen toevoegen</label>
-        
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <p className="eyebrow">Oefeningen toevoegen</p>
+
         {/* Categorie Filter */}
-        <div className="flex gap-2 overflow-x-auto no-scrollbar py-1">
-          <button 
+        <div className="chip-scroll">
+          <button
+            type="button"
             onClick={() => setSelCat(null)}
-            className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${!selCat ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500'}`}
+            className={'chip' + (!selCat ? ' on' : '')}
           >Alle</button>
           {categories.map(cat => (
-            <button 
-              key={cat} 
+            <button
+              key={cat}
+              type="button"
               onClick={() => setSelCat(selCat === cat ? null : cat)}
-              className={`px-4 py-2 rounded-xl text-[9px] font-black uppercase whitespace-nowrap transition-all ${selCat === cat ? 'bg-primary text-white' : 'bg-white/5 text-neutral-500'}`}
+              className={'chip' + (selCat === cat ? ' on' : '')}
             >{cat}</button>
           ))}
         </div>
 
-        <div className="relative">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-600" size={14} />
-          <input 
-            type="text" 
-            placeholder="ZOEK OEFENING..." 
-            value={search} 
-            onChange={e => setSearch(e.target.value)} 
-            className={THEME.input + " py-3 pl-11 text-[10px] font-bold uppercase"} 
+        {/* Zoeken */}
+        <div style={{ position: 'relative' }}>
+          <Icon
+            name="target"
+            size={15}
+            color="var(--text-4)"
+            style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
+          />
+          <input
+            type="text"
+            placeholder="ZOEK OEFENING..."
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={{ ...inputBase, height: 46, paddingLeft: 40, fontSize: 14, letterSpacing: '0.03em', textTransform: 'uppercase' }}
           />
         </div>
-        
-        <div className="grid grid-cols-1 gap-1 max-h-40 overflow-y-auto border border-white/5 rounded-xl bg-black/20 p-1.5 no-scrollbar">
-          {filtered.slice(0, 15).map(o => (
-            <button
-              key={o.id}
-              onClick={() => voegToe(o)}
-              className="w-full p-2.5 text-left rounded-lg text-[10px] font-bold hover:bg-white/5 flex justify-between items-center text-neutral-400 hover:text-white transition-all group"
-            >
-              <span className="uppercase">{o.naam}</span>
-              <Plus size={14} className="text-primary" />
-            </button>
-          ))}
+
+        {/* Resultaten */}
+        <div
+          className="no-scrollbar"
+          style={{
+            display: 'flex', flexDirection: 'column', gap: 6,
+            maxHeight: 200, overflowY: 'auto',
+            background: 'var(--bg-2)', border: '1px solid var(--line)',
+            borderRadius: 'var(--r-input)', padding: 6,
+          }}
+        >
+          {filtered.slice(0, 15).map(o => {
+            const alGekozen = gekozenOefeningen.some(g => g.naam === o.naam)
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => voegToe(o)}
+                disabled={alGekozen}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                  width: '100%', textAlign: 'left', padding: '10px 12px',
+                  background: 'transparent', border: 'none', borderRadius: 10, cursor: alGekozen ? 'default' : 'pointer',
+                  color: alGekozen ? 'var(--text-4)' : 'var(--text)', opacity: alGekozen ? 0.55 : 1,
+                  fontFamily: 'var(--font-ui)', transition: 'background .15s',
+                }}
+                onMouseEnter={e => { if (!alGekozen) e.currentTarget.style.background = 'var(--surface-2)' }}
+                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+              >
+                <span style={{ minWidth: 0 }}>
+                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.naam}</span>
+                  {o.categorie && <span className="eyebrow" style={{ fontSize: 9.5 }}>{o.categorie}</span>}
+                </span>
+                <Icon name={alGekozen ? 'check' : 'plus'} size={16} color={alGekozen ? 'var(--green)' : 'var(--accent-text)'} />
+              </button>
+            )
+          })}
           {filtered.length === 0 && (
             <button
               type="button"
               onClick={() => setShowNewExerciseModal(true)}
-              className="w-full p-2.5 text-left rounded-lg text-[10px] font-black uppercase tracking-widest text-primary hover:bg-primary/10 transition-all"
+              style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                width: '100%', textAlign: 'left', padding: '11px 12px',
+                background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', borderRadius: 10, cursor: 'pointer',
+                color: 'var(--accent-text)', fontFamily: 'var(--font-ui)', fontSize: 13.5, fontWeight: 600, letterSpacing: '0.02em',
+              }}
             >
-              + Maak nieuwe oefening{search ? `: "${search.toUpperCase()}"` : ''}
+              <Icon name="plus" size={15} color="var(--accent-text)" />
+              Maak nieuwe oefening{search ? `: "${search.toUpperCase()}"` : ''}
             </button>
           )}
         </div>
+
+        {/* Nieuwe oefening trigger */}
+        <button
+          type="button"
+          onClick={() => setShowNewExerciseModal(true)}
+          className="btn btn-ghost btn-block"
+          style={{ fontSize: 14 }}
+        >
+          <Icon name="plus" size={16} /> Nieuwe oefening
+        </button>
       </div>
 
+      <hr className="hr" />
+
       {/* GEKOZEN LIJST (SLEEPBAAR) */}
-      <div className="space-y-3 pt-2">
-        <div className="flex justify-between items-center px-1">
-          <label className="text-[9px] font-bold text-neutral-500 uppercase tracking-wider">Gekozen volgorde</label>
-          <span className="text-[9px] font-bold text-neutral-600 uppercase">{gekozenOefeningen.length} items</span>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <p className="eyebrow">Gekozen volgorde</p>
+          <span className="eyebrow"><span className="num">{gekozenOefeningen.length}</span> items</span>
         </div>
-        
-        <Reorder.Group axis="y" values={gekozenOefeningen} onReorder={setGekozenOefeningen} className="space-y-2">
+
+        <Reorder.Group axis="y" values={gekozenOefeningen} onReorder={setGekozenOefeningen} style={{ display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'none', padding: 0, margin: 0 }}>
           <AnimatePresence mode="popLayout">
             {gekozenOefeningen.map((o, i) => (
-              <OrderItem 
-                key={o.id} 
-                item={o} 
-                index={i} 
-                onRemove={() => setGekozenOefeningen(gekozenOefeningen.filter(x => x.id !== o.id))} 
+              <OrderItem
+                key={o.id}
+                item={o}
+                index={i}
+                onRemove={() => setGekozenOefeningen(gekozenOefeningen.filter(x => x.id !== o.id))}
               />
             ))}
           </AnimatePresence>
         </Reorder.Group>
 
         {gekozenOefeningen.length === 0 && (
-          <div className={`py-10 border border-dashed rounded-2xl flex flex-col items-center justify-center transition-colors ${foutmelding === "KIES MINIMAAL ÉÉN OEFENING" ? 'border-red-500/50 opacity-100 bg-red-500/5' : 'border-white/5 opacity-30'}`}>
-            <p className={`text-[9px] font-bold uppercase tracking-widest ${foutmelding === "KIES MINIMAAL ÉÉN OEFENING" ? 'text-red-500' : 'text-neutral-500'}`}>Kies oefeningen hierboven</p>
+          <div
+            style={{
+              padding: '32px 20px', borderRadius: 'var(--r-card)', textAlign: 'center',
+              border: '1px dashed ' + (lijstError ? 'var(--accent-line)' : 'var(--line-strong)'),
+              background: lijstError ? 'var(--red-soft)' : 'transparent',
+            }}
+          >
+            <p className="eyebrow" style={{ color: lijstError ? 'var(--red)' : 'var(--text-4)' }}>Kies oefeningen hierboven</p>
           </div>
         )}
       </div>
 
-      {/* OPSLAAN KNOP */}
-      <div className="space-y-3 pt-2">
+      {/* FOUTMELDING + OPSLAAN */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <AnimatePresence>
           {foutmelding && (
-            <motion.div 
+            <motion.div
               initial={{ opacity: 0, height: 0, scale: 0.95 }}
               animate={{ opacity: 1, height: 'auto', scale: 1 }}
               exit={{ opacity: 0, height: 0, scale: 0.95 }}
-              className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 text-[10px] font-bold uppercase tracking-widest text-center"
+              className="eyebrow"
+              style={{
+                padding: '12px 14px', borderRadius: 'var(--r-input)', textAlign: 'center',
+                background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red)',
+              }}
             >
               {foutmelding}
             </motion.div>
@@ -226,11 +314,13 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         </AnimatePresence>
 
         <button
+          type="button"
           onClick={opslaan}
           disabled={isSaving}
-          className={THEME.btnPrimary + " w-full py-4 flex items-center justify-center gap-2 uppercase font-black tracking-widest text-[10px] active:scale-95 transition-all"}
+          className="btn btn-primary btn-block"
+          style={{ opacity: isSaving ? 0.6 : 1 }}
         >
-          {isSaving ? 'Bezig...' : <><Save size={14} /> Schema opslaan</>}
+          {isSaving ? 'Bezig…' : <><Icon name="check" size={16} /> Schema opslaan</>}
         </button>
       </div>
 
@@ -244,8 +334,8 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
           setShowNewExerciseModal(false)
           const { data } = await supabase.from('oefeningen').select('*').order('naam')
           if (data) {
-            setAlleOefeningen(data)
-            setCategories(Array.from(new Set(data.map((o: any) => o.categorie))).filter(Boolean) as string[])
+            setAlleOefeningen(data as OefeningRow[])
+            setCategories(Array.from(new Set((data as OefeningRow[]).map(o => o.categorie))).filter(Boolean) as string[])
           }
           voegToe({ naam: ex.naam, categorie: ex.categorie })
           setSearch('')
@@ -255,33 +345,60 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
   )
 }
 
-function OrderItem({ item, index, onRemove }: { item: any, index: number, onRemove: () => void }) {
+function OrderItem({ item, index, onRemove }: { item: ChosenExercise, index: number, onRemove: () => void }) {
   const controls = useDragControls()
 
   return (
-    <Reorder.Item 
-      value={item} 
-      dragListener={false} 
+    <Reorder.Item
+      value={item}
+      dragListener={false}
       dragControls={controls}
-      className="bg-black/40 border border-white/5 rounded-xl p-3 flex items-center gap-3 group transition-colors"
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12, listStyle: 'none',
+        background: 'var(--surface-2)', border: '1px solid var(--line)',
+        borderRadius: 'var(--r-input)', padding: 10,
+      }}
     >
-      <div 
-        className="text-neutral-700 cursor-grab active:cursor-grabbing p-1 touch-none hover:text-neutral-500" 
+      {/* index tag (set-tag style) */}
+      <div
+        style={{
+          width: 34, height: 40, borderRadius: 10, flexShrink: 0,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: 'var(--accent-soft)', color: 'var(--accent-text)', border: '1px solid var(--accent-line)',
+          fontFamily: 'var(--font-num)', fontWeight: 700, fontSize: 15,
+        }}
+        className="num"
+      >
+        {index + 1}
+      </div>
+
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{item.naam}</p>
+        {item.categorie && <p className="eyebrow" style={{ fontSize: 9.5, marginTop: 2 }}>{item.categorie}</p>}
+      </div>
+
+      {/* drag handle */}
+      <button
+        type="button"
+        aria-label="Versleep"
         onPointerDown={(e) => controls.start(e)}
+        className="icon-btn"
+        style={{ width: 34, height: 34, cursor: 'grab', touchAction: 'none', background: 'transparent', border: 'none', color: 'var(--text-4)' }}
       >
-        <GripVertical size={16} />
-      </div>
+        <Icon name="more" size={18} />
+      </button>
 
-      <div className="flex-1 min-w-0">
-        <p className="text-[11px] font-bold text-white leading-none mb-1 uppercase truncate">{item.naam}</p>
-        <p className="text-[8px] font-bold text-neutral-600 uppercase tracking-tighter">{item.categorie}</p>
-      </div>
-
-      <button 
-        onClick={onRemove} 
-        className="w-8 h-8 flex items-center justify-center text-neutral-700 hover:text-red-500 transition-all"
+      {/* remove */}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label="Verwijder"
+        className="icon-btn"
+        style={{ width: 34, height: 34, background: 'transparent', border: 'none', color: 'var(--text-4)' }}
+        onMouseEnter={e => { e.currentTarget.style.color = 'var(--red)' }}
+        onMouseLeave={e => { e.currentTarget.style.color = 'var(--text-4)' }}
       >
-        <Trash2 size={14} />
+        <Icon name="trash" size={16} />
       </button>
     </Reorder.Item>
   )

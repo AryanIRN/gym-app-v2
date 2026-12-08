@@ -1,7 +1,7 @@
 'use client'
 import { createContext, useCallback, useContext, useEffect, useRef, useState, ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Undo2, X } from 'lucide-react'
+import { Icon } from '@/app/components/ui/titan'
 
 interface Toast {
   id: string
@@ -54,31 +54,42 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div className="fixed bottom-24 left-0 right-0 z-[150] flex flex-col items-center gap-2 px-4 pointer-events-none">
+      <div
+        className="flex flex-col items-center gap-2 px-4 pointer-events-none"
+        style={{ position: 'fixed', bottom: 110, left: 0, right: 0, zIndex: 150 }}
+      >
         <AnimatePresence>
           {toasts.map(toast => (
             <motion.div
               key={toast.id}
-              initial={{ y: 30, opacity: 0, scale: 0.95 }}
+              initial={{ y: 20, opacity: 0, scale: 0.95 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 30, opacity: 0, scale: 0.95 }}
+              exit={{ y: 20, opacity: 0, scale: 0.95 }}
               transition={{ type: 'spring', duration: 0.3 }}
-              className="pointer-events-auto bg-neutral-900 border border-white/10 rounded-xl shadow-2xl backdrop-blur-md flex items-center gap-2 pl-4 pr-2 py-2 min-w-[260px] max-w-md"
+              className="pointer-events-auto flex items-center gap-2"
+              style={{
+                background: 'var(--surface-3)', color: 'var(--text)',
+                border: '1px solid var(--line-strong)', borderRadius: 999,
+                padding: '8px 10px 8px 18px', fontSize: 14, fontWeight: 600,
+                boxShadow: '0 8px 30px rgba(0,0,0,.4)', maxWidth: '90vw',
+              }}
             >
-              <span className="flex-1 text-sm text-neutral-200">{toast.message}</span>
+              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{toast.message}</span>
               {toast.onUndo && (
                 <button
                   onClick={() => handleUndo(toast)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary/20 border border-primary/30 text-primary text-xs font-bold hover:bg-primary/30 transition-all active:scale-95"
+                  className="chip"
+                  style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)', border: '1px solid var(--accent-line)', padding: '6px 12px' }}
                 >
-                  <Undo2 size={12} /> Ongedaan
+                  <Icon name="undo" size={12} /> Ongedaan
                 </button>
               )}
               <button
                 onClick={() => dismiss(toast.id)}
-                className="p-1.5 text-neutral-500 hover:text-white transition-colors"
+                className="icon-btn"
+                style={{ width: 30, height: 30, background: 'transparent', border: 'none', color: 'var(--text-3)' }}
               >
-                <X size={14} />
+                <Icon name="x" size={15} />
               </button>
             </motion.div>
           ))}

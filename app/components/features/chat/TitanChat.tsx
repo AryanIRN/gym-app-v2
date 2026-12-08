@@ -1,38 +1,56 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Trash2 } from 'lucide-react'
-import PageHeader from '@/app/components/ui/PageHeader'
+import { buildAiContext } from '@/lib/aiContext'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { Icon, ScreenTitle, TitanMark } from '@/app/components/ui/titan'
 
 // Markdown formatter
 const formatMessage = (text: string) => {
   return text.split('\n').map((line, i) => {
-    if (line.startsWith('### ')) return <h3 key={i} className="text-primary font-black mt-4 mb-2 uppercase tracking-widest text-[12px]">{line.replace('### ', '')}</h3>
+    if (line.startsWith('### ')) return <h3 key={i} style={{ fontFamily: 'var(--font-num)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', fontSize: 12, color: 'var(--text)', margin: '14px 0 6px' }}>{line.replace('### ', '')}</h3>
     const boldFormatted = line.split(/(\*\*.*?\*\*)/g).map((part, j) => {
       if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={j} className="text-white font-black">{part.slice(2, -2)}</strong>
+        return <strong key={j} style={{ fontWeight: 700, color: 'var(--text)' }}>{part.slice(2, -2)}</strong>
       }
       return part
     })
-    if (line.trim().startsWith('* ')) return <li key={i} className="ml-4 list-disc text-neutral-400 my-1">{boldFormatted}</li>
-    return <p key={i} className="mb-2 leading-relaxed">{boldFormatted}</p>
+    if (line.trim().startsWith('* ')) return <li key={i} style={{ marginLeft: 16, listStyle: 'disc', color: 'var(--text-2)', margin: '4px 0 4px 16px' }}>{boldFormatted}</li>
+    return <p key={i} style={{ margin: '0 0 6px', lineHeight: 1.5 }}>{boldFormatted}</p>
   })
 }
 
 interface ChatMessage {
   role: 'user' | 'titan'
   content: string
-  usage?: any
+  usage?: unknown
   cost?: number
+  /** Debug (owner-only weergave): via welk spoor/model/key dit antwoord kwam. */
+  debug?: string
 }
+
+const SUGGESTIONS: { text: string; icon: string }[] = [
+  { text: 'Maak een push schema', icon: 'layers' },
+  { text: 'Hoe forceer ik bench progressie?', icon: 'trendUp' },
+  { text: 'Analyseer mijn week', icon: 'chart' },
+]
 
 export default function TitanChat({ currentUser }: { currentUser: string }) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(true)
+  // Owner-only keuze: gratis of betaalde Gemini-key. De kennis (geschiedenis
+  // + trainingscontext) is voor beide identiek — alleen het spoor verschilt.
+  const [tier, setTier] = useState<'free' | 'paid'>(() => {
+    if (typeof window === 'undefined') return 'free'
+    return localStorage.getItem('titan_ai_tier') === 'paid' ? 'paid' : 'free'
+  })
+  const chooseTier = (t: 'free' | 'paid') => {
+    setTier(t)
+    if (typeof window !== 'undefined') localStorage.setItem('titan_ai_tier', t)
+  }
   const scrollRef = useRef<HTMLDivElement>(null)
   const confirm = useConfirm()
 
@@ -40,35 +58,43 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   useEffect(() => {
     const loadHistory = async () => {
       setLoadingHistory(true)
-      const { data } = await supabase
+      // nieuwste 50 ophalen en omdraaien voor weergave — oplopend + limit
+      // pakte de oudste 50 ooit, waardoor nieuwe berichten 'verdwenen'
+      const { data, error } = await supabase
         .from('chat_messages')
         .select('role, content')
         .eq('username', currentUser)
-        .order('created_at', { ascending: true })
+        .order('created_at', { ascending: false })
         .limit(50)
 
+      if (error) console.error('Chatgeschiedenis laden mislukt:', error)
       if (data && data.length > 0) {
-        setMessages(data.map(m => ({ role: m.role as 'user' | 'titan', content: m.content })))
+        setMessages([...data].reverse().map(m => ({ role: m.role as 'user' | 'titan', content: m.content })))
       } else {
-        setMessages([{ role: 'titan', content: `SYSTEM ONLINE. Welkom, ${currentUser}. Wat kan ik voor je doen?` }])
+        setMessages([{ role: 'titan', content: `Hoi ${currentUser}! Ik ken je trainingen. Vraag me om een schema, advies over je progressie of een analyse van je week.` }])
       }
       setLoadingHistory(false)
     }
     loadHistory()
   }, [currentUser])
 
-  // Auto-scroll
+  // Auto-scroll: bij het openen direct (zonder zichtbaar scrollen) onderaan
+  // staan; daarna soepel meescrollen met nieuwe berichten.
+  const didInitialScroll = useRef(false)
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, loading])
+    if (loadingHistory) return
+    scrollRef.current?.scrollIntoView({ behavior: didInitialScroll.current ? 'smooth' : 'auto' })
+    didInitialScroll.current = true
+  }, [messages, loading, loadingHistory])
 
   // Bericht opslaan in Supabase
   const saveMessage = async (role: 'user' | 'titan', content: string) => {
-    await supabase.from('chat_messages').insert({
+    const { error } = await supabase.from('chat_messages').insert({
       username: currentUser,
       role,
       content
     })
+    if (error) console.error('Chatbericht opslaan mislukt:', error)
   }
 
   // Chat history wissen
@@ -84,11 +110,15 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     setMessages([{ role: 'titan', content: `Geheugen gewist. Wat kan ik voor je doen, ${currentUser}?` }])
   }
 
-  const sendMessage = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!input.trim() || loading) return
-    const userMsg = input
+  const sendMessage = async (text?: string) => {
+    const userMsg = (text ?? input).trim()
+    if (!userMsg || loading) return
     setInput('')
+    // Gespreksbeurten tot nu toe (zonder dit nieuwe bericht) als echte
+    // user/model-history voor de AI — maakt vervolgvragen veel slimmer.
+    const priorTurns = messages
+      .slice(-16)
+      .map(m => ({ role: m.role === 'user' ? 'user' : 'model', content: m.content }))
     setMessages(prev => [...prev, { role: 'user', content: userMsg }])
     setLoading(true)
 
@@ -96,69 +126,29 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
     await saveMessage('user', userMsg)
 
     try {
-      // --- RIJKE CONTEXT OPHALEN ---
-      const [logsRes, bioRes, blueprintRes, chatHistoryRes] = await Promise.all([
-        supabase.from('logs').select('oefening_naam, categorie, datum, sets_data').eq('username', currentUser).order('datum', { ascending: false }),
-        supabase.from('user_bio').select('current_weight, weekly_goal').eq('username', currentUser).maybeSingle(),
-        supabase.from('recurring_schedule').select('day_of_week, templates(naam)').eq('username', currentUser),
-        supabase.from('chat_messages').select('role, content').eq('username', currentUser).order('created_at', { ascending: false }).limit(20)
-      ])
-
-      const bio = bioRes.data
-      const blueprint = blueprintRes.data
-      const logs = logsRes.data || []
-      const recentChat = chatHistoryRes.data?.reverse() || []
-
-      const dagNamen: Record<number, string> = { 1: 'Ma', 2: 'Di', 3: 'Wo', 4: 'Do', 5: 'Vr', 6: 'Za', 7: 'Zo' }
-      const blueprintStr = blueprint?.map((b: any) => `${dagNamen[b.day_of_week]}: ${b.templates?.naam || 'Onbekend'}`).join(', ') || 'Geen'
-
-      // All-time PR's per oefening
-      const prMap: Record<string, { gewicht: number, reps: number, datum: string }> = {}
-      logs.forEach(log => {
-        if (!Array.isArray(log.sets_data)) return
-        log.sets_data.forEach((s: any) => {
-          const w = Number(s.gewicht) || 0
-          if (w > 0 && (!prMap[log.oefening_naam] || w > prMap[log.oefening_naam].gewicht)) {
-            prMap[log.oefening_naam] = { gewicht: w, reps: s.reps || 0, datum: log.datum }
-          }
-        })
-      })
-      const prStr = Object.entries(prMap).map(([naam, pr]) => `${naam}: ${pr.gewicht}kg x${pr.reps} (${pr.datum})`).join(', ')
-
-      // Laatste 14 dagen workouts
-      const recentLogs = logs.filter(l => {
-        const d = new Date(l.datum)
-        const now = new Date()
-        return (now.getTime() - d.getTime()) < 14 * 24 * 60 * 60 * 1000
-      })
-      const recentByDate: Record<string, string[]> = {}
-      recentLogs.forEach(l => {
-        if (!recentByDate[l.datum]) recentByDate[l.datum] = []
-        const topSet = Array.isArray(l.sets_data) ? l.sets_data.reduce((best: any, s: any) => (Number(s.gewicht) || 0) > (Number(best.gewicht) || 0) ? s : best, { gewicht: 0, reps: 0 }) : null
-        recentByDate[l.datum].push(topSet ? `${l.oefening_naam} ${topSet.gewicht}kg x${topSet.reps}` : l.oefening_naam)
-      })
-      const historyStr = Object.entries(recentByDate).slice(0, 7).map(([datum, oefs]) => `${datum}: ${oefs.join(', ')}`).join(' | ')
-
-      // Recente chatgeschiedenis meesturen
-      const chatHistoryStr = recentChat.map(m => `${m.role === 'user' ? 'Gebruiker' : 'Titan'}: ${m.content}`).join('\n')
-
-      const contextSummary = [
-        `Gebruiker: ${currentUser}`,
-        bio?.current_weight ? `Huidig gewicht: ${bio.current_weight}kg` : null,
-        bio?.weekly_goal ? `Week doel: ${bio.weekly_goal} sessies` : null,
-        `Weekschema: ${blueprintStr}`,
-        `All-time PR's per oefening: ${prStr || 'Nog geen data'}`,
-        `Recente workouts (laatste 14 dagen): ${historyStr || 'Geen'}`,
-        recentChat.length > 0 ? `\nEerdere chatberichten:\n${chatHistoryStr}` : null,
-      ].filter(Boolean).join('\n')
+      // Rijke, gestructureerde context (status, trends, balans, PR's) uit
+      // de volledige geschiedenis — voorbij de 1000-rij cap van Supabase.
+      const contextSummary = await buildAiContext(currentUser)
 
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser })
+        body: JSON.stringify({ message: userMsg, context: contextSummary, username: currentUser, tier, history: priorTurns })
       })
 
-      if (!response.ok || !response.body) throw new Error('Stream failed')
+      if (!response.ok) {
+        // bv. daglimiet bereikt (429) — toon de servertekst als Titan-bericht
+        const errText = await response.text().catch(() => '')
+        setMessages(prev => [...prev, { role: 'titan', content: errText || 'ERROR: Verbinding met Titan Core verbroken.' }])
+        return
+      }
+      if (!response.body) throw new Error('Stream failed')
+
+      // Debug-headers van de server: welk spoor/model/key dit antwoord geeft
+      const dbgTier = response.headers.get('X-Titan-Tier')
+      const dbgModel = response.headers.get('X-Titan-Model')
+      const dbgKey = response.headers.get('X-Titan-Key')
+      const debug = dbgTier ? `${dbgTier === 'paid' ? 'Pro' : 'Gratis'} · ${dbgModel} · key ${dbgKey}` : undefined
 
       const reader = response.body.getReader()
       const decoder = new TextDecoder()
@@ -172,7 +162,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         if (!started) {
           // First chunk — replace typing indicator with real message
           started = true
-          setMessages(prev => [...prev, { role: 'titan', content: fullText }])
+          setMessages(prev => [...prev, { role: 'titan', content: fullText, debug }])
         } else {
           setMessages(prev => {
             const next = [...prev]
@@ -184,91 +174,132 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       }
 
       await saveMessage('titan', fullText)
-    } catch (error) {
+    } catch {
       setMessages(prev => [...prev, { role: 'titan', content: 'ERROR: Verbinding met Titan Core verbroken.' }])
     } finally {
       setLoading(false)
     }
   }
 
+  const showTyping = loading && messages[messages.length - 1]?.role === 'user'
+
   return (
-    <div className="flex flex-col h-[650px] sm:h-[600px]">
+    <div className="page" style={{ paddingBottom: 220, minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
+      <ScreenTitle
+        eyebrow="TITAN AI"
+        title="Coach"
+        right={
+          <button onClick={clearHistory} className="btn btn-ghost btn-sm anim-up" aria-label="Nieuw gesprek (chat wissen)">
+            <Icon name="refresh" size={14} /> Nieuw
+          </button>
+        }
+      />
 
-      <div className="mb-4">
-        <PageHeader
-          title="Titan"
-          accent="AI"
-          subtitle="Krachtsanalyse Module"
-          highlight={`${messages.filter(m => m.role === 'user').length} berichten`}
-        />
-      </div>
-
-      <div className="flex justify-end -mt-3 mb-2 px-1">
-        <button
-          onClick={clearHistory}
-          className="text-neutral-600 hover:text-red-500 transition-colors p-1 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider"
-          title="Chat wissen"
-        >
-          <Trash2 size={12} /> Wissen
-        </button>
-      </div>
-
-      {/* Berichtenlijst */}
-      <div className="flex-1 overflow-y-auto no-scrollbar space-y-6 mb-4 px-1">
+      <div className="stack" style={{ ['--stack' as string]: '12px', flex: 1 }}>
         {loadingHistory ? (
-          <div className="flex items-center justify-center h-full">
-            <span className="text-[9px] text-neutral-600 uppercase font-bold tracking-widest animate-pulse">Chat laden...</span>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 0' }}>
+            <span className="eyebrow" style={{ color: 'var(--text-3)' }}>Chat laden…</span>
           </div>
         ) : (
-          messages.map((m, i) => (
-            <div key={i} className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start animate-in fade-in slide-in-from-left-4 duration-500'}`}>
-              <div className={`max-w-[90%] p-4 rounded-2xl text-[12px] shadow-sm ${m.role === 'user'
-                ? 'bg-primary text-white rounded-tr-none shadow-lg shadow-primary/20'
-                : 'bg-neutral-900/80 backdrop-blur-sm border border-white/5 text-neutral-300 rounded-tl-none'
-                }`}>
-                {m.role === 'titan' ? (
-                  <div className="prose prose-invert prose-sm">
-                    {formatMessage(m.content)}
-                  </div>
-                ) : (
-                  <p>{m.content}</p>
+          messages.map((m, i) => {
+            const mine = m.role === 'user'
+            return (
+              <div key={i} className="anim-up" style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, maxWidth: '100%', flexDirection: mine ? 'row-reverse' : 'row' }}>
+                {!mine && (
+                  <span className="coach-avatar" aria-hidden="true"><TitanMark size={15} glow={false} /></span>
+                )}
+                <div
+                  style={{
+                    maxWidth: '82%',
+                    padding: '12px 15px',
+                    borderRadius: 18,
+                    fontSize: 14.5,
+                    lineHeight: 1.5,
+                    background: mine ? 'var(--accent)' : 'var(--surface)',
+                    color: mine ? 'var(--on-accent)' : 'var(--text)',
+                    border: mine ? 'none' : '1px solid var(--line)',
+                    borderBottomRightRadius: mine ? 5 : 18,
+                    borderBottomLeftRadius: mine ? 18 : 5,
+                  }}
+                >
+                  {mine ? m.content : <div>{formatMessage(m.content)}</div>}
+                </div>
+                </div>
+                {/* debug-label (alleen eigenaar): welk spoor/model/key dit antwoord gaf */}
+                {!mine && m.debug && currentUser === 'Aryan' && (
+                  <span className="sub" style={{ fontSize: 9.5, color: 'var(--text-4)', marginTop: 4, paddingLeft: 6, letterSpacing: '0.04em' }}>
+                    {m.debug}
+                  </span>
                 )}
               </div>
-            </div>
-          ))
+            )
+          })
         )}
 
         {/* TYPING INDICATOR (only while waiting for first stream chunk) */}
-        {loading && messages[messages.length - 1]?.role === 'user' && (
-          <div className="flex flex-col items-start animate-pulse">
-            <div className="bg-neutral-900 border border-white/5 p-4 rounded-2xl rounded-tl-none flex gap-1">
-              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-              <div className="w-1.5 h-1.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
+        {showTyping && (
+          <div style={{ display: 'flex' }}>
+            <div style={{ padding: '14px 16px', borderRadius: 18, borderBottomLeftRadius: 5, background: 'var(--surface)', border: '1px solid var(--line)', display: 'flex', gap: 5 }}>
+              {[0, 1, 2].map(i => (
+                <span key={i} style={{ width: 7, height: 7, borderRadius: 99, background: 'var(--text-3)', animation: `pulse-dot 1s ${i * 0.2}s infinite` }} />
+              ))}
             </div>
-            <span className="text-[7px] text-neutral-600 mt-1 uppercase font-black ml-1">Titan is analyzing...</span>
           </div>
         )}
 
-        <div ref={scrollRef} className="h-4" />
+        <div ref={scrollRef} />
       </div>
 
-      {/* Inputveld */}
-      <form onSubmit={sendMessage} className="relative group">
-        <input
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          placeholder="Vraag Titan iets..."
-          disabled={loading}
-          className={THEME.input + " pr-12 py-4 bg-neutral-900/50 border-white/5 focus:border-primary/50 transition-all"}
-        />
-        <button
-          disabled={loading || !input.trim()}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-primary rounded-lg text-white font-bold disabled:opacity-30 disabled:grayscale transition-all hover:bg-accent"
-        >
-          {loading ? '...' : '→'}
-        </button>
-      </form>
+      {/* Suggestiechips bij korte/lege conversatie */}
+      {!loadingHistory && messages.length <= 1 && (
+        <div className="anim-up d2" style={{ marginTop: 'var(--s-5)' }}>
+          <p className="form-label" style={{ marginTop: 0 }}>Probeer bijvoorbeeld</p>
+          <div className="card list">
+            {SUGGESTIONS.map((sg, i) => (
+              <button key={i} className="list-row" onClick={() => sendMessage(sg.text)} disabled={loading}>
+                <span className="icon-badge sm accent"><Icon name={sg.icon} size={15} /></span>
+                <span className="row-main row-title" style={{ fontSize: 14.5, fontWeight: 500 }}>{sg.text}</span>
+                <Icon name="arrowR" size={16} color="var(--text-3)" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Invoerbalk: via een portal in de app-shell, zodat hij echt onderaan
+          vast staat (in het scrollgebied werkt position:fixed niet door de animatie). */}
+      {typeof document !== 'undefined' && document.querySelector('.titan') && createPortal(
+        <div className="chat-dock">
+          {currentUser === 'Aryan' && (
+            <div className="seg" style={{ width: 132, padding: 2, marginBottom: 'var(--s-2)' }}>
+              <button className={tier === 'free' ? 'on' : ''} onClick={() => chooseTier('free')} disabled={loading} style={{ fontSize: 11, padding: '5px 6px' }}>Gratis</button>
+              <button
+                className={tier === 'paid' ? 'on' : ''}
+                onClick={() => chooseTier('paid')}
+                disabled={loading}
+                style={{ fontSize: 11, padding: '5px 6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 3, ...(tier === 'paid' ? { background: 'var(--gold-soft)', color: 'var(--gold-text)' } : {}) }}
+              >
+                <Icon name="zap" size={10} /> Pro
+              </button>
+            </div>
+          )}
+          <div className="chat-input">
+            <input
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') sendMessage() }}
+              placeholder="Vraag je coach…"
+              disabled={loading}
+              aria-label="Bericht aan je coach"
+            />
+            <button className="chat-send" onClick={() => sendMessage()} disabled={loading || !input.trim()} aria-label="Versturen">
+              <Icon name="send" size={16} />
+            </button>
+          </div>
+        </div>,
+        document.querySelector('.titan')!,
+      )}
     </div>
   )
 }

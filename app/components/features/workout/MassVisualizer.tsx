@@ -1,7 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
+import { Eyebrow } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 // DE ULTIEME LIJST MET SPECIFIEKE DINGEN
 const TITAN_OBJECTS = [
@@ -30,13 +31,15 @@ const TITAN_OBJECTS = [
   { name: 'Big Macs 🍔', weight: 0.22 }
 ]
 
-// HIER ZIT DE MAGIE: ALLES IS NU 'PRIMARY', MAAR MET VERSCHILLENDE STERKTES
-const TITAN_RANKS = [
-  { threshold: 0, title: "LICHTGEWICHT 🪶", style: "text-neutral-600" }, // Rank 0 is grijs (nog niet begonnen)
-  { threshold: 5000, title: "VERHUISBEDRIJF 📦", style: "text-primary/40 font-bold" }, // 40% zichtbaar
-  { threshold: 20000, title: "ZWARE MACHINES 🏗️", style: "text-primary/70 font-bold" }, // 70% zichtbaar
-  { threshold: 50000, title: "NATUURKRACHT 🌪️", style: "text-primary font-black" },   // 100% zichtbaar
-  { threshold: 100000, title: "PLANETEN MOVER 🌍", style: "text-primary font-black animate-pulse drop-shadow-[0_0_10px_rgba(var(--primary),0.8)]" } // Glowing
+// RANG-LOGICA: zelfde drempels/titels, kleuren nu via v2 accent-token.
+// glow=true → de top-rang krijgt een gloeiende accent-tekst.
+type TitanRank = { threshold: number; title: string; color: string; glow?: boolean }
+const TITAN_RANKS: TitanRank[] = [
+  { threshold: 0, title: "LICHTGEWICHT 🪶", color: "var(--text-3)" },          // nog niet begonnen
+  { threshold: 5000, title: "VERHUISBEDRIJF 📦", color: "var(--text-2)" },     // zwak zichtbaar
+  { threshold: 20000, title: "ZWARE MACHINES 🏗️", color: "var(--accent-text)" }, // sterker
+  { threshold: 50000, title: "NATUURKRACHT 🌪️", color: "var(--accent)" },     // vol accent
+  { threshold: 100000, title: "PLANETEN MOVER 🌍", color: "var(--accent)", glow: true } // gloeiend
 ]
 
 export default function MassVisualizer({ currentUser }: { currentUser: string }) {
@@ -58,9 +61,9 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
         let vol = 0
         data.forEach(log => {
           if (Array.isArray(log.sets_data)) {
-            log.sets_data.forEach((s: any) => {
-              const weight = parseFloat(s.gewicht) || 0
-              const reps = parseFloat(s.reps) || 0
+            log.sets_data.forEach((s: { gewicht?: string | number; reps?: string | number }) => {
+              const weight = parseFloat(String(s.gewicht)) || 0
+              const reps = parseFloat(String(s.reps)) || 0
               if (weight > 0 && reps > 0) vol += weight * reps
             })
           }
@@ -91,7 +94,7 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
   }, [currentUser])
 
   const getComparison = () => {
-    if (totalVolume === 0) return { count: 0, name: 'Lucht ☁️', weight: 1 }
+    if (totalVolume === 0) return { name: 'Lucht ☁️', weight: 1, count: 0 }
     const match = TITAN_OBJECTS.find(obj => (totalVolume / obj.weight) >= 1)
     const bestObj = match || TITAN_OBJECTS[TITAN_OBJECTS.length - 1]
     const rawCount = totalVolume / bestObj.weight
@@ -106,48 +109,63 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
   const { name, count } = getComparison()
   const rank = getRank()
+  const emoji = name.match(/[\p{Emoji}‍]+/gu)?.[0] || '🏗️'
+  const objectLabel = name.replace(/[\p{Emoji}‍]+/gu, '').trim()
+  const pct = Math.min((totalVolume / 100000) * 100, 100)
 
-  if (loading) return <div className="h-32 bg-neutral-900/50 rounded-xl animate-pulse border border-white/5" />
+  if (loading) return <div className="skel" style={{ height: 132 }} />
 
   return (
-    <div className={`${THEME.surface} ${THEME.card} relative overflow-hidden group border-white/5 transition-colors duration-500`}>
-
-      {/* BACKGROUND GLOW (Theme based - Subtiel) */}
-      <div className="absolute inset-0 opacity-10 pointer-events-none bg-gradient-to-br from-primary/30 via-transparent to-transparent" />
-
-      <div className="flex items-center gap-4 relative z-10">
-        {/* ICON BOX */}
-        <div className="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-white/10 flex items-center justify-center text-3xl shadow-inner group-hover:scale-110 transition-transform duration-300">
-          {name.match(/[\p{Emoji}\u200d]+/gu)?.[0] || '🏗️'}
+    <div className="card anim-up" style={{ overflow: 'hidden' }}>
+      {/* RANG-LABEL als eyebrow + groot embleem */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div
+          style={{
+            width: 56, height: 56, flexShrink: 0, borderRadius: 16,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 30, background: 'var(--surface-2)', border: '1px solid var(--line)',
+            boxShadow: rank.glow ? '0 0 24px var(--accent-glow)' : undefined,
+          }}
+        >
+          {emoji}
         </div>
 
-        <div className="flex-1 min-w-0">
-          {/* RANK TITLE (Hier wordt de Theme Style toegepast) */}
-          <div className="flex justify-between items-baseline mb-1">
-            <span className={`text-[9px] uppercase tracking-[0.2em] ${rank.style}`}>
-              {rank.title}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Eyebrow color={rank.color}>{rank.title}</Eyebrow>
+
+          {/* GROOT SAIRA-GETAL: behoudt de animerende count-up */}
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginTop: 4 }}>
+            <span
+              className="num"
+              style={{
+                fontSize: 34, lineHeight: 1, color: 'var(--text)',
+                textShadow: rank.glow ? '0 0 18px var(--accent-glow)' : undefined,
+              }}
+            >
+              {nl(displayVolume, 0)}
             </span>
-            <span className="text-[9px] font-mono text-neutral-600">WEEKELIJKS VOLUME</span>
+            <span className="eyebrow" style={{ color: 'var(--text-3)' }}>kg</span>
           </div>
 
-          {/* MAIN TEXT */}
-          <p className="text-xs text-neutral-300 leading-relaxed truncate-lines-2">
-            <span className="text-primary font-bold capitalize">{currentUser}</span>, je hebt deze week
-            <span className={`font-black ml-1 text-white`}>{displayVolume.toLocaleString()} KG</span> verplaatst.
-          </p>
-
-          <p className="text-[11px] text-neutral-500 mt-1 italic">
-            Dat is gelijk aan <span className="text-white font-bold">{count}x {name.replace(/[\p{Emoji}\u200d]+/gu, '').trim()}</span>.
+          {/* VERGELIJKINGS-LIJN */}
+          <p className="sub" style={{ marginTop: 6, color: 'var(--text-2)', fontSize: 12.5 }}>
+            Dat is gelijk aan{' '}
+            <span style={{ color: 'var(--text)', fontWeight: 600 }}>
+              <span className="num">{nl(count, 1)}</span>× {objectLabel}
+            </span>.
           </p>
         </div>
       </div>
 
-      {/* PROGRESS BAR (Altijd de sterke Primary kleur) */}
-      <div className="mt-4 h-1.5 w-full bg-neutral-800/50 rounded-full overflow-hidden border border-white/5">
-        <div
-          className="h-full bg-primary shadow-[0_0_10px_rgba(var(--primary),0.5)] transition-all duration-1000 ease-out"
-          style={{ width: `${Math.min((totalVolume / 100000) * 100, 100)}%` }}
-        />
+      {/* WEEKELIJKS DOEL · accent-progressbar */}
+      <div style={{ marginTop: 16 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 7 }}>
+          <span className="eyebrow" style={{ color: 'var(--text-3)' }}>Verplaatst deze week</span>
+          <span className="eyebrow" style={{ color: 'var(--text-3)' }}>
+            <span className="num">{Math.round(pct)}</span>%
+          </span>
+        </div>
+        <div className="bar"><i style={{ width: pct + '%' }} /></div>
       </div>
     </div>
   )

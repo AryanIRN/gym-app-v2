@@ -1,274 +1,151 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import {
-  Trophy,
-  Zap,
-  Calendar,
-  Crown,
-  TrendingUp,
-  Timer,
-  ChevronRight
-} from 'lucide-react'
-import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, Legend, BarChart, Bar, Cell
-} from 'recharts'
-import PageHeader from '@/app/components/ui/PageHeader'
-import { Skeleton } from '@/app/components/ui/Skeleton'
+import { useState, useEffect, type CSSProperties } from 'react'
+import { ScreenTitle, SubBack, EmptyState } from '@/app/components/ui/titan'
+import { rank, METRIC_LABEL, type Metric, type Period, type RankEntry } from '@/lib/leaderboard'
+import { nl, volume } from '@/lib/format'
 
-const COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4'];
 
-type Tab = 'bench' | 'visits'
+// allow the `--stack` CSS custom property in inline styles
 
-export default function GlobalLeaderboard() {
-  const [activeTab, setActiveTab] = useState<Tab>('bench')
-  const [chartData, setChartData] = useState<any[]>([])
-  const [ranking, setRanking] = useState<any[]>([])
-  const [users, setUsers] = useState<string[]>([])
-  const [king, setKing] = useState<{ name: string, score: number } | null>(null)
-  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, mins: 0, secs: 0 })
-  const [loading, setLoading] = useState(true)
 
-  // Countdown naar Deadline
-  useEffect(() => {
-    const target = new Date('2027-01-01T00:00:00')
-    const interval = setInterval(() => {
-      const now = new Date()
-      const diff = target.getTime() - now.getTime()
-      if (diff <= 0) return clearInterval(interval)
-      setTimeLeft({
-        days: Math.floor(diff / (1000 * 60 * 60 * 24)),
-        hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-        mins: Math.floor((diff / 1000 / 60) % 60),
-        secs: Math.floor((diff / 1000) % 60)
-      })
-    }, 1000)
-    return () => clearInterval(interval)
-  }, [])
+
+
+
+interface GlobalLeaderboardProps {
+  onBack: () => void
+  currentUser?: string
+}
+
+
+export default function GlobalLeaderboard({ onBack, currentUser }: GlobalLeaderboardProps) {
+  const [metric, setMetric] = useState<Metric>('volume')
+  const [period, setPeriod] = useState<Period>('week')
+  // resultaat + voor welke keuze het geldt; 'laden' = resultaat hoort nog niet bij de huidige keuze
+  const [result, setResult] = useState<{ key: string; ranking: RankEntry[] } | null>(null)
+  const key = `${metric}:${period}`
+  const loading = result?.key !== key
+  const ranking = result?.ranking ?? []
 
   useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true)
+    let cancelled = false
+    rank(metric, period).then(r => { if (!cancelled) setResult({ key: `${metric}:${period}`, ranking: r }) })
+    return () => { cancelled = true }
+  }, [metric, period])
 
-      if (activeTab === 'bench') {
-        const { data: logs } = await supabase
-          .from('logs')
-          .select('username, datum, sets_data, notitie')
-          .ilike('oefening_naam', '%bench%')
-          .order('datum', { ascending: true })
+  const unit = METRIC_LABEL[metric].unit
+  const subLabel = METRIC_LABEL[metric].sub(period)
+  const eyebrow = period === 'week' ? 'Deze week' : 'All-time'
+  const fmt = (n: number) => (metric === 'volume' ? volume(n).value : nl(n))
+  const fmtUnit = (n: number) => (metric === 'volume' ? volume(n).unit : unit)
 
-        if (logs) {
-          const timelineMap: { [date: string]: any } = {}
-          const userMaxTracker: { [user: string]: number } = {}
-
-          logs.forEach(log => {
-            // 1. Check of de sessie niet gefaald is
-            const isFailed = log.notitie?.includes('[FAILED]') || log.notitie?.includes('mislukt');
-            if (isFailed) return; // Sla deze hele log over
-
-            let sessionPR = 0
-            // 2. Zoek alleen naar sets van het type 'pr'
-            log.sets_data?.forEach((s: any) => {
-              if (s.type === 'pr') {
-                const w = parseFloat(s.gewicht) || 0
-                if (w > sessionPR) sessionPR = w
-              }
-            })
-
-            // 3. Alleen opslaan als er een echte PR poging is gevonden die niet 0 is
-            if (sessionPR > 0) {
-              if (!timelineMap[log.datum]) timelineMap[log.datum] = { date: log.datum }
-
-              // Update dagwaarde (hoogste PR van die dag)
-              if (!timelineMap[log.datum][log.username] || sessionPR > timelineMap[log.datum][log.username]) {
-                timelineMap[log.datum][log.username] = sessionPR
-              }
-
-              // Update all-time record voor de ranking
-              if (!userMaxTracker[log.username] || sessionPR > userMaxTracker[log.username]) {
-                userMaxTracker[log.username] = sessionPR
-              }
-            }
-          })
-
-          // Filter users: alleen zij die minimaal 1 succesvolle PR attempt hebben
-          const activeUsers = Object.keys(userMaxTracker).sort()
-          setUsers(activeUsers)
-
-          // Carry Forward: Trek de PR-lijnen door
-          const runningMax: { [user: string]: number } = {}
-          const sortedDates = Object.keys(timelineMap).sort()
-
-          const finalTimeline = sortedDates.map(date => {
-            const entry = { ...timelineMap[date] }
-            activeUsers.forEach(user => {
-              if (entry[user]) {
-                runningMax[user] = entry[user]
-              } else if (runningMax[user]) {
-                entry[user] = runningMax[user]
-              }
-            })
-            return entry
-          })
-
-          const sortedRanking = activeUsers
-            .map(user => ({ name: user, score: userMaxTracker[user] }))
-            .sort((a, b) => b.score - a.score)
-
-          setRanking(sortedRanking)
-          if (sortedRanking.length > 0) setKing(sortedRanking[0])
-          setChartData(finalTimeline)
-        }
-      }
-      else {
-        // ... (Visits logica blijft hetzelfde)
-        const { data: logs } = await supabase.from('logs').select('username, datum').order('datum', { ascending: true })
-        if (logs) {
-          const userVisits: { [key: string]: Set<string> } = {}
-          logs.forEach(log => {
-            if (!userVisits[log.username]) userVisits[log.username] = new Set()
-            userVisits[log.username].add(log.datum)
-          })
-          const sortedRanking = Object.entries(userVisits)
-            .map(([name, dates]) => ({ name, score: dates.size }))
-            .sort((a, b) => b.score - a.score)
-          setRanking(sortedRanking)
-          if (sortedRanking.length > 0) setKing(sortedRanking[0])
-        }
-      }
-      setLoading(false)
-    }
-    fetchData()
-  }, [activeTab])
+  // top-3 podium, ordered [silver, gold, bronze] so #1 sits in the center
+  const podium = [ranking[1], ranking[0], ranking[2]]
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-700 pb-20 max-w-lg mx-auto">
+    <div className="page stack">
+      <SubBack onBack={onBack} />
+      <ScreenTitle eyebrow={eyebrow} title="Ranglijst" />
 
-      <PageHeader
-        title="Globale"
-        accent="Ranglijst"
-        subtitle="Wereldwijde competitie"
-      />
-
-      {/* COUNTDOWN */}
-      <div className="grid grid-cols-4 gap-2">
-        {Object.entries(timeLeft).map(([label, value]) => (
-          <div key={label} className="bg-neutral-900/50 border border-white/5 rounded-2xl p-3 text-center">
-            <p className="text-xl font-black text-white leading-none">{value}</p>
-            <p className="text-[7px] text-neutral-500 font-black uppercase tracking-widest mt-1">{label}</p>
-          </div>
-        ))}
+      {/* periode + lijstje */}
+      <div className="anim-up d1" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--s-3)' }}>
+        <div className="seg" role="tablist" aria-label="Periode">
+          <button role="tab" aria-selected={period === 'week'} className={period === 'week' ? 'on' : ''} onClick={() => setPeriod('week')}>Deze week</button>
+          <button role="tab" aria-selected={period === 'all'} className={period === 'all' ? 'on' : ''} onClick={() => setPeriod('all')}>Altijd</button>
+        </div>
+        <div style={{ display: 'flex', gap: 'var(--s-2)' }}>
+          {(['volume', 'visits', 'bench'] as Metric[]).map(m => (
+            <button key={m} className={'chip' + (metric === m ? ' on' : '')} onClick={() => setMetric(m)}>{METRIC_LABEL[m].tab}</button>
+          ))}
+        </div>
       </div>
 
-      {/* TAB SELECTOR */}
-      <div className="flex bg-neutral-900/50 p-1 rounded-2xl border border-white/5">
-        <button
-          onClick={() => setActiveTab('bench')}
-          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center gap-2 ${activeTab === 'bench' ? 'bg-primary text-white shadow-lg' : 'text-neutral-500 hover:text-neutral-300'}`}
-        >
-          <Zap size={14} /> Bench PR
-        </button>
-        <button
-          onClick={() => setActiveTab('visits')}
-          className={`flex-1 py-3 rounded-xl text-[10px] font-black uppercase transition-all flex items-center justify-center gap-2 ${activeTab === 'visits' ? 'bg-primary text-white shadow-lg' : 'text-neutral-500 hover:text-neutral-300'}`}
-        >
-          <Calendar size={14} /> Consistentie
-        </button>
-      </div>
-
-      {/* THE KING SECTION */}
-      {king && (
-        <div className="relative group">
-          <div className="absolute -inset-1 bg-gradient-to-r from-primary/50 to-purple-600/50 rounded-[2rem] blur opacity-20 group-hover:opacity-40 transition duration-1000"></div>
-          <div className={`relative bg-neutral-900/80 border border-primary/20 flex items-center justify-between p-6 rounded-[2rem] backdrop-blur-sm shadow-2xl`}>
-            <div>
-              <p className="text-[10px] font-black text-primary uppercase tracking-[0.3em] mb-1 flex items-center gap-2">
-                <Crown size={10} /> {activeTab === 'visits' ? 'Huidige Consistentie Koning' : 'Titan Bench Koning'}
-              </p>
-              <h3 className="text-2xl font-black text-white italic tracking-tighter uppercase">{king.name}</h3>
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-black text-white leading-none">
-                {king.score}
-                <span className="text-[10px] text-neutral-500 ml-1 italic font-bold uppercase">{activeTab === 'visits' ? 'Dagen' : 'KG'}</span>
-              </p>
-            </div>
+      {loading ? (
+        <div className="stack" style={{ '--stack': '8px' } as CSSProperties}>
+          <div className="skel" style={{ height: 150 }} />
+          {[0, 1, 2].map(i => <div key={i} className="skel" style={{ height: 64 }} />)}
+        </div>
+      ) : ranking.length === 0 ? (
+        <div className="card anim-up" style={{ padding: 0 }}>
+          <EmptyState
+            icon="trophy"
+            title="Nog niemand op de ranglijst"
+            text={metric === 'bench' && period === 'all'
+              ? 'Log een PR-poging bij bench press om hier te verschijnen.'
+              : period === 'week' ? 'Deze week is er nog niet getraind. Wie begint?' : 'Zodra jij of je vrienden trainen, verschijnt hier de stand.'}
+          />
+        </div>
+      ) : (
+        <>
+          {/* podium met medailles */}
+          <div className="podium anim-up d1">
+            {podium.map((p, i) => {
+              if (!p) return <div key={i} style={{ flex: 1 }} />
+              const place = i === 0 ? 2 : i === 1 ? 1 : 3
+              const medal = ['gold', 'silver', 'bronze'][place - 1]
+              const me = p.name === currentUser
+              return (
+                <div key={p.name} className={`podium-col p${place}`}>
+                  <div className="podium-avatar" style={{ borderColor: `var(--${medal})` }}>
+                    <span>{p.name[0]}</span>
+                    <i className={`medal ${medal}`}>{place}</i>
+                  </div>
+                  <p className="podium-name">{me ? 'Jij' : p.name}</p>
+                  <p className="num podium-score">{fmt(p.score)}<span>{fmtUnit(p.score)}</span></p>
+                  <div className={`podium-block ${medal}`} />
+                </div>
+              )
+            })}
           </div>
-        </div>
-      )}
 
-      {/* CHART SECTION */}
-      <div className="bg-neutral-900/40 border border-white/5 p-4 rounded-[2rem] relative overflow-hidden">
-        <div className="flex items-center gap-2 mb-6 px-2">
-          <TrendingUp size={14} className="text-primary" />
-          <span className="text-[10px] font-black text-white uppercase tracking-widest">Wereldwijde Statistieken</span>
-        </div>
-        {loading ? (
-          <div className="h-[250px] p-2"><Skeleton className="w-full h-full rounded-xl" /></div>
-        ) : (
-          <div className="h-[250px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              {activeTab === 'bench' ? (
-                <LineChart data={chartData} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} opacity={0.1} />
-                  <XAxis dataKey="date" hide />
-                  <YAxis stroke="#52525b" tick={{ fontSize: 9, fontWeight: '900' }} axisLine={false} tickLine={false} domain={[0, 'auto']} />
-                  <Tooltip contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '16px', fontSize: '10px', fontWeight: '900' }} />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: '9px', fontWeight: '900', textTransform: 'uppercase', paddingTop: '10px' }} />
-
-                  {users.map((user, index) => (
-                    <Line
-                      key={user}
-                      type="monotone" // <--- Veranderd van "stepAfter" naar "monotone" voor vloeiende lijnen
-                      dataKey={user}
-                      stroke={COLORS[index % COLORS.length]}
-                      strokeWidth={4} // Iets dikker gemaakt voor meer 'power'
-                      dot={{ r: 4, strokeWidth: 2, fill: '#09090b' }} // Stipjes toegevoegd op de echte meetpunten
-                      activeDot={{ r: 6, strokeWidth: 0 }}
-                      connectNulls
-                      animationDuration={1500}
-                    />
-                  ))}
-                </LineChart>
-              ) : (
-                <BarChart data={ranking} layout="vertical" margin={{ left: 20, right: 20 }}>
-                  <XAxis type="number" hide />
-                  <YAxis type="category" dataKey="name" stroke="#fff" tick={{ fontSize: 10, fontWeight: '900' }} width={80} axisLine={false} tickLine={false} />
-                  <Bar dataKey="score" radius={[0, 8, 8, 0]} barSize={24}>
-                    {ranking.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={index === 0 ? 'var(--primary)' : '#27272a'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              )}
-            </ResponsiveContainer>
-          </div>
-        )}
-      </div>
-
-      {/* RANKING LIST */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between px-4 mb-2">
-          <p className="text-[9px] font-black text-neutral-600 uppercase tracking-widest">Live Ranglijst</p>
-          <p className="text-[9px] font-black text-neutral-600 uppercase tracking-widest">{activeTab === 'bench' ? 'Beste Prestaties' : 'Totale Discipline'}</p>
-        </div>
-        {ranking.map((user, index) => (
-          <div key={user.name} className="bg-neutral-900/40 border border-white/5 p-4 rounded-2xl flex items-center justify-between group hover:border-white/10 transition-all active:scale-[0.98]">
-            <div className="flex items-center gap-4">
-              <div className={`w-8 h-8 flex items-center justify-center rounded-xl text-[11px] font-black ${index === 0 ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-neutral-800 text-neutral-500'}`}>
-                {index + 1}
+          {/* jouw positie */}
+          {currentUser && (() => {
+            const idx = ranking.findIndex(r => r.name === currentUser)
+            if (idx < 0) return (
+              <div className="card anim-up d2 row" style={{ padding: '12px 15px' }}>
+                <span className="row-meta" style={{ marginTop: 0 }}>Je staat er nog niet in. {period === 'week' ? 'Train deze week om mee te doen.' : 'Train om mee te doen.'}</span>
               </div>
-              <span className="text-sm font-black text-neutral-200 uppercase tracking-tight">{user.name}</span>
+            )
+            const mine = ranking[idx]
+            const other = idx === 0 ? ranking[1] : ranking[idx - 1]
+            const gap = other ? Math.abs(mine.score - other.score) : 0
+            const gapTxt = `${fmt(gap)} ${fmtUnit(gap)}`
+            return (
+              <div className="card anim-up d2 row my-rank" style={{ padding: '12px 15px' }}>
+                <span className="num my-rank-place">{idx + 1}<small>e</small></span>
+                <div className="row-main">
+                  <p className="row-title" style={{ fontSize: 14.5 }}>
+                    {idx === 0 ? (other ? `Je staat bovenaan` : 'Je staat bovenaan') : `Je staat ${idx + 1}e`}
+                  </p>
+                  <p className="row-meta">
+                    {!other ? 'Nog niemand om in te halen' : idx === 0 ? `${gapTxt} voor ${other.name}` : gap === 0 ? `Gelijk met ${other.name}` : `${gapTxt} achter ${other.name}`}
+                  </p>
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* full ranked list */}
+          {/* plek 4 en verder — de top 3 staat al op het podium */}
+          {ranking.length > 3 && (
+            <div className="card list anim-up d2">
+              {ranking.slice(3).map((p, i) => {
+                const me = p.name === currentUser
+                return (
+                  <div key={p.name} className="list-row" style={{ cursor: 'default', ...(me ? { background: 'var(--accent-soft)' } : {}) }}>
+                    <span className="num" style={{ width: 22, fontSize: 17, color: 'var(--text-3)', textAlign: 'center' }}>{i + 4}</span>
+                    <div className="avatar" style={{ width: 36, height: 36, fontSize: 15 }}>{p.name[0]}</div>
+                    <div className="row-main">
+                      <p className="row-title">{p.name}{me && <span className="tag accent" style={{ marginLeft: 8 }}>Jij</span>}</p>
+                      <p className="row-meta">{subLabel}</p>
+                    </div>
+                    <p className="num" style={{ fontSize: 20 }}>{fmt(p.score)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>{fmtUnit(p.score)}</span></p>
+                  </div>
+                )
+              })}
             </div>
-            <div className="font-mono font-black text-white flex items-baseline gap-1 bg-black/20 px-3 py-1 rounded-lg border border-white/5">
-              {user.score}
-              <span className="text-[8px] text-neutral-600 uppercase italic font-bold">{activeTab === 'bench' ? 'kg' : 'dagen'}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+          )}
+        </>
+      )}
     </div>
   )
 }

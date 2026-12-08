@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { LogEntry } from '@/app/types'
-import { deleteLog } from '@/app/actions'
+import { nameMatch } from '@/lib/logs'
 
 export function useWorkoutData(currentUser: string) {
   const [logs, setLogs] = useState<LogEntry[]>([])
@@ -26,13 +26,16 @@ export function useWorkoutData(currentUser: string) {
    * Returns the deleted log entry so callers can offer "undo" — pass it
    * back to restoreLog() to re-insert.
    */
-  const removeLog = async (id: string, date: string): Promise<LogEntry | null> => {
-    const snapshot = logs.find(log => log.id === id) || null
-    setLogs(curr => curr.filter(log => log.id !== id))
+  const removeLog = async (id: string): Promise<LogEntry | null> => {
+    // ids uit de database zijn getallen, de aanroeper geeft een string: vergelijk als tekst
+    const snapshot = logs.find(log => String(log.id) === String(id)) || null
+    setLogs(curr => curr.filter(log => String(log.id) !== String(id)))
 
-    const result = await deleteLog(id)
+    // via de data-client, zodat verwijderen ook offline werkt (komt in de wachtrij)
+    const { error } = await supabase.from('logs').delete().eq('id', id)
 
-    if (!result.success) {
+    if (error) {
+      console.error('Log verwijderen mislukt:', error.message)
       // DB delete failed — restore in UI
       if (snapshot) setLogs(curr => [snapshot, ...curr])
       return null
@@ -42,7 +45,10 @@ export function useWorkoutData(currentUser: string) {
 
   /** Re-insert a previously deleted log (for undo). Returns true on success. */
   const restoreLog = async (log: LogEntry, date: string): Promise<boolean> => {
-    const { id, created_at, ...rest } = log as any
+    // Strip server-managed fields (id/created_at) before re-inserting; they're regenerated.
+    const rest: Partial<LogEntry> = { ...log }
+    delete rest.id
+    delete rest.created_at
     const { data, error } = await supabase.from('logs').insert([rest]).select('*').single()
     if (error || !data) return false
     if (log.datum === date) setLogs(curr => [data, ...curr])
@@ -53,7 +59,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data, notitie, datum')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
       .neq('datum', selectedDate)
       .order('datum', { ascending: false })
@@ -66,7 +72,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data, datum')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
       .neq('datum', selectedDate)
       .order('datum', { ascending: false })
@@ -74,13 +80,15 @@ export function useWorkoutData(currentUser: string) {
     return data || []
   }, [currentUser])
 
-  const saveLog = async (payload: any, initialLogId?: string) => {
+  const saveLog = async (payload: Omit<Partial<LogEntry>, 'categorie'> & { categorie?: string | null }, initialLogId?: string) => {
     if (initialLogId) {
       const res = await supabase.from('logs').update(payload).eq('id', initialLogId)
-      return { error: res.error }
+      return { error: res.error, id: initialLogId as string | number | undefined }
     } else {
-      const res = await supabase.from('logs').insert([payload])
-      return { error: res.error }
+      // select het id terug zodat callers (guided session) een vervolg-save
+      // als update kunnen doen in plaats van een duplicaat te inserten
+      const res = await supabase.from('logs').insert([payload]).select('id').single()
+      return { error: res.error, id: res.data?.id as string | number | undefined }
     }
   }
 
@@ -88,7 +96,7 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
        .from('logs')
        .select('sets_data')
-       .eq('oefening_naam', exerciseName)
+       .ilike('oefening_naam', nameMatch(exerciseName))
        .eq('username', currentUser)
        .eq('datum', selectedDate)
     return data || []
@@ -98,13 +106,14 @@ export function useWorkoutData(currentUser: string) {
     const { data } = await supabase
       .from('logs')
       .select('sets_data')
-      .eq('oefening_naam', exerciseName)
+      .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
     if (!data) return 0
     let max = 0
     data.forEach(log => {
-      log.sets_data?.forEach((s: { gewicht: number; type?: string }) => {
-        if (s.type !== 'warmup' && s.type !== 'opwarmset' && (s.gewicht || 0) > max) max = s.gewicht
+      log.sets_data?.forEach((s: { gewicht: number; type?: string; status?: string }) => {
+        // A failed PR attempt never counts toward the all-time max.
+        if (s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed' && (s.gewicht || 0) > max) max = s.gewicht
       })
     })
     return max

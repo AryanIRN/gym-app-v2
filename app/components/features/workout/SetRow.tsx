@@ -1,24 +1,37 @@
 'use client'
 import { useState, useRef, useEffect } from 'react'
 import { useDragControls, Reorder } from 'framer-motion'
-import { THEME } from '@/lib/theme'
-import {
-  Trophy,
-  Flame,
-  Zap,
-  TrendingDown,
-  Dumbbell,
-  GripVertical,
-  X
-} from 'lucide-react'
+import { estimate1RM } from '@/lib/stats'
+import { Icon } from '@/app/components/ui/titan'
+
+export interface EditableSet {
+  id: string
+  gewicht: number | string
+  reps: number | string
+  type?: string
+  status?: string
+}
 
 interface SetRowProps {
   index: number
-  set: { id: string; gewicht: number | string; reps: number | string; type?: string }
+  set: EditableSet
   ghost: { gewicht: number; reps: number } | null
-  onChange: (updatedSet: any) => void
+  onChange: (updatedSet: EditableSet) => void
   onRemove: () => void
   showRemove: boolean
+}
+
+interface TypeConfig {
+  label: string | number
+  icon: string | null
+  /** accent colour for the tag text/icon + popover tile */
+  color: string
+  /** soft background for the tag + popover tile */
+  bg: string
+  /** border for the tag */
+  border: string
+  /** when true the tag uses the gold `.warm` variant */
+  warm: boolean
 }
 
 export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: SetRowProps) {
@@ -47,130 +60,243 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
   }
 
   const setType = (t: string | undefined) => {
-    onChange({ ...set, type: t })
+    if (t === 'pr') {
+      // A PR attempt is a single max try — force 1 rep + "gelukt", toggled below.
+      onChange({ ...set, type: t, reps: 1, status: set.status || 'success' })
+    } else {
+      // status only applies to PR attempts — drop it when leaving that type.
+      const { id, gewicht, reps } = set
+      onChange({ id, gewicht, reps, type: t })
+    }
     setShowTypeMenu(false)
   }
+
+  const isPr = set.type === 'pr'
 
   const weight = parseFloat(set.gewicht as string)
   const reps = parseFloat(set.reps as string)
   const isWarmup = set.type === 'warmup' || set.type === 'opwarmset'
-  const estimated1RM = (weight > 0 && reps > 0 && !isWarmup)
-    ? Math.round(weight * (36 / (37 - Math.min(reps, 36))))
-    : null
+  const oneRm = isWarmup ? 0 : estimate1RM(weight, reps)
+  const estimated1RM = oneRm > 0 ? Math.round(oneRm) : null
 
-  // --- STYLING & ICON LOGICA ---
-  const getTypeConfig = () => {
+  // --- STYLING & ICON LOGICA (v2 tokens) ---
+  const getTypeConfig = (): TypeConfig => {
     switch (set.type) {
       case 'warmup':
       case 'opwarmset':
-        return { label: 'W', icon: <Flame size={12} />, color: "text-amber-500", bg: "bg-amber-500/10", border: "border-amber-500/20" }
+        return { label: 'W', icon: 'flame', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.25)', warm: true }
       case 'backoff':
-        return { label: 'B', icon: <TrendingDown size={12} />, color: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" }
+        return { label: 'B', icon: 'trendDown', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'dropset':
-        return { label: 'D', icon: <Zap size={12} />, color: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" }
+        return { label: 'D', icon: 'zap', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
       case 'pr':
-        return { label: '★', icon: <Trophy size={12} />, color: "text-amber-400", bg: "bg-amber-500/20", border: "border-amber-500/40" }
+        return { label: '★', icon: 'trophy', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.4)', warm: true }
       default:
-        return { label: index + 1, icon: <Dumbbell size={12} />, color: "text-primary", bg: "bg-primary/10", border: "border-primary/20" }
+        return { label: index + 1, icon: 'dumbbell', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
     }
   }
 
   const config = getTypeConfig()
+  const showTagIcon = config.icon && set.type !== undefined && set.type !== 'work' && set.type !== 'werkset'
 
   return (
     <Reorder.Item value={set} id={set.id} dragListener={false} dragControls={controls} className="relative z-0">
       <div className={`w-full flex gap-1.5 items-center animate-in slide-in-from-left-2 duration-300 ${showTypeMenu ? 'z-50' : 'z-0'}`}>
 
         {/* Drag Handle */}
-        <div className="text-neutral-700 cursor-grab active:cursor-grabbing p-1.5 touch-none" onPointerDown={(e) => controls.start(e)}>
-          <GripVertical size={14} className="opacity-30" />
+        <div
+          className="cursor-grab active:cursor-grabbing touch-none"
+          style={{ color: 'var(--text-3)', padding: '6px 2px' }}
+          onPointerDown={(e) => controls.start(e)}
+          aria-label="Sleep om de volgorde te wijzigen"
+          role="button"
+        >
+          <Icon name="grip" size={16} stroke={0} />
         </div>
 
-        {/* Type Selector Button */}
+        {/* Type Selector Button (.set-tag) */}
         <div className="relative shrink-0" ref={menuRef}>
           <button
             type="button"
             onClick={() => setShowTypeMenu(!showTypeMenu)}
-            className={`w-9 h-11 flex flex-col items-center justify-center rounded-lg border transition-all ${config.bg} ${config.border} ${config.color} hover:bg-white/5`}
+            className={`set-tag${config.warm ? ' warm' : ''}`}
+            style={
+              config.warm
+                ? undefined
+                : { background: config.bg, color: config.color, borderColor: config.border }
+            }
           >
-            <span className="text-[10px] font-black">{config.label}</span>
-            {set.type && set.type !== 'work' && set.type !== 'werkset' && <span className="mt-0.5">{config.icon}</span>}
+            <span style={{ fontSize: 15, lineHeight: 1 }}>{config.label}</span>
+            {showTagIcon && <Icon name={config.icon!} size={11} stroke={2} />}
           </button>
 
           {showTypeMenu && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setShowTypeMenu(false)} />
-              <div className="absolute left-0 top-12 z-50 flex flex-col gap-1 bg-neutral-900 border border-white/10 p-1.5 rounded-xl shadow-2xl min-w-[150px] animate-in zoom-in-95 duration-100">
-
+              <div
+                className="absolute left-0 top-12 z-50 flex flex-col gap-1 p-1.5 min-w-[160px] animate-in zoom-in-95 duration-100"
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line-strong)',
+                  borderRadius: 'var(--r-input)',
+                  boxShadow: 'var(--shadow-pop)',
+                }}
+              >
                 {/* 1. WARMUP */}
-                <button type="button" onClick={() => setType('warmup')} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-left transition-colors">
-                  <span className="w-6 h-6 flex items-center justify-center rounded bg-amber-500/10 text-amber-500"><Flame size={12} /></span>
-                  <span className="text-[10px] font-bold text-amber-500 uppercase tracking-tight">Opwarmset</span>
+                <button
+                  type="button"
+                  onClick={() => setType('warmup')}
+                  className="menu-item"
+                >
+                  <span
+                    className="w-6 h-6 flex items-center justify-center rounded-[7px]"
+                    style={{ background: 'var(--gold-soft)', color: 'var(--gold-text)' }}
+                  >
+                    <Icon name="flame" size={12} stroke={2} />
+                  </span>
+                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>Opwarmset</span>
                 </button>
 
                 {/* 2. WORKING SET */}
-                <button type="button" onClick={() => setType('work')} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-left transition-colors">
-                  <span className="w-6 h-6 flex items-center justify-center rounded bg-primary/10 text-primary text-[10px] font-black">{index + 1}</span>
-                  <span className="text-[10px] font-bold text-primary uppercase tracking-tight">Werkset</span>
+                <button
+                  type="button"
+                  onClick={() => setType('work')}
+                  className="menu-item"
+                >
+                  <span
+                    className="w-6 h-6 flex items-center justify-center rounded-[7px] num text-[11px]"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    {index + 1}
+                  </span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Werkset</span>
                 </button>
 
                 {/* 3. BACK-OFF */}
-                <button type="button" onClick={() => setType('backoff')} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-left transition-colors">
-                  <span className="w-6 h-6 flex items-center justify-center rounded bg-blue-500/10 text-blue-400"><TrendingDown size={12} /></span>
-                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-tight">Back-off</span>
+                <button
+                  type="button"
+                  onClick={() => setType('backoff')}
+                  className="menu-item"
+                >
+                  <span
+                    className="w-6 h-6 flex items-center justify-center rounded-[7px]"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <Icon name="trendDown" size={12} stroke={2} />
+                  </span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Back-off</span>
                 </button>
 
                 {/* 4. DROP SET */}
-                <button type="button" onClick={() => setType('dropset')} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 text-left transition-colors">
-                  <span className="w-6 h-6 flex items-center justify-center rounded bg-purple-500/10 text-purple-400"><Zap size={12} /></span>
-                  <span className="text-[10px] font-bold text-purple-400 uppercase tracking-tight">Drop Set</span>
+                <button
+                  type="button"
+                  onClick={() => setType('dropset')}
+                  className="menu-item"
+                >
+                  <span
+                    className="w-6 h-6 flex items-center justify-center rounded-[7px]"
+                    style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
+                  >
+                    <Icon name="zap" size={12} stroke={2} />
+                  </span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Drop Set</span>
                 </button>
 
-                <div className="h-px bg-white/5 my-1" />
+                <div className="h-px my-1" style={{ background: 'var(--line)' }} />
 
                 {/* 5. PR ATTEMPT */}
-                <button type="button" onClick={() => setType('pr')} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-amber-500/10 text-left transition-colors group">
-                  <span className="w-6 h-6 flex items-center justify-center rounded bg-amber-500/10 text-amber-500 group-hover:scale-110 transition-transform"><Trophy size={12} /></span>
-                  <span className="text-[10px] font-black text-amber-500 uppercase tracking-widest">PR Poging</span>
+                <button
+                  type="button"
+                  onClick={() => setType('pr')}
+                  className="menu-item group"
+                >
+                  <span
+                    className="w-6 h-6 flex items-center justify-center rounded-[7px] group-hover:scale-110 transition-transform"
+                    style={{ background: 'var(--gold-soft)', color: 'var(--gold-text)' }}
+                  >
+                    <Icon name="trophy" size={12} stroke={2} />
+                  </span>
+                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>PR Poging</span>
                 </button>
               </div>
             </>
           )}
         </div>
 
-        {/* Weight Input */}
-        <div className="relative flex-1 min-w-[70px]">
+        {/* Weight Input (.set-input) */}
+        <div className="field">
           <input
             type="number"
             inputMode="decimal"
             placeholder={ghost?.gewicht ? `${ghost.gewicht}` : "0"}
             value={set.gewicht}
             onChange={e => handleWeightChange(e.target.value)}
-            className={`${THEME.input} h-11 text-center font-black pr-2 w-full transition-all border-white/10 text-white focus:border-primary/50 placeholder:text-neutral-700`}
+            className="set-input"
           />
-          {estimated1RM && (
-            <div className="absolute -top-2 right-1 bg-primary text-white text-[7px] font-black px-1.5 py-0.5 rounded shadow-[0_0_10px_rgba(var(--primary),0.3)] animate-in fade-in zoom-in duration-300 pointer-events-none">
+          <span className="field-label">KG</span>
+          {estimated1RM && !isPr && (
+            <div
+              className="absolute -top-2 right-1 num px-1.5 py-0.5 rounded-md animate-in fade-in zoom-in duration-300 pointer-events-none"
+              style={{
+                background: 'var(--accent)',
+                color: 'var(--on-accent)',
+                fontSize: '8px',
+                lineHeight: 1.2,
+                boxShadow: '0 0 12px var(--accent-glow)',
+              }}
+            >
               1RM: {estimated1RM}kg
             </div>
           )}
         </div>
 
-        {/* Reps Input */}
-        <div className="relative flex-1 min-w-[70px]">
-          <input
-            type="number"
-            inputMode="numeric"
-            placeholder={ghost?.reps ? `${ghost.reps}` : "0"}
-            value={set.reps}
-            onChange={e => handleRepsChange(e.target.value)}
-            className={`${THEME.input} h-11 text-center font-black w-full transition-all border-white/10 text-white focus:border-primary/50 placeholder:text-neutral-700`}
-          />
-        </div>
+        {/* Reps Input — or, for a PR attempt, a Gelukt / Niet toggle */}
+        {isPr ? (
+          <div className="flex-1 min-w-[70px] flex gap-1.5">
+            {([
+              { st: 'success', icon: 'check', color: 'var(--green)' },
+              { st: 'failed', icon: 'x', color: 'var(--red)' },
+            ] as const).map(opt => {
+              const active = set.status === opt.st
+              return (
+                <button
+                  key={opt.st}
+                  type="button"
+                  aria-label={opt.st === 'success' ? 'Gelukt' : 'Niet gelukt'}
+                  onClick={() => onChange({ ...set, reps: 1, status: opt.st })}
+                  className="flex-1 flex items-center justify-center rounded-[11px] border transition-all active:scale-95"
+                  style={active
+                    ? { height: 46, background: `color-mix(in oklab, ${opt.color} 16%, transparent)`, color: opt.color, borderColor: `color-mix(in oklab, ${opt.color} 40%, transparent)` }
+                    : { height: 46, background: 'var(--surface-2)', color: 'var(--text-4)', borderColor: 'var(--line)' }}
+                >
+                  <Icon name={opt.icon} size={18} stroke={2.6} />
+                </button>
+              )
+            })}
+          </div>
+        ) : (
+          <div className="field">
+            <input
+              type="number"
+              inputMode="numeric"
+              placeholder={ghost?.reps ? `${ghost.reps}` : "0"}
+              value={set.reps}
+              onChange={e => handleRepsChange(e.target.value)}
+              className="set-input"
+            />
+            <span className="field-label">REPS</span>
+          </div>
+        )}
 
         {/* Remove Button */}
         {showRemove && (
-          <button type="button" onClick={onRemove} className="h-11 w-8 flex items-center justify-center text-neutral-800 hover:text-red-500 transition-colors">
-            <X size={16} />
+          <button
+            type="button"
+            onClick={onRemove}
+            className="h-11 w-8 flex items-center justify-center transition-colors hover:[color:var(--red)]"
+            style={{ color: 'var(--text-4)' }}
+          >
+            <Icon name="x" size={16} stroke={2} />
           </button>
         )}
       </div>

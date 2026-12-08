@@ -1,27 +1,29 @@
-export const THEME = {
-  // Kleuren & Containers
-  bg: "bg-background",
-  surface: "bg-surface/50 border border-white/[0.06]",
-  surfaceAccent: "bg-surface border-primary/20",
+/**
+ * Licht/donker. 'auto' volgt de instelling van je telefoon en schakelt live mee
+ * (bv. 's avonds automatisch naar donker).
+ */
+export type ModePref = 'dark' | 'light' | 'auto'
 
-  // Layout elementen
-  card: "p-5 rounded-2xl border transition-all duration-200",
-  input: "w-full bg-neutral-900/60 border border-white/10 p-4 rounded-xl text-sm outline-none focus:border-primary/40 transition-all text-neutral-100 placeholder:text-neutral-600",
+const query = () => (typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null)
+let listener: ((e: MediaQueryListEvent) => void) | null = null
 
-  // Typografie
-  textMain: "text-neutral-100",
-  textMuted: "text-neutral-500 text-xs",
-  textAccent: "text-accent font-semibold",
-  heading: "text-lg font-bold tracking-tight text-neutral-100",
+const set = (m: 'dark' | 'light') => document.documentElement.setAttribute('data-mode', m)
 
-  // Interactie
-  btnPrimary: "bg-primary hover:bg-accent text-white font-semibold text-sm px-6 py-3 rounded-xl transition-all active:scale-95",
-  btnSecondary: "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-medium text-sm px-4 py-2 rounded-xl transition-all",
-  btnGhost: "p-2 text-neutral-500 hover:text-neutral-100 transition-colors",
+export function readModePref(): ModePref {
+  try {
+    const v = localStorage.getItem('titan_mode')
+    return v === 'light' || v === 'auto' ? v : 'dark'
+  } catch { return 'dark' }
+}
 
-  // PR stays special — amber/gold with glow
-  prSurface: "bg-gradient-to-br from-neutral-900 to-black border-amber-500/50 shadow-[0_0_40px_rgba(245,158,11,0.15)]",
-  prGlow: "absolute -right-10 -top-10 w-32 h-32 bg-amber-500/20 blur-[50px] pointer-events-none",
-  prCard: "border-amber-500/30 bg-amber-500/[0.02] shadow-[0_0_15px_rgba(245,158,11,0.05)]",
-  prText: "text-amber-500"
+/** Zet data-mode op <html>; bij 'auto' blijft hij de telefoon volgen. */
+export function applyModePref(pref: ModePref) {
+  const mq = query()
+  if (listener && mq) { mq.removeEventListener('change', listener); listener = null }
+  if (pref !== 'auto') { set(pref); return }
+  set(mq?.matches ? 'light' : 'dark')
+  if (mq) {
+    listener = e => set(e.matches ? 'light' : 'dark')
+    mq.addEventListener('change', listener)
+  }
 }

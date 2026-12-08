@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
+import { volume } from '@/lib/format'
 
 interface WeeklyChartProps {
   currentUser: string
@@ -53,7 +54,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
       logs?.forEach(log => {
         const idx = buckets.findIndex(b => b.date === log.datum)
         if (idx === -1 || !Array.isArray(log.sets_data)) return
-        log.sets_data.forEach((s: any) => {
+        log.sets_data.forEach((s: { type?: string; gewicht?: unknown; reps?: unknown }) => {
           if (s.type === 'warmup' || s.type === 'opwarmset') return
           const w = parseFloat(String(s.gewicht)) || 0
           const r = parseFloat(String(s.reps)) || 0
@@ -62,7 +63,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
         })
       })
 
-      sessions?.forEach((s: any) => {
+      sessions?.forEach((s: { datum: string; duration_sec?: number }) => {
         const idx = buckets.findIndex(b => b.date === s.datum)
         if (idx === -1) return
         buckets[idx].duration += Math.round((s.duration_sec || 0) / 60)
@@ -76,7 +77,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
   const todayStr = toLocalDateString(new Date())
 
   const formatValue = (n: number, m: Metric) => {
-    if (m === 'volume') return n >= 1000 ? `${(n / 1000).toFixed(1)}t` : `${Math.round(n)}kg`
+    if (m === 'volume') { const v = volume(n); return `${v.value} ${v.unit}` }
     if (m === 'duration') return `${n}m`
     return `${n}`
   }
@@ -84,61 +85,66 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
   const total = days ? days.reduce((acc, d) => acc + d[metric], 0) : 0
   const max = days ? Math.max(...days.map(d => d[metric]), 1) : 1
 
+  const SEG: [Metric, string][] = [['sets', 'Sets'], ['volume', 'Volume'], ['duration', 'Tijd']]
+
   return (
-    <div className="bg-neutral-900/50 border border-white/[0.06] rounded-2xl p-4">
-      {/* Header + tabs */}
-      <div className="flex items-center justify-between mb-3">
+    <div className="card">
+      {/* Header: eyebrow + total · segmented control */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
         <div>
-          <p className="text-[9px] text-neutral-600 uppercase font-bold tracking-[0.2em]">Deze week</p>
+          <p className="eyebrow" style={{ marginBottom: 6 }}>Deze week</p>
           {days ? (
-            <p className="text-2xl font-black text-white leading-none mt-1">
-              {formatValue(total, metric)}
-            </p>
+            <p className="num" style={{ fontSize: 34, lineHeight: 1 }}>{formatValue(total, metric)}</p>
           ) : (
-            <Skeleton className="h-7 w-20 mt-1" />
+            <Skeleton className="h-9 w-24" />
           )}
         </div>
-        <div className="flex gap-1 bg-black/30 rounded-lg p-1 border border-white/5">
-          {(['sets', 'volume', 'duration'] as Metric[]).map(m => (
+        <div className="seg" style={{ padding: 3 }}>
+          {SEG.map(([m, l]) => (
             <button
               key={m}
+              className={metric === m ? 'on' : ''}
               onClick={() => setMetric(m)}
-              className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-all ${
-                metric === m ? 'bg-primary/20 text-primary' : 'text-neutral-500 hover:text-neutral-300'
-              }`}
+              style={{ fontSize: 11.5, padding: '7px 9px' }}
             >
-              {m === 'sets' ? 'Sets' : m === 'volume' ? 'Volume' : 'Tijd'}
+              {l}
             </button>
           ))}
         </div>
       </div>
 
-      {/* Bars */}
-      <div className="flex items-end justify-between gap-1.5 h-24 pt-2">
+      {/* 7-bar chart */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 7, height: 90 }}>
         {(days || Array.from({ length: 7 }, () => null)).map((d, i) => {
-          const value = d ? d[metric] : 0
-          const heightPct = d && max > 0 ? (value / max) * 100 : 0
+          const v = d ? d[metric] : 0
+          const empty = !d || v === 0
           const isToday = d?.date === todayStr
-          const isEmpty = !d || value === 0
           return (
-            <div key={i} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-              <div className="flex-1 w-full flex items-end">
+            <div
+              key={i}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, height: '100%', justifyContent: 'flex-end' }}
+            >
+              <div style={{ flex: 1, width: '100%', display: 'flex', alignItems: 'flex-end' }}>
                 {!d ? (
-                  <Skeleton className="w-full h-8 rounded-md" />
+                  <Skeleton className="w-full h-10 rounded-md" />
                 ) : (
                   <div
-                    className={`w-full rounded-md transition-all duration-500 ${
-                      isEmpty
-                        ? 'bg-white/[0.03] border border-white/[0.04]'
-                        : isToday
-                          ? 'bg-primary shadow-[0_0_12px_var(--primary)]'
-                          : 'bg-primary/40'
-                    }`}
-                    style={{ height: isEmpty ? '6px' : `${Math.max(heightPct, 8)}%` }}
+                    style={{
+                      width: '100%',
+                      borderRadius: 6,
+                      transition: 'height .5s var(--ease)',
+                      height: empty ? 6 : `${Math.max((v / max) * 100, 8)}%`,
+                      background: empty ? 'var(--surface-2)' : (isToday ? 'var(--accent)' : 'var(--accent-soft)'),
+                      boxShadow: isToday && !empty ? '0 0 12px var(--accent-glow)' : 'none',
+                      border: isToday && !empty ? 'none' : (empty ? '1px solid var(--line)' : '1px solid var(--accent-line)'),
+                    }}
                   />
                 )}
               </div>
-              <span className={`text-[9px] font-bold uppercase ${isToday ? 'text-primary' : 'text-neutral-600'}`}>
+              <span
+                className="stat-label"
+                style={{ fontSize: 9, color: isToday ? 'var(--accent-text)' : 'var(--text-3)' }}
+              >
                 {d ? d.label : DAY_LABELS[i]}
               </span>
             </div>

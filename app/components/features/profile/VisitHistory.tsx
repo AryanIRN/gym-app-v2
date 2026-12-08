@@ -1,130 +1,198 @@
 'use client'
-import { useState, useEffect } from 'react'
-import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import PageHeader from '@/app/components/ui/PageHeader'
-import { todayLocal } from '@/lib/date'
+import React, { useState, useEffect } from 'react'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
+import { logVolume } from '@/lib/stats'
+import type { SetData } from '@/app/types'
+import { todayLocal, toLocalDateString } from '@/lib/date'
+import { Icon, Eyebrow, SubBack } from '@/app/components/ui/titan'
 
 interface VisitHistoryProps {
   onDayClick: (date: string) => void
   currentUser: string
+  onBack: () => void
 }
 
-export default function VisitHistory({ onDayClick, currentUser }: VisitHistoryProps) {
+const WEEKS = 14
+const NL_MONTHS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
+
+/** Monday (local) of the week containing `d`. */
+function startOfWeek(d: Date): Date {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate())
+  const dow = x.getDay() // 0 = Sun
+  const offset = dow === 0 ? 6 : dow - 1
+  x.setDate(x.getDate() - offset)
+  return x
+}
+
+export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitHistoryProps) {
   const [visits, setVisits] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
-  const [viewDate, setViewDate] = useState(new Date())
+  const [volumes, setVolumes] = useState<Map<string, number>>(new Map())
 
   useEffect(() => {
     const fetchHistory = async () => {
-      const { data } = await supabase
-        .from('logs')
-        .select('datum, oefening_naam, sets_data')
-        .eq('username', currentUser)
-        .order('datum', { ascending: true })
+      // paged fetch — chronological, past the 1000-row cap
+      const data = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: SetData[] | null }>(
+        currentUser,
+        'datum, oefening_naam, sets_data'
+      )
 
       if (data) {
         const uniqueVisits = new Set<string>()
         const prDates = new Set<string>()
         const exerciseRecords: { [key: string]: number } = {}
 
+        const vol = new Map<string, number>()
         data.forEach(log => {
           uniqueVisits.add(log.datum)
+          vol.set(log.datum, (vol.get(log.datum) ?? 0) + logVolume({ sets_data: log.sets_data ?? [] }))
           let sessionMax = 0
           if (Array.isArray(log.sets_data)) {
-            log.sets_data.forEach((s: any) => {
-              const g = parseFloat(s.gewicht) || 0
+            log.sets_data.forEach((s: SetData) => {
+              if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') return
+              const g = parseFloat(String(s.gewicht)) || 0
               if (g > sessionMax) sessionMax = g
             })
           }
-          const currentRecord = exerciseRecords[log.oefening_naam] || 0
+          const key = nameKey(log.oefening_naam)
+          const currentRecord = exerciseRecords[key] || 0
           if (sessionMax > currentRecord) {
-            exerciseRecords[log.oefening_naam] = sessionMax
+            exerciseRecords[key] = sessionMax
             if (currentRecord > 0) prDates.add(log.datum)
           }
         })
         setVisits(Array.from(uniqueVisits))
         setPrDays(Array.from(prDates))
+        setVolumes(vol)
       }
     }
     fetchHistory()
   }, [currentUser])
 
-  const year = viewDate.getFullYear()
-  const month = viewDate.getMonth()
-  const daysInMonth = new Date(year, month + 1, 0).getDate()
-  const firstDay = new Date(year, month, 1).getDay()
-  const offset = firstDay === 0 ? 6 : firstDay - 1
+  const visitSet = new Set(visits)
+  const prSet = new Set(prDays)
+  const today = todayLocal()
 
-  const monthName = viewDate.toLocaleString('nl-NL', { month: 'long', year: 'numeric' })
-  const prevMonth = () => setViewDate(new Date(year, month - 1, 1))
-  const nextMonth = () => setViewDate(new Date(year, month + 1, 1))
+  // ── Heatmap: last WEEKS weeks (Mon→Sun columns), real workout days lit ──
+  const thisWeekStart = startOfWeek(new Date())
+  // intensiteit: dagen in dit venster verdeeld in drie gelijke groepen (licht / middel / zwaar)
+  type Cell = { date: string; trained: boolean; isToday: boolean; level: number; pr: boolean }
+  const heat: Cell[][] = []
+  for (let w = WEEKS - 1; w >= 0; w--) {
+    const weekStart = new Date(thisWeekStart)
+    weekStart.setDate(weekStart.getDate() - w * 7)
+    const days: Cell[] = []
+    for (let d = 0; d < 7; d++) {
+      const cell = new Date(weekStart)
+      cell.setDate(cell.getDate() + d)
+      const date = toLocalDateString(cell)
+      days.push({ date, trained: visitSet.has(date), isToday: date === today, level: 0, pr: prSet.has(date) })
+    }
+    heat.push(days)
+  }
+  const trainedVols = heat.flat().filter(c => c.trained).map(c => volumes.get(c.date) ?? 0).sort((a, b) => a - b)
+  const cut = (q: number) => trainedVols[Math.min(trainedVols.length - 1, Math.floor(trainedVols.length * q))] ?? 0
+  const [t1, t2] = [cut(1 / 3), cut(2 / 3)]
+  for (const c of heat.flat()) {
+    if (!c.trained) continue
+    const v = volumes.get(c.date) ?? 0
+    c.level = trainedVols.length < 3 ? 3 : v <= t1 ? 1 : v <= t2 ? 2 : 3
+  }
+
+  // ── Streak: consecutive weeks (ending this week) with ≥1 workout ──
+  let weekStreak = 0
+  for (let i = heat.length - 1; i >= 0; i--) {
+    if (heat[i].some(c => c.trained)) weekStreak++
+    else break
+  }
+
+  // ── Visit list: most-recent first ──
+  const sortedVisits = [...visits].sort((a, b) => (a < b ? 1 : -1))
 
   return (
-    <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500">
+    <div className="page stack">
+      <SubBack onBack={onBack} />
 
-      <PageHeader
-        title="Bezoeken"
-        accent="Archief"
-        subtitle="Consistentie is koning"
-        highlight={currentUser}
-      />
+      <div className="anim-up" style={{ padding: '2px 4px 4px' }}>
+        <p className="eyebrow" style={{ marginBottom: 5 }}>Geschiedenis &amp; trends</p>
+        <h1 className="h1">Kalender</h1>
+      </div>
 
-      <div className={`${THEME.surface} ${THEME.card}`}>
-        <div className="flex justify-between items-center mb-6">
-          <button onClick={prevMonth} className="p-2 text-neutral-500 hover:text-white transition-colors">←</button>
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] italic text-neutral-400">{monthName}</span>
-          <button onClick={nextMonth} className="p-2 text-neutral-500 hover:text-white transition-colors">→</button>
+      {/* ── Consistency heatmap (real workout days) ── */}
+      <div className="card anim-up d1">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+          <Eyebrow icon="calendar">{WEEKS} weken</Eyebrow>
+          {weekStreak > 0 && (
+            <span className="tag gold" style={{ gap: 4 }}>
+              <Icon name="flame" size={11} stroke={2} /> {weekStreak} {weekStreak === 1 ? 'week' : 'weken'} streak
+            </span>
+          )}
         </div>
-
-        <div className="grid grid-cols-7 gap-2">
-          {['M', 'D', 'W', 'D', 'V', 'Z', 'Z'].map((d, i) => (
-            <span key={i} className="text-[8px] font-black text-neutral-700 text-center mb-2">{d}</span>
+        <div style={{ display: 'flex', gap: 5 }}>
+          {heat.map((wk, wi) => (
+            <div key={wi} style={{ display: 'flex', flexDirection: 'column', gap: 5, flex: 1 }}>
+              {wk.map((cell, di) => (
+                <div
+                  key={di}
+                  className={'cell' + (cell.level ? ` l${cell.level}` : '') + (cell.pr ? ' pr' : '') + (cell.isToday ? ' today' : '')}
+                  title={cell.trained ? `${cell.date} · ${Math.round(volumes.get(cell.date) ?? 0)} kg${cell.pr ? ' · PR' : ''}` : cell.date}
+                />
+              ))}
+            </div>
           ))}
-
-          {Array.from({ length: offset }).map((_, i) => <div key={`empty-${i}`} />)}
-
-          {Array.from({ length: daysInMonth }).map((_, i) => {
-            const d = i + 1
-            const dateObj = new Date(year, month, d)
-            const dateStr = new Date(dateObj.getTime() - (dateObj.getTimezoneOffset() * 60000)).toISOString().split('T')[0]
-
-            const hasVisited = visits.includes(dateStr)
-            const isPR = prDays.includes(dateStr)
-            const isToday = dateStr === todayLocal()
-
-            let btnClass = 'bg-white/5 border-transparent text-neutral-600 hover:border-white/10'
-            if (hasVisited) {
-              btnClass = isPR
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.1)]'
-                : 'bg-primary border-primary text-white shadow-[0_0_15px_rgba(var(--primary),0.4)]'
-            }
-
-            return (
-              <button
-                key={d}
-                onClick={() => onDayClick(dateStr)}
-                className={`aspect-square rounded-lg flex flex-col items-center justify-center transition-all border ${btnClass} ${isToday ? 'ring-1 ring-white/50' : ''}`}
-              >
-                <span className="text-[10px] font-mono font-bold">{d}</span>
-                {isPR && <span className="text-[8px] leading-none mt-[-2px]">🏆</span>}
-              </button>
-            )
-          })}
+        </div>
+        <div className="heat-legend">
+          <span>Licht</span><i className="cell l1" /><i className="cell l2" /><i className="cell l3" /><span>Zwaar</span>
+          <i className="cell l2 pr" style={{ marginLeft: 'auto' }} /><span>PR</span>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Totale Discipline</p>
-          <p className="text-2xl font-black italic text-neutral-100">{visits.length}</p>
+      {/* ── Visit history list (real dates + trained / PR) ── */}
+      <div className="anim-up d2">
+        <div style={{ padding: '0 4px 12px' }}>
+          <Eyebrow icon="trophy">Sessie geschiedenis</Eyebrow>
         </div>
-        <div className={`${THEME.surface} ${THEME.card} p-4 text-center`}>
-          <p className="text-[8px] font-black text-neutral-600 uppercase tracking-widest mb-1">Huidige Maand</p>
-          <p className="text-2xl font-black italic text-primary">
-            {visits.filter(v => v.startsWith(viewDate.toISOString().slice(0, 7))).length}
-          </p>
-        </div>
+        {sortedVisits.length === 0 ? (
+          <div className="card" style={{ textAlign: 'center', color: 'var(--text-3)' }}>
+            <p className="sub" style={{ color: 'var(--text-3)' }}>Nog geen sessies geregistreerd.</p>
+          </div>
+        ) : (
+          <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
+            {sortedVisits.map(date => {
+              const dayNum = date.slice(8, 10)
+              const monthIdx = parseInt(date.slice(5, 7), 10) - 1
+              const monthLabel = NL_MONTHS[monthIdx] ?? ''
+              const isPR = prSet.has(date)
+              const isToday = date === today
+              return (
+                <div
+                  key={date}
+                  className="card tap"
+                  onClick={() => onDayClick(date)}
+                  style={{ padding: 15, display: 'flex', alignItems: 'center', gap: 13 }}
+                >
+                  <div style={{
+                    width: 44, height: 44, borderRadius: 12, background: 'var(--surface-2)',
+                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                  }}>
+                    <span className="num" style={{ fontSize: 18, lineHeight: 1 }}>{dayNum}</span>
+                    <span className="stat-label" style={{ fontSize: 8 }}>{monthLabel}</span>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontWeight: 600, fontSize: 14.5 }}>
+                      {isToday ? 'Vandaag getraind' : 'Getraind'}
+                    </p>
+                    <p className="sub" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)', marginTop: 2 }}>
+                      {isPR ? 'Persoonlijk record' : 'Sessie gelogd'}
+                    </p>
+                  </div>
+                  {isPR && <Icon name="trophy" size={16} color="var(--gold-text)" />}
+                  <Icon name="chevR" size={16} color="var(--text-3)" />
+                </div>
+              )
+            })}
+          </div>
+        )}
       </div>
     </div>
   )

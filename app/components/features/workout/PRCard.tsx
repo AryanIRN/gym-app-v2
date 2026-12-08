@@ -1,7 +1,8 @@
 'use client'
 import { useRef } from 'react'
-import { THEME } from '@/lib/theme'
-import { toPng } from 'html-to-image'
+import { createPortal } from 'react-dom'
+import { Icon } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface PRCardProps {
   exercise: string
@@ -13,10 +14,13 @@ interface PRCardProps {
 
 export default function PRCard({ exercise, weight, reps, date, onClose }: PRCardProps) {
   const cardRef = useRef<HTMLDivElement>(null)
+  // Guard against bad rep values (e.g. a stray negative) — only show a sensible count.
+  const safeReps = Number.isFinite(reps) && reps > 0 ? Math.round(reps) : null
 
   const downloadImage = async () => {
     if (cardRef.current === null) return
-
+    // pas laden bij delen: houdt de library uit de start-bundle
+    const { toPng } = await import('html-to-image')
     const dataUrl = await toPng(cardRef.current, { cacheBust: true })
     const link = document.createElement('a')
     link.download = `TITAN-PR-${exercise}.png`
@@ -24,67 +28,92 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
     link.click()
   }
 
-  return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/95 p-4 animate-in fade-in duration-300">
-      <div className="max-w-sm w-full space-y-6">
+  // Rendered through a portal so no transformed/blurred ancestor can trap the
+  // fixed overlay — guarantees a true full-screen celebration.
+  if (typeof document === 'undefined') return null
 
-        {/* DE KAART DIE GE-EXPORT WORDT */}
+  return createPortal(
+    <div
+      style={{
+        position: 'fixed', inset: 0, zIndex: 200,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+        gap: 18, padding: 24,
+        background: 'rgba(8,8,10,0.94)',
+        backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
+      }}
+    >
+      {/* the celebration — also the shareable capture target */}
+      <div
+        ref={cardRef}
+        className="anim-pop"
+        style={{
+          width: '100%', maxWidth: 340,
+          borderRadius: 'var(--r-card)', padding: '34px 26px',
+          textAlign: 'center', position: 'relative', overflow: 'hidden',
+          background: 'linear-gradient(165deg, rgba(245,180,60,0.16), rgba(245,180,60,0.02) 55%), var(--bg-2)',
+          border: '1px solid rgba(245,180,60,0.28)',
+          boxShadow: '0 0 80px var(--gold-glow)',
+        }}
+      >
+        {/* glow decoration */}
         <div
-          ref={cardRef}
-          className="aspect-[4/5] bg-neutral-950 border-4 border-amber-500/50 rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden shadow-[0_0_50px_rgba(245,158,11,0.2)]"
-        >
-          {/* Decoratie op achtergrond */}
-          <div className="absolute top-[-10%] right-[-10%] w-64 h-64 bg-amber-500/10 blur-[80px] rounded-full" />
-          <div className="absolute bottom-[-10%] left-[-10%] w-64 h-64 bg-blue-600/10 blur-[80px] rounded-full" />
+          style={{
+            position: 'absolute', top: '-22%', right: '-22%',
+            width: 240, height: 240, borderRadius: '50%',
+            background: 'var(--gold-glow)', filter: 'blur(80px)', opacity: 0.55, pointerEvents: 'none',
+          }}
+        />
 
-          <div className="relative z-10 flex justify-between items-start">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <div className="w-1 h-4 bg-amber-500 rounded-full" />
-                <span className="text-[10px] font-black tracking-[0.3em] text-amber-500 uppercase">Nieuw Record</span>
-              </div>
-              <h2 className="text-3xl font-black text-white leading-tight uppercase italic">{exercise}</h2>
-            </div>
-            <div className="text-right">
-              <span className="text-[10px] font-mono text-neutral-500">{date}</span>
-            </div>
-          </div>
-
-          <div className="relative z-10 text-center py-10">
-            <span className="text-[120px] leading-none font-black text-white italic tracking-tighter drop-shadow-2xl">
-              {weight}
-            </span>
-            <span className="text-4xl font-black text-amber-500 italic ml-2 tracking-tighter">KG</span>
-            <div className="mt-2 inline-block bg-white text-black px-4 py-1 rounded-full font-black text-sm skew-x-[-10deg]">
-              {reps} REPS
-            </div>
-          </div>
-
-          <div className="relative z-10 flex justify-between items-end">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-6 bg-blue-600 rounded-full" />
-              <span className="text-xl font-black tracking-tighter text-white">TITAN</span>
-            </div>
-            <span className="text-[10px] font-bold text-neutral-600 uppercase tracking-widest">Nieuw Persoonlijk Record</span>
-          </div>
-        </div>
-
-        {/* CONTROLS (Niet op de foto) */}
-        <div className="flex gap-3">
-          <button
-            onClick={onClose}
-            className="flex-1 py-4 bg-neutral-900 text-neutral-400 rounded-2xl font-black text-xs uppercase tracking-widest border border-white/5"
+        <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 13 }}>
+          <div
+            style={{
+              width: 84, height: 84, borderRadius: 24,
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.3)',
+              boxShadow: '0 0 50px var(--gold-glow)',
+            }}
           >
-            Sluiten
-          </button>
-          <button
-            onClick={downloadImage}
-            className="flex-[2] py-4 bg-amber-500 text-black rounded-2xl font-black text-xs uppercase tracking-widest shadow-[0_0_20px_rgba(245,158,11,0.4)] active:scale-95 transition-all"
-          >
-            Download & Flex 📸
-          </button>
+            <Icon name="trophy" size={42} color="var(--gold-text)" stroke={1.7} />
+          </div>
+
+          <span className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.25em' }}>Nieuw record</span>
+
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
+            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold-text)' }}>{nl(weight)}</span>
+            <span className="num" style={{ fontSize: 28, color: 'var(--gold-2)' }}>kg</span>
+          </div>
+
+          {safeReps && (
+            <div
+              className="num"
+              style={{
+                padding: '5px 14px', borderRadius: 999, fontSize: 14,
+                background: 'var(--gold-soft)', border: '1px solid rgba(245,180,60,0.25)', color: 'var(--gold-2)',
+              }}
+            >
+              × {safeReps}
+            </div>
+          )}
+
+          <div style={{ marginTop: 4, display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <h2 className="h1" style={{ color: 'var(--text)' }}>{exercise}</h2>
+            <p className="sub muted">je beste ooit · {date}</p>
+          </div>
+
+          <span className="num" style={{ marginTop: 8, fontSize: 15, letterSpacing: '0.3em', color: 'var(--text-4)' }}>TITAN</span>
         </div>
       </div>
-    </div>
+
+      {/* controls (not part of the captured image) */}
+      <div style={{ width: '100%', maxWidth: 340, display: 'flex', gap: 10 }}>
+        <button onClick={downloadImage} className="btn btn-ghost" style={{ flex: 1 }}>
+          <Icon name="trophy" size={17} /> Download
+        </button>
+        <button onClick={onClose} className="btn" style={{ flex: 2, background: 'var(--gold)', color: '#1A0C04' }}>
+          Doorgaan
+        </button>
+      </div>
+    </div>,
+    document.body,
   )
 }

@@ -1,73 +1,91 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
-import { supabase } from '@/lib/supabase'
-import { THEME } from '@/lib/theme'
-import { Search, X, TrendingUp, Minus } from 'lucide-react'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
-import PageHeader from '@/app/components/ui/PageHeader'
-import { Skeleton, SkeletonList } from '@/app/components/ui/Skeleton'
+import { estimate1RM } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
+import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge } from '@/app/components/ui/titan'
+import { nl } from '@/lib/format'
 
 interface PRRecord {
   oefening: string;
   gewicht: number;
+  /** Reps performed on the PR set (used for e1RM + "kg × reps"). */
+  reps: number;
+  /** Estimated 1RM of the PR set (Epley). */
+  e1rm: number;
   datum: string;
   categorie: string;
   /** Difference vs the second-best lift ever for this exercise (kg). 0 if first PR. */
   gainKg: number;
   /** Days since this PR was hit. */
   daysSince: number;
+  /** Recent PR with a real gain — flagged "NIEUW" / gold trophy. */
+  fresh: boolean;
 }
 
 interface PRDashboardProps {
   currentUser: string;
   onSelectExercise?: (name: string) => void;
+  onBack: () => void;
 }
 
-export default function PRDashboard({ currentUser, onSelectExercise }: PRDashboardProps) {
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })
+
+export default function PRDashboard({ currentUser, onSelectExercise, onBack }: PRDashboardProps) {
   const [prs, setPrs] = useState<PRRecord[]>([])
   const [loading, setLoading] = useState(true)
-  const [selectedCategory, setSelectedCategory] = useState<string>('all')
+  const [selectedCategory, setSelectedCategory] = useState<string>('Alles')
   const [searchTerm, setSearchTerm] = useState('')
 
   useEffect(() => {
     const fetchAllTimePRs = async () => {
-      const { data } = await supabase
-        .from('logs')
-        .select('*')
-        .eq('username', currentUser)
-        .order('datum', { ascending: false });
+      // paged fetch — the old single query silently lost everything past row 1000
+      const data = await fetchAllLogs<{ oefening_naam: string; datum: string; categorie: string | null; sets_data: SetData[] | null }>(
+        currentUser,
+        'oefening_naam, datum, categorie, sets_data'
+      );
 
       if (data) {
-        // Collect every non-warmup lift weight per exercise so we can find both
-        // the top and second-best ever (for trend / gain calculation).
-        const lifts: Record<string, { weight: number; datum: string; categorie: string }[]> = {};
+        // Collect every non-warmup lift (weight + reps) per exercise so we can find
+        // both the top and second-best ever (for trend / gain) and compute e1RM.
+        // Keyed case-insensitively so "CABLE FLY" and "Cable Fly" count as one exercise.
+        const lifts: Record<string, { naam: string; items: { weight: number; reps: number; datum: string; categorie: string }[] }> = {};
         data.forEach(log => {
           log.sets_data?.forEach((set: SetData) => {
-            if (set.type === 'warmup' || set.type === 'opwarmset') return;
+            if (set.type === 'warmup' || set.type === 'opwarmset' || set.status === 'failed') return;
             const w = parseFloat(String(set.gewicht)) || 0;
             if (w <= 0) return;
-            if (!lifts[log.oefening_naam]) lifts[log.oefening_naam] = [];
-            lifts[log.oefening_naam].push({ weight: w, datum: log.datum, categorie: log.categorie || 'General' });
+            const r = parseFloat(String(set.reps)) || 0;
+            const key = nameKey(log.oefening_naam);
+            if (!lifts[key]) lifts[key] = { naam: log.oefening_naam, items: [] };
+            lifts[key].naam = log.oefening_naam; // most recent casing wins (logs are chronological)
+            lifts[key].items.push({ weight: w, reps: r, datum: log.datum, categorie: log.categorie || 'General' });
           });
         });
 
         const today = todayLocal();
         const todayMs = new Date(today).getTime();
 
-        const prList: PRRecord[] = Object.entries(lifts).map(([naam, all]) => {
+        const prList: PRRecord[] = Object.values(lifts).map(({ naam, items: all }) => {
           all.sort((a, b) => b.weight - a.weight);
           const top = all[0];
-          // Second-best lift below top weight (we want a real gain, not equal lifts)
-          const secondBest = all.find(l => l.weight < top.weight)?.weight || 0;
+          // Vorige record = zwaarste lift van vóór de dag van het record.
+          // (Lichtere sets van dezelfde dag tellen niet: een eerste keer is geen verbetering.)
+          const secondBest = all.filter(l => l.datum < top.datum).reduce((m, l) => Math.max(m, l.weight), 0);
           const daysSince = Math.max(0, Math.floor((todayMs - new Date(top.datum).getTime()) / 86400000));
+          const gainKg = secondBest > 0 ? top.weight - secondBest : 0;
           return {
             oefening: naam,
             gewicht: top.weight,
+            reps: top.reps,
+            e1rm: Math.round(estimate1RM(top.weight, top.reps) || top.weight),
             datum: top.datum,
             categorie: top.categorie,
-            gainKg: secondBest > 0 ? top.weight - secondBest : 0,
-            daysSince
+            gainKg,
+            daysSince,
+            fresh: daysSince <= 30 && gainKg > 0,
           };
         }).sort((a, b) => a.categorie.localeCompare(b.categorie));
 
@@ -78,115 +96,151 @@ export default function PRDashboard({ currentUser, onSelectExercise }: PRDashboa
     fetchAllTimePRs();
   }, [currentUser]);
 
+  // Categories that actually have records, "Alles" first.
   const categories = useMemo(() => {
-    const cats = Array.from(new Set(prs.map(pr => pr.categorie)));
-    return ['all', ...cats];
+    const cats = Array.from(new Set(prs.map(pr => pr.categorie))).sort((a, b) => a.localeCompare(b))
+    return ['Alles', ...cats];
   }, [prs]);
 
+  const countFor = (c: string) => c === 'Alles' ? prs.length : prs.filter(p => p.categorie === c).length
+
+  // Heaviest lift ever, by e1RM (hero card).
+  const best = useMemo(() => {
+    if (prs.length === 0) return null
+    return [...prs].sort((a, b) => b.e1rm - a.e1rm)[0]
+  }, [prs])
+
+  const ql = searchTerm.trim().toLowerCase()
   const filteredPrs = useMemo(() => {
-    return prs.filter(pr => {
-      const matchesCat = selectedCategory === 'all' || pr.categorie === selectedCategory;
-      const matchesSearch = pr.oefening.toLowerCase().includes(searchTerm.toLowerCase());
-      return matchesCat && matchesSearch;
-    });
-  }, [prs, selectedCategory, searchTerm]);
+    return prs
+      .filter(pr => {
+        const matchesCat = selectedCategory === 'Alles' || pr.categorie === selectedCategory;
+        const matchesSearch = !ql || pr.oefening.toLowerCase().includes(ql);
+        return matchesCat && matchesSearch;
+      })
+      .sort((a, b) => b.e1rm - a.e1rm);
+  }, [prs, selectedCategory, ql]);
+
+  // When showing everything unfiltered, group by category; otherwise a flat list.
+  const grouped = selectedCategory === 'Alles' && !ql
+  const groups: { cat: string | null; items: PRRecord[] }[] = useMemo(() => {
+    if (!grouped) return [{ cat: null, items: filteredPrs }]
+    return categories
+      .filter(c => c !== 'Alles')
+      .map(c => ({ cat: c, items: filteredPrs.filter(p => p.categorie === c) }))
+      .filter(g => g.items.length > 0)
+  }, [grouped, categories, filteredPrs])
 
   if (loading) return (
-    <div className="space-y-5 pb-20">
-      <div className="space-y-2 text-center">
-        <Skeleton className="h-7 w-48 mx-auto" />
-        <Skeleton className="h-3 w-32 mx-auto" />
+    <div className="page stack">
+      <SubBack onBack={onBack} />
+      <ScreenTitle eyebrow="Persoonlijke records" title="Hall of Fame" />
+      <div className="card pr-card skel" style={{ height: 140 }} />
+      <div className="card skel" style={{ height: 48 }} />
+      <div className="stack" style={{ ['--stack' as string]: '8px' }}>
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="card skel" style={{ height: 62 }} />
+        ))}
       </div>
-      <Skeleton className="h-12 w-full rounded-xl" />
-      <SkeletonList count={6} rowClassName="h-16" />
     </div>
   )
 
   return (
-    <div className="space-y-5 pb-20">
+    <div className="page stack">
+      <SubBack onBack={onBack} />
 
-      <PageHeader
-        title="Hall of"
-        accent="Fame"
-        subtitle="Persoonlijke Records"
-        highlight={`${prs.length} oefeningen`}
+      <ScreenTitle
+        eyebrow="Persoonlijke records"
+        title="Hall of Fame"
+        right={
+          <div className="anim-up" style={{ textAlign: 'right' }}>
+            <p className="num gold" style={{ fontSize: 30, lineHeight: 1 }}>{prs.length}</p>
+            <p className="stat-label" style={{ color: 'var(--gold-text)' }}>records</p>
+          </div>
+        }
       />
 
+      {/* hero PR — heaviest lift ever (by e1RM) */}
+      {best && (
+        <div className="card pr-card anim-up d1" style={{ overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', top: -30, right: -20, width: 120, height: 120, borderRadius: 999, background: 'var(--gold-glow)', filter: 'blur(50px)', opacity: 0.5 }} />
+          <Eyebrow icon="trophy" color="var(--gold-text)">Zwaarste lift ooit</Eyebrow>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 10 }}>
+            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}>{nl(best.gewicht)}<span style={{ fontSize: 22 }}>kg</span></p>
+            <p style={{ fontSize: 17, fontWeight: 600, paddingBottom: 8 }}>{best.oefening}</p>
+          </div>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>
+            <span className="num">{nl(best.gewicht)}</span>kg × <span className="num">{best.reps}</span> · {fmtDate(best.datum)}
+          </p>
+        </div>
+      )}
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-600" size={15} />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Zoeken..."
-          className={THEME.input + " pl-10"}
-        />
-        {searchTerm && (
-          <button onClick={() => setSearchTerm('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors">
-            <X size={14} />
-          </button>
-        )}
-      </div>
+      {/* search */}
+      <SearchField className="anim-up d2" value={searchTerm} onChange={setSearchTerm} placeholder="Zoek record" />
 
-      {/* Category filter */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {categories.map(cat => (
+      {/* category filter */}
+      <div className="chip-scroll anim-up d2">
+        {categories.map(c => (
           <button
-            key={cat}
-            onClick={() => setSelectedCategory(cat)}
-            className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
-              selectedCategory === cat
-                ? 'bg-white/10 border-white/20 text-white'
-                : 'bg-transparent border-white/5 text-neutral-500 hover:text-neutral-300'
-            }`}
+            key={c}
+            className={'chip' + (selectedCategory === c ? ' on' : '')}
+            onClick={() => setSelectedCategory(c)}
+            style={{ flexShrink: 0 }}
           >
-            {cat === 'all' ? 'Alles' : cat}
+            {c} <span style={{ opacity: 0.6, marginLeft: 2 }}>{countFor(c)}</span>
           </button>
         ))}
       </div>
 
-      {/* PR list */}
-      <div className="space-y-2">
-        {filteredPrs.length > 0 ? filteredPrs.map((pr, i) => {
-          // Trend: fresh PR (≤30d, gain >0) → green up arrow; older = plateau in weeks
-          const isFresh = pr.daysSince <= 30 && pr.gainKg > 0
-          const plateauWeeks = Math.floor(pr.daysSince / 7)
-          return (
-            <button
-              key={i}
-              onClick={() => onSelectExercise?.(pr.oefening)}
-              className="w-full flex items-center justify-between p-4 bg-neutral-900/50 border border-white/[0.06] rounded-xl text-left hover:bg-neutral-900 hover:border-white/10 transition-all active:scale-[0.99]"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-white truncate">{pr.oefening}</p>
-                <div className="flex items-center gap-2 mt-1">
-                  <p className="text-xs text-neutral-600">
-                    {pr.categorie} · {new Date(pr.datum).toLocaleDateString('nl-NL', { day: '2-digit', month: 'short' })}
-                  </p>
-                  {isFresh ? (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-green-400 bg-green-500/10 border border-green-500/20 rounded-md px-1.5 py-0.5">
-                      <TrendingUp size={9} /> +{pr.gainKg}kg
-                    </span>
-                  ) : plateauWeeks >= 4 ? (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-yellow-500/70 bg-yellow-500/5 border border-yellow-500/15 rounded-md px-1.5 py-0.5">
-                      <Minus size={9} /> {plateauWeeks}w plateau
-                    </span>
-                  ) : null}
-                </div>
+      {/* grouped / filtered list */}
+      {filteredPrs.length === 0 ? (
+        <div className="card anim-up" style={{ textAlign: 'center', padding: 28 }}>
+          <p className="sub" style={{ color: 'var(--text-3)' }}>Geen records gevonden.</p>
+        </div>
+      ) : (
+        groups.map((g, gi) => (
+          <div key={g.cat || gi} className="anim-up" style={{ animationDelay: (0.1 + gi * 0.04) + 's' }}>
+            {g.cat && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '6px 4px 10px' }}>
+                <p className="eyebrow">{g.cat}</p>
+                <p className="stat-label" style={{ color: 'var(--text-4)' }}>{g.items.length}</p>
               </div>
-              <span className="text-xl font-bold text-amber-400 shrink-0 ml-4">
-                {pr.gewicht}<span className="text-sm text-amber-500/50 ml-0.5">kg</span>
-              </span>
-            </button>
-          )
-        }) : (
-          <div className="py-16 text-center text-neutral-600 text-sm">
-            Geen resultaten
+            )}
+            <div className="stack" style={{ ['--stack' as string]: '8px' }}>
+              {g.items.map(p => (
+                <PRRow key={p.oefening} p={p} onSelect={onSelectExercise} />
+              ))}
+            </div>
           </div>
-        )}
-      </div>
+        ))
+      )}
     </div>
+  )
+}
+
+function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void }) {
+  return (
+    <button
+      className="card tap anim-up row"
+      style={{ width: '100%', padding: '12px 14px', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)' }}
+      onClick={() => onSelect?.(p.oefening)}
+    >
+      <IconBadge icon={p.fresh ? 'trophy' : 'dumbbell'} tone={p.fresh ? 'gold' : 'neutral'} />
+      <div className="row-main">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0 }}>
+          <span className="row-title" style={{ fontSize: 14.5 }}>{p.oefening}</span>
+          {p.fresh && <span className="tag gold">Nieuw</span>}
+        </div>
+        <p className="row-meta">
+          {p.gainKg > 0
+            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{nl(p.gainKg, 1)} kg</span> sinds vorige · {fmtDate(p.datum)}</>
+            : <>Eerste record · {fmtDate(p.datum)}</>}
+        </p>
+      </div>
+      <div style={{ textAlign: 'right', flexShrink: 0 }}>
+        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{nl(p.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
+        <p className="row-meta num" style={{ marginTop: 3 }}>×{p.reps} · e1RM {nl(p.e1rm)}</p>
+      </div>
+    </button>
   )
 }

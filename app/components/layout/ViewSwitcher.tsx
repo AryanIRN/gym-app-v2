@@ -1,14 +1,17 @@
 'use client'
 
-import React from 'react'
+import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { SubBack, Icon } from '@/app/components/ui/titan'
+import type { useTitanData } from '@/app/hooks/useTitanData'
 
 // Static imports — used in the workout view (loads on initial render).
 import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
-import SessionTimer from '@/app/components/features/workout/SessionTimer'
-import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
+import CardioCard from '@/app/components/features/workout/CardioCard'
+import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
+import TodayCard from '@/app/components/views/dashboard/TodayCard'
 
 // Dynamic imports for the profile sub-views.
 const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
@@ -20,27 +23,109 @@ const TitanChat = dynamic(() => import('@/app/components/features/chat/TitanChat
 const ExerciseCodex = dynamic(() => import('@/app/components/features/codex/ExerciseCodex'))
 const MassVisualizer = dynamic(() => import('@/app/components/features/workout/MassVisualizer'))
 const WeeklyRecap = dynamic(() => import('@/app/components/features/workout/WeeklyRecap'))
-const UnifiedCalendar = dynamic(() => import('@/app/components/views/dashboard/UnifiedCalendar'))
 const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
 const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
-const HealthHub = dynamic(() => import('@/app/components/features/profile/HealthHub'))
 const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
+const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
+const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
+const ActivityFeed = dynamic(() => import('@/app/components/features/profile/ActivityFeed'))
+const ExportScreen = dynamic(() => import('@/app/components/features/settings/ExportScreen'))
+const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
+const BodyWeight = dynamic(() => import('@/app/components/features/profile/BodyWeight'))
 
 interface ViewSwitcherProps {
   currentUser: string
-  data: any
+  data: ReturnType<typeof useTitanData>
   onLogout: () => void
 }
 
-/** Subview header with a back button — used by all profile sub-pages. */
-function SubviewBackBar({ onBack, label = 'Profiel' }: { onBack: () => void; label?: string }) {
+function todayLabel(): string {
+  return new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
+function timeGreeting(): string {
+  const h = new Date().getHours()
+  return h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond'
+}
+
+/**
+ * Home hub. Per day you pick how you work: plan/start a structured session, or
+ * log freehand. The choice is a segmented toggle (persisted), so the screen
+ * shows only the relevant tool instead of stacking both.
+ */
+function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnType<typeof useTitanData> }) {
+  const [mode, setMode] = useState<'session' | 'manual'>(() => {
+    if (typeof window === 'undefined') return 'session'
+    return localStorage.getItem('titan_log_mode') === 'manual' ? 'manual' : 'session'
+  })
+  const choose = (m: 'session' | 'manual') => {
+    setMode(m)
+    if (typeof window !== 'undefined') localStorage.setItem('titan_log_mode', m)
+  }
+  // Editing an existing log always uses the manual form.
+  const showForm = mode === 'manual' || !!data.editingLog
+
   return (
-    <button
-      onClick={onBack}
-      className="flex items-center gap-1.5 text-xs text-neutral-500 hover:text-white transition-colors"
-    >
-      ← {label}
-    </button>
+    <div className="page stack">
+      <div className="anim-up" style={{ padding: '4px 4px 2px' }}>
+        <p className="eyebrow" style={{ marginBottom: 6 }}>{todayLabel()}</p>
+        <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
+      </div>
+
+      <TodayCard
+        currentUser={currentUser}
+        selectedDate={data.selectedDate}
+        weeklyGoal={data.weeklyGoal}
+        refreshTrigger={data.refreshTrigger}
+        onSessionEnd={data.triggerRefresh}
+      />
+
+      <UnifiedCalendar
+        selectedDate={data.selectedDate}
+        onDateSelect={(d: string) => data.setSelectedDate(d)}
+        refreshTrigger={data.refreshTrigger}
+        weeklyGoal={data.weeklyGoal}
+        currentUser={currentUser}
+      />
+
+      {/* per-day choice: follow a planned session vs. log freely */}
+      <div className="seg seg-icons anim-up" role="tablist" aria-label="Manier van loggen">
+        <button role="tab" aria-selected={!showForm} className={!showForm ? 'on' : ''} onClick={() => choose('session')}>
+          <Icon name="calendar" size={14} /> Met schema
+        </button>
+        <button role="tab" aria-selected={showForm} className={showForm ? 'on' : ''} onClick={() => choose('manual')}>
+          <Icon name="pen" size={14} /> Zelf loggen
+        </button>
+      </div>
+
+      {showForm ? (
+        <WorkoutForm
+          selectedDate={data.selectedDate}
+          onSaved={data.triggerRefresh}
+          initialLog={data.editingLog}
+          onCancelEdit={() => data.setEditingLog(null)}
+          currentUser={currentUser}
+        />
+      ) : (
+        <ScheduledSession
+          currentUser={currentUser}
+          selectedDate={data.selectedDate}
+          onStart={data.startGuidedSession}
+        />
+      )}
+
+      <LogList
+        selectedDate={data.selectedDate}
+        refreshTrigger={data.refreshTrigger}
+        onEdit={data.startEditing}
+        autoEditLogs={!!data.pendingLogs}
+        onAutoEditStarted={() => data.setPendingLogs(null)}
+        currentUser={currentUser}
+      />
+
+      {/* key remounts the card per day, so its state never leaks across dates */}
+      <CardioCard key={data.selectedDate} currentUser={currentUser} selectedDate={data.selectedDate} />
+    </div>
   )
 }
 
@@ -49,187 +134,91 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
   const goProfile = () => setCurrentView('profile')
 
   switch (currentView) {
-    // ----- WORKOUT (was 'dashboard') -----
+    // ----- WORKOUT (home hub) -----
     case 'workout':
     case 'dashboard': // legacy — same view
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-          <SessionTimer currentUser={currentUser} onSessionEnd={data.triggerRefresh} />
-          {!data.activeTemplateSession && (
-            <UnifiedCalendar
-              selectedDate={data.selectedDate}
-              onDateSelect={(d: string) => data.setSelectedDate(d)}
-              refreshTrigger={data.refreshTrigger}
-              weeklyGoal={data.weeklyGoal}
-              currentUser={currentUser}
-            />
-          )}
-          {!data.activeTemplateSession && (
-            <ScheduledSession
-              currentUser={currentUser}
-              selectedDate={data.selectedDate}
-              onStart={data.startGuidedSession}
-            />
-          )}
-          {data.activeTemplateSession ? (
-            <GuidedTemplateSession
-              template={data.activeTemplateSession}
-              selectedDate={data.selectedDate}
-              currentUser={currentUser}
-              onExit={data.exitGuidedSession}
-              onLogSaved={data.triggerRefresh}
-            />
-          ) : (
-            <WorkoutForm
-              selectedDate={data.selectedDate}
-              onSaved={data.triggerRefresh}
-              initialLog={data.editingLog}
-              onCancelEdit={() => data.setEditingLog(null)}
-              currentUser={currentUser}
-            />
-          )}
-          <div className="pt-2">
-            <LogList
-              selectedDate={data.selectedDate}
-              refreshTrigger={data.refreshTrigger}
-              onEdit={data.startEditing}
-              autoEditLogs={data.pendingLogs || undefined}
-              onAutoEditStarted={() => data.setPendingLogs(null)}
-              currentUser={currentUser}
-            />
-          </div>
-        </div>
-      )
+      return <WorkoutHub currentUser={currentUser} data={data} />
 
-    // ----- PROFILE HUB -----
+
+    // ----- PROFILE HUB ----- (owns its own .page)
     case 'profile':
       return (
-        <div className="animate-in fade-in slide-in-from-right-2 duration-500">
-          <ProfileHub currentUser={currentUser} setCurrentView={setCurrentView} onLogout={onLogout} refreshTrigger={data.refreshTrigger} />
-        </div>
+        <ProfileHub currentUser={currentUser} setCurrentView={setCurrentView} onLogout={onLogout} refreshTrigger={data.refreshTrigger} />
       )
 
     // ----- PROFILE SUB-VIEWS -----
     case 'profile-stats':
       return (
-        <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
+        <div className="page stack">
+          <SubBack onBack={goProfile} />
           <WeeklyRecap currentUser={currentUser} weeklyGoal={data.weeklyGoal} refreshTrigger={data.refreshTrigger} />
           <MassVisualizer currentUser={currentUser} />
         </div>
       )
 
     case 'profile-calendar':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
-        </div>
-      )
+      return <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} onBack={goProfile} />
 
     case 'profile-codex':
       return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <ExerciseCodex
-            currentUser={currentUser}
-            initialExerciseName={data.focusedExercise}
-            onBack={() => data.setFocusedExercise(null)}
-          />
-        </div>
+        <ExerciseCodex
+          currentUser={currentUser}
+          initialExerciseName={data.focusedExercise}
+          onBack={goProfile}
+        />
       )
 
     case 'profile-prs':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
-        </div>
-      )
+      return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} onBack={goProfile} />
+
+    case 'profile-badges':
+      return <BadgeGallery currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-weight':
+      return <BodyWeight currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-export':
+      return <ExportScreen currentUser={currentUser} onBack={goProfile} />
+
+    case 'profile-feed':
+      return <ActivityFeed currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
+
+    case 'profile-friends':
+      return <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
+
+    case 'friend-profile':
+      return data.focusedFriend
+        ? <FriendProfile username={data.focusedFriend} onBack={() => setCurrentView('profile-friends')} />
+        : <Friends currentUser={currentUser} onViewFriend={data.viewFriend} onBack={goProfile} />
 
     case 'profile-templates':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} />
-        </div>
-      )
+      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} onBack={goProfile} />
 
     case 'profile-exercises':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <ExerciseManager currentUser={currentUser} />
-        </div>
-      )
+      return <ExerciseManager currentUser={currentUser} onBack={goProfile} />
 
     case 'profile-leaderboard':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <GlobalLeaderboard />
-        </div>
-      )
-
-    case 'profile-health':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <SubviewBackBar onBack={goProfile} />
-          <HealthHub />
-        </div>
-      )
+      return <GlobalLeaderboard onBack={goProfile} currentUser={currentUser} />
 
     case 'settings':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300">
-          <SubviewBackBar onBack={goProfile} />
-          <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} />
-        </div>
-      )
+      return <Settings weeklyGoal={data.weeklyGoal} onGoalChange={data.setWeeklyGoal} currentUser={currentUser} triggerRefresh={data.triggerRefresh} onBack={goProfile} onOpenExport={() => setCurrentView('profile-export')} />
 
     case 'road-to-180':
-      return <RoadTo180 onBack={goProfile} />
+      return <RoadTo180 currentUser={currentUser} onBack={goProfile} />
 
-    // Legacy aliases — redirect to new profile sub-views
-    case 'leaderboard':
-      return <GlobalLeaderboard />
-    case 'hall-of-fame':
-      return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} />
-    case 'codex':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <ExerciseCodex
-            currentUser={currentUser}
-            initialExerciseName={data.focusedExercise}
-            onBack={() => data.setFocusedExercise(null)}
-          />
-        </div>
-      )
-    case 'activity':
-      return (
-        <div className="space-y-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-20">
-          <MassVisualizer currentUser={currentUser} />
-          <VisitHistory currentUser={currentUser} onDayClick={data.goToDay} />
-        </div>
-      )
-    case 'library':
-      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} />
-
+    // ----- AI CHAT ----- (open voor iedereen; daglimiet zit server-side in /api/chat)
     case 'chat':
-      if (currentUser !== 'Aryan') {
-        return (
-          <div className="animate-in fade-in slide-in-from-left-4 duration-500 pt-12">
-            <div className="max-w-sm mx-auto bg-neutral-900/50 border border-amber-500/20 rounded-2xl p-8 text-center space-y-3">
-              <div className="w-12 h-12 mx-auto rounded-full bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-2xl">🔒</div>
-              <h3 className="text-base font-black text-white uppercase tracking-wider">AI op slot</h3>
-              <p className="text-xs text-neutral-500 leading-relaxed">
-                TITAN AI is alleen beschikbaar voor de eigenaar. De chat verbruikt API tokens die geld kosten — daarom afgesloten voor andere gebruikers.
-              </p>
-            </div>
-          </div>
-        )
-      }
-      return <div className="animate-in fade-in slide-in-from-left-4 duration-500"><TitanChat currentUser={currentUser} /></div>
+      return <TitanChat currentUser={currentUser} />
+
+    // ----- Legacy aliases -----
+    case 'leaderboard':
+      return <GlobalLeaderboard onBack={goProfile} currentUser={currentUser} />
+    case 'hall-of-fame':
+      return <PRDashboard currentUser={currentUser} onSelectExercise={data.viewExercise} onBack={goProfile} />
+    case 'codex':
+      return <ExerciseCodex currentUser={currentUser} initialExerciseName={data.focusedExercise} onBack={goProfile} />
+    case 'library':
+      return <TemplateManager selectedDate={data.selectedDate} currentUser={currentUser} onStart={data.startGuidedSession} onBack={goProfile} />
 
     default:
       return null

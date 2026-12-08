@@ -11,7 +11,7 @@ export interface SetData {
 }
 
 export interface LogEntry {
-  id: any; // Allow string | number for legacy compat
+  id: string | number; // Allow string | number for legacy compat
   oefening_naam: string;
   categorie?: string;
   notitie?: string;

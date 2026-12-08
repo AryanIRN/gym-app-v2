@@ -1,6 +1,5 @@
 'use client'
-import { THEME } from '@/lib/theme'
-import { todayLocal } from '@/lib/date'
+import { useState, useEffect } from 'react'
 
 // --- HOOKS ---
 import { useTitanAuth } from '@/app/hooks/useTitanAuth'
@@ -10,55 +9,87 @@ import { useTitanData } from '@/app/hooks/useTitanData'
 import TitanHeader from '@/app/components/layout/TitanHeader'
 import TitanBottomNav from '@/app/components/layout/TitanBottomNav'
 import ViewSwitcher from '@/app/components/layout/ViewSwitcher'
+import GuidedTemplateSession from '@/app/components/features/workout/GuidedTemplateSession'
+import WhatsNew from '@/app/components/features/WhatsNew'
+import Onboarding from '@/app/components/features/Onboarding'
+import ProfileSetup from '@/app/components/features/ProfileSetup'
+
+const GOLD_WASH_VIEWS = new Set(['profile-prs', 'road-to-180'])
 
 export default function Home() {
-  // 1. Auth Logic (Wie ben ik?)
+  // 1. Auth (Wie ben ik?)
   const auth = useTitanAuth()
-  
-  // 2. Data Logic (Wat zie ik?) - We geven auth info mee
-  const data = useTitanData(auth.currentUser, auth.supabase)
+  // 2. Data / view state (Wat zie ik?)
+  const data = useTitanData(auth.currentUser)
 
-  // 3. Loading State
-  if (auth.loading || !auth.currentUser) return (
-    <div className="min-h-screen bg-black flex items-center justify-center">
-      <div className="w-2 h-10 bg-primary animate-pulse rounded-full shadow-[0_0_20px_var(--primary)]" />
-    </div>
-  )
+  // gate entrance animations on `.go` (added after first paint)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const r = requestAnimationFrame(() => setReady(true))
+    return () => cancelAnimationFrame(r)
+  }, [])
+
+  // 3. Loading state
+  if (auth.loading || !auth.currentUser) {
+    return (
+      <div className="titan" style={{ alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{
+          width: 8, height: 40, borderRadius: 999,
+          background: 'var(--accent)', boxShadow: '0 0 20px var(--accent-glow)',
+          animation: 'pulse-dot 1.2s infinite',
+        }} />
+      </div>
+    )
+  }
+
+  const goldWash = GOLD_WASH_VIEWS.has(data.currentView)
 
   return (
-    <main className={`min-h-screen ${THEME.bg} ${THEME.textMain} pb-32 transition-colors duration-1000`}>
-      
-      {/* HEADER */}
+    <div className={'titan' + (ready ? ' go' : '')}>
+      <div className={'titan-wash' + (goldWash ? ' gold' : '')} />
+
       <TitanHeader
         currentUser={auth.currentUser}
-        currentView={data.currentView}
-        setCurrentView={data.setCurrentView}
-        selectedDate={data.selectedDate}
-        onDateReset={() => data.setSelectedDate(todayLocal())}
+        onSettings={() => data.setCurrentView('settings')}
         onLogout={auth.logout}
       />
 
-      {/* CONTENT SWITCHER */}
-      <div className="max-w-xl mx-auto p-4 space-y-6">
-        <ViewSwitcher
+      <div className="scroll" key={data.currentView}>
+        <div className="anim-in">
+          <ViewSwitcher
             currentUser={auth.currentUser}
             data={data}
             onLogout={auth.logout}
-        />
+          />
+        </div>
       </div>
 
-      {/* BOTTOM NAV */}
-      <TitanBottomNav 
-        currentView={data.currentView} 
-        setCurrentView={data.setCurrentView} 
+      <TitanBottomNav
+        currentView={data.currentView}
+        setCurrentView={data.setCurrentView}
         editingLog={data.editingLog}
+        friendRequests={data.friendRequests}
       />
 
-<div className={`fixed top-0 left-1/2 -translate-x-1/2 w-full h-[500px] blur-[120px] -z-10 pointer-events-none transition-colors duration-1000
-  ${data.currentView === 'road-to-180' ? 'bg-orange-600/20' :
-    data.currentView === 'profile-prs' ? 'bg-amber-500/15' :
-    'bg-primary/5'}`}
-/>
-    </main>
+      {/* Live guided-session overlay — full-screen, above the shell */}
+      {data.activeTemplateSession && (
+        <GuidedTemplateSession
+          template={data.activeTemplateSession}
+          selectedDate={data.selectedDate}
+          currentUser={auth.currentUser}
+          onExit={data.exitGuidedSession}
+          onLogSaved={data.triggerRefresh}
+        />
+      )}
+
+      {/* "Wat is er nieuw" — verschijnt na een update, of via Instellingen */}
+      <WhatsNew />
+
+      {/* Geleide intro voor nieuwe gebruikers (of opnieuw via Instellingen) */}
+      <Onboarding />
+
+      {/* Korte profiel-setup na de intro */}
+      <ProfileSetup currentUser={auth.currentUser} onWeeklyGoal={data.setWeeklyGoal} />
+    </div>
   )
 }
