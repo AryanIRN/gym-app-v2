@@ -9,10 +9,9 @@
 --     primary key may be uuid instead of bigint). Verify against your live
 --     Supabase project before treating this as authoritative.
 --
--- ⚠️  RLS: this app filters by `username` CLIENT-SIDE and ships permissive
---     policies. The blocks below mirror that (intentionally open) model — see
---     the security note in README.md. Tighten to `auth.uid()` before any
---     public/multi-tenant use.
+-- ⚠️  RLS: the policies in this file are the OLD, open model. They are
+--     replaced by migrations/20261208_security_rls.sql (per-user RLS, the
+--     `profiles` table and the search/quota RPCs). See README.md.
 -- ============================================================================
 
 -- Exercise catalogue. Seeded globally; user-created exercises carry a username.

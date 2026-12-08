@@ -16,6 +16,8 @@ import {
 import { applyWrite, matches, tableOf, type Write } from './query'
 import { scheduleFlush, notifyPending } from './sync'
 
+export { setAuthTokenProvider } from './auth'
+
 const READ_TIMEOUT = 3500
 const nativeFetch: typeof fetch = (...args) => globalThis.fetch(...args)
 
@@ -34,6 +36,14 @@ function headersOf(init?: RequestInit, req?: Request): Record<string, string> {
   h.forEach((v, k) => { out[k] = v })
   return out
 }
+
+/**
+ * Verzoek zonder ingelogde gebruiker (alleen de publieke sleutel)? Dan geeft de
+ * database door RLS niets terug. Zo'n leeg antwoord mogen we niet bewaren,
+ * anders lijkt je data offline later verdwenen.
+ */
+const isAnonymous = (h: Record<string, string>) =>
+  !h['authorization'] || h['authorization'] === `Bearer ${h['apikey'] ?? ''}`
 
 const modeOf = (h: Record<string, string>): 'array' | 'object' =>
   (h['accept'] || '').includes('vnd.pgrst.object') ? 'object' : 'array'
@@ -84,7 +94,7 @@ async function read(url: URL, method: string, h: Record<string, string>, doFetch
   if (!isOnline()) return cached ? fromCache(cached, method) : emptyResponse(mode, method)
 
   const network = doFetch().then(async res => {
-    if (method === 'GET') await remember(url, mode, res)
+    if (method === 'GET' && !isAnonymous(h)) await remember(url, mode, res)
     return res
   })
 
@@ -137,7 +147,10 @@ async function queue(method: 'POST' | 'PATCH' | 'DELETE', url: URL, h: Record<st
   const tempIds = list.map(r => (r.id === undefined ? newTempId() : (r.id as number)))
   const w = toWrite(method, url, h, payload, tempIds)
 
-  await outboxAdd({ method, url: url.toString(), headers: h, body, table: tableOf(url), tempIds, at: Date.now(), attempts: 0 })
+  // zonder inlog-token bewaren: die verloopt; bij het versturen komt de dan geldige erbij
+  const { authorization: _token, ...stored } = h
+  void _token
+  await outboxAdd({ method, url: url.toString(), headers: stored, body, table: tableOf(url), tempIds, at: Date.now(), attempts: 0 })
   await applyLocally(w)
   notifyPending(await outboxCount())
   scheduleFlush()

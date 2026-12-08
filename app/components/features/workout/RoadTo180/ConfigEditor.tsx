@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { authHeaders } from '@/lib/supabase'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { nl } from '@/lib/format'
@@ -209,9 +210,8 @@ export default function ConfigEditor({
 
       const res = await fetch('/api/war-room-plan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
         body: JSON.stringify({
-          username: currentUser,
           exercise: draft.exercise,
           goal: draft.goal,
           targetDate: draft.targetDate,
@@ -242,7 +242,7 @@ export default function ConfigEditor({
       setOpenPhase(null)
       // eigenaar ziet via welk spoor/key het plan gemaakt is (debug)
       const debug = currentUser === 'Aryan' && plan.meta
-        ? ` (${plan.meta.tier === 'paid' ? 'Pro' : 'Gratis'} · key ${plan.meta.key})`
+        ? ` (${plan.meta.tier === 'paid' ? 'Pro' : 'Gratis'} · ${plan.meta.model})`
         : ''
       toast({ message: `AI-programma klaar${debug} — check de fases en sla op` })
     } catch (err) {

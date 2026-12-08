@@ -39,7 +39,7 @@ export default function RestTimer() {
       if (Notification.permission === 'granted') {
         new Notification('TITAN TIMER', {
           body: 'Rust voorbij! Tijd voor de volgende set. 🔥',
-          icon: 'https://cdn-icons-png.flaticon.com/512/3652/3652191.png'
+          icon: '/logo.png'
         })
       }
     } catch (e) { console.error("Beep failed", e) }
