@@ -915,3 +915,16 @@ body {
 
 /* rustdag-kaart op het dashboard */
 .rest-card { background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
+
+/* Invoervelden die ín een pil zitten (zoekveld, oefening kiezen, coach-chat):
+   de pil is het veld. Thema-regels voor losse inputs (ingedrukte clay-schaduw,
+   witte achtergrond in licht) mogen hier niet doorwerken, anders zie je een
+   rechthoek in de pil. */
+.search-field input,
+.chat-input input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding-left: 0; padding-right: 0;
+}
