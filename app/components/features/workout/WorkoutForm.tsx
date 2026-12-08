@@ -26,6 +26,10 @@ interface WorkoutFormProps {
   currentUser: string
 }
 
+// Unieke sleutel per set-rij (alleen voor React-keys, nooit opgeslagen).
+let setIdSeq = 0
+const generateId = () => `set-${++setIdSeq}`
+
 // A form set row — an editable set plus the form-only "locked" flag.
 type FormSet = EditableSet & { locked?: boolean }
 
@@ -38,7 +42,8 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [notitie, setNotitie] = useState('')
   const [intensity, setIntensity] = useState<'easy' | 'solid' | 'fail' | 'failed' | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [ghostSets, setGhostSets] = useState<{gewicht: number, reps: number, type?: string}[] | null>(null)
+  // "vorige keer"-sets: resultaat onthouden mét de vraag (naam + datum) waar het bij hoort
+  const [ghostRes, setGhostRes] = useState<{ key: string; sets: {gewicht: number, reps: number, type?: string}[] | null } | null>(null)
   const [alleOefeningen, setAlleOefeningen] = useState<{naam: string, categorie: string}[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(null)
@@ -51,7 +56,6 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [showNewExerciseModal, setShowNewExerciseModal] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
-  const generateId = () => Math.random().toString(36).substring(2, 11)
 
   // Sluit dropdown als je buiten klikt
   useEffect(() => {
@@ -64,7 +68,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  useEffect(() => {
+  // Ander log om te bewerken (of terug naar leeg): formulier vullen tijdens het
+  // renderen, zodat het nooit eerst met de oude waarden verschijnt.
+  const [prevInitialLog, setPrevInitialLog] = useState<typeof initialLog | 'unset'>('unset')
+  if (prevInitialLog !== initialLog) {
+    setPrevInitialLog(initialLog)
     if (initialLog) {
       setNaam(initialLog.oefening_naam)
       setSets(initialLog.sets_data.map(s => ({ ...s, id: generateId(), locked: true })) || [{ id: generateId(), gewicht: '', reps: '', locked: false }])
@@ -76,41 +84,41 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       else if (noteText.includes('[FAILED]')) { setIntensity('failed'); noteText = noteText.replace('[FAILED]', '').trim(); }
       else { setIntensity(null); }
       setNotitie(noteText)
-      setGhostSets(null)
     } else {
       setNaam(''); setSets([{ id: generateId(), gewicht: '', reps: '', type: 'work', locked: false }]); setNotitie(''); setIntensity(null); setSelCat(null);
     }
-  }, [initialLog])
+  }
 
   useEffect(() => {
-    const loadData = async () => {
-      const data = await fetchExercises()
-      if (data) {
-        setAlleOefeningen(data)
-        setAvailableCategories(Array.from(new Set(data.map((o: {naam: string, categorie: string}) => o.categorie))).filter(Boolean) as string[])
-      }
-    }
-    loadData()
-  }, [])
+    let live = true
+    fetchExercises().then(data => {
+      if (!live || !data) return
+      setAlleOefeningen(data)
+      setAvailableCategories(Array.from(new Set(data.map((o: {naam: string, categorie: string}) => o.categorie))).filter(Boolean) as string[])
+    })
+    return () => { live = false }
+  }, [fetchExercises])
+
+  const ghostWanted = !initialLog && naam.length >= 3
+  const ghostKey = `${naam}|${selectedDate}`
+  const ghostSets = ghostWanted && ghostRes?.key === ghostKey ? ghostRes.sets : null
 
   useEffect(() => {
-    if (initialLog) return
-    const fetchGhost = async () => {
-      if (naam.length < 3) { setGhostSets(null); return }
-
-      const ghostRecord = await fetchGhostRecord(naam, selectedDate)
-
+    if (!ghostWanted) return
+    // live: bij doortypen telt alleen het antwoord op de laatste naam
+    let live = true
+    fetchGhostRecord(naam, selectedDate).then(ghostRecord => {
+      if (!live) return
       if (ghostRecord) {
-          setGhostSets(ghostRecord.sets_data)
-
-          const maxGhost = Math.max(...ghostRecord.sets_data.filter((s: {type?: string, gewicht: number}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht || 0))
-          if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
+        setGhostRes({ key: ghostKey, sets: ghostRecord.sets_data })
+        const maxGhost = Math.max(...ghostRecord.sets_data.filter((s: {type?: string, gewicht: number}) => s.type !== 'warmup' && s.type !== 'opwarmset').map((s: {gewicht: number}) => s.gewicht || 0))
+        if (maxGhost > 0) setWarmupTarget(maxGhost.toString())
       } else {
-        setGhostSets(null);
+        setGhostRes({ key: ghostKey, sets: null })
       }
-    }
-    fetchGhost()
-  }, [naam, selectedDate, initialLog, currentUser])
+    })
+    return () => { live = false }
+  }, [ghostWanted, ghostKey, naam, selectedDate, fetchGhostRecord])
 
   const handleSetChange = (index: number, updatedSet: EditableSet) => {
     const newSets = [...sets]

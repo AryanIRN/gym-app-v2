@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { todayLocal } from '@/lib/date'
 import { Icon, Eyebrow, IconBadge } from '@/app/components/ui/titan'
@@ -41,9 +41,10 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
   const [templates, setTemplates] = useState<Template[]>([])
   const confirm = useConfirm()
 
-  const fetchSchedule = async () => {
-    setLoading(true)
-    setRest(null)
+  /** Planning voor de gekozen dag ophalen — geeft het resultaat terug, zet zelf niets. */
+  const loadSchedule = useCallback(async (): Promise<{ schedule: Schedule | null; rest: { next: { day: number; naam: string } | null } | null }> => {
+    let schedule: Schedule | null = null
+    let rest: { next: { day: number; naam: string } | null } | null = null
     const { data: oneOff } = await supabase
       .from('workout_schedule')
       .select('*, templates(*, template_oefeningen(*))')
@@ -53,7 +54,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       .maybeSingle()
 
     if (oneOff) {
-      setSchedule(oneOff)
+      schedule = oneOff
     } else {
       const { data: skipped } = await supabase
         .from('workout_schedule')
@@ -76,9 +77,8 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
           .eq('day_of_week', mappedDay)
           .maybeSingle()
 
-        if (!recError && rec && rec.templates) setSchedule({ ...rec, is_recurring: true })
+        if (!recError && rec && rec.templates) schedule = { ...rec, is_recurring: true }
         else {
-          setSchedule(null)
           // Lege dag in een ingevuld Weekschema = rustdag. Geen Weekschema = gewoon 'niets gepland'.
           const { data: week } = await supabase
             .from('recurring_schedule')
@@ -110,20 +110,35 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
               const naam = (Array.isArray(first.templates) ? first.templates[0]?.naam : first.templates?.naam) ?? ''
               if (naam && offset >= 1 && (!next || offset <= next.day)) next = { day: offset, naam }
             }
-            setRest({ next })
+            rest = { next }
           }
         }
-      } else {
-        setSchedule(null)
       }
     }
-    setLoading(false)
+    return { schedule, rest }
+  }, [currentUser, selectedDate])
+
+  // Andere dag/gebruiker: meteen terug naar 'laden' (tijdens renderen, geen extra effect-ronde)
+  const dayKey = `${currentUser}|${selectedDate}`
+  const [prevDayKey, setPrevDayKey] = useState(dayKey)
+  if (dayKey !== prevDayKey) {
+    setPrevDayKey(dayKey)
+    setLoading(true)
+    setRest(null)
+    setIsPlanning(false)
   }
 
   useEffect(() => {
-    setIsPlanning(false)
-    fetchSchedule()
-  }, [selectedDate, currentUser])
+    // live: een trage reactie van een vorige dag mag de nieuwe niet overschrijven
+    let live = true
+    loadSchedule().then(r => {
+      if (!live) return
+      setSchedule(r.schedule)
+      setRest(r.rest)
+      setLoading(false)
+    })
+    return () => { live = false }
+  }, [loadSchedule])
 
   const loadTemplates = async () => {
     const { data } = await supabase.from('templates').select('*, template_oefeningen(*)').eq('username', currentUser).order('naam')

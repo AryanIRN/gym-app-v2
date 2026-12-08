@@ -528,12 +528,14 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
     fetchData()
   }, [currentUser])
 
-  useEffect(() => {
-    if (initialExerciseName && exercises.length > 0) {
-      const target = exercises.find(ex => nameKey(ex.naam) === nameKey(initialExerciseName))
-      if (target) setSelectedExercise(target)
-    }
-  }, [initialExerciseName, exercises])
+  // Openen op een bepaalde oefening (bv. vanuit een log): één keer zodra de lijst
+  // er is. Tijdens het renderen i.p.v. in een effect → geen extra render-ronde.
+  const [autoOpened, setAutoOpened] = useState<string | null>(null)
+  if (initialExerciseName && exercises.length > 0 && autoOpened !== initialExerciseName) {
+    setAutoOpened(initialExerciseName)
+    const target = exercises.find(ex => nameKey(ex.naam) === nameKey(initialExerciseName))
+    if (target) setSelectedExercise(target)
+  }
 
   const cats = useMemo(() => {
     const set = new Set<string>()

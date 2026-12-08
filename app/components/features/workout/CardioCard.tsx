@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Icon, IconBadge } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
@@ -31,26 +31,30 @@ export default function CardioCard({ currentUser, selectedDate }: CardioCardProp
   const [dirty, setDirty] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async () => {
-    const { data, error } = await supabase
+  useEffect(() => {
+    // live: een trage reactie van een vorige datum mag de nieuwe niet overschrijven
+    let live = true
+    supabase
       .from('cardio_logs')
       .select('id, incline, snelheid, duur_min')
       .eq('username', currentUser)
       .eq('datum', selectedDate)
       .maybeSingle()
-    if (error) {
-      console.error('Cardio laden mislukt:', error)
-      return
-    }
-    setEntry(data)
-    setIncline(data?.incline != null ? String(data.incline) : '')
-    setSnelheid(data?.snelheid != null ? String(data.snelheid) : '')
-    setDuur(data?.duur_min != null ? String(data.duur_min) : '')
-    setDirty(false)
-    setLoaded(true)
+      .then(({ data, error }) => {
+        if (!live) return
+        if (error) {
+          console.error('Cardio laden mislukt:', error)
+          return
+        }
+        setEntry(data)
+        setIncline(data?.incline != null ? String(data.incline) : '')
+        setSnelheid(data?.snelheid != null ? String(data.snelheid) : '')
+        setDuur(data?.duur_min != null ? String(data.duur_min) : '')
+        setDirty(false)
+        setLoaded(true)
+      })
+    return () => { live = false }
   }, [currentUser, selectedDate])
-
-  useEffect(() => { load() }, [load])
 
   const choose = async (ja: boolean) => {
     if (busy || ja === !!entry) return

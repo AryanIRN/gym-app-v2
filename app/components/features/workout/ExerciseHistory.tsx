@@ -39,12 +39,20 @@ const isWarm = (s: SetData) => s.type === 'warmup' || s.type === 'opwarmset'
  */
 export default function ExerciseHistory({ currentUser, exerciseName, selectedDate }: Props) {
   const { fetchGhostRecord } = useWorkoutData(currentUser)
-  const [ghost, setGhost] = useState<GhostRecord | null>(null)
+  // Resultaat onthouden mét de vraag waar het bij hoort: zo verschijnt nooit de
+  // "vorige keer" van een andere oefening terwijl de nieuwe nog laadt.
+  const valid = !!exerciseName && exerciseName.length >= 3
+  const key = `${exerciseName}|${selectedDate}`
+  const [result, setResult] = useState<{ key: string; rec: GhostRecord | null } | null>(null)
 
   useEffect(() => {
-    if (!exerciseName || exerciseName.length < 3) { setGhost(null); return }
-    fetchGhostRecord(exerciseName, selectedDate).then(r => setGhost((r as GhostRecord) || null))
-  }, [exerciseName, selectedDate, fetchGhostRecord])
+    if (!valid) return
+    let live = true
+    fetchGhostRecord(exerciseName, selectedDate).then(r => { if (live) setResult({ key, rec: (r as GhostRecord) || null }) })
+    return () => { live = false }
+  }, [valid, key, exerciseName, selectedDate, fetchGhostRecord])
+
+  const ghost = valid && result?.key === key ? result.rec : null
 
   const sets = (ghost?.sets_data || []).filter(s => {
     const g = parseFloat(String(s.gewicht)) || 0
@@ -67,14 +75,18 @@ export default function ExerciseHistory({ currentUser, exerciseName, selectedDat
 
       <div className="stack" style={{ ['--stack' as string]: '7px' }}>
         {(() => {
-          let workNum = 0
+          // werkset-nummers vooraf: opwarm- en PR-sets tellen niet mee
+          const workNums = sets.reduce<number[]>((acc, s) => {
+            const prev = acc.length ? acc[acc.length - 1] : 0
+            acc.push(isWarm(s) || s.type === 'pr' ? prev : prev + 1)
+            return acc
+          }, [])
           return sets.map((s, i) => {
             const warm = isWarm(s)
             const pr = s.type === 'pr'
             const failed = s.status === 'failed'
-            if (!warm && !pr) workNum += 1
             const gold = warm || pr
-            const tag = warm ? 'W' : pr ? '★' : String(workNum)
+            const tag = warm ? 'W' : pr ? '★' : String(workNums[i])
             const typeLabel = warm ? 'Opwarmen' : pr ? (failed ? 'PR · niet' : 'PR · gehaald') : 'Werkset'
             return (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 11 }}>

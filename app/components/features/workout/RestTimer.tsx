@@ -1,17 +1,29 @@
 'use client'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useEffectEvent } from 'react'
 import { Icon } from '@/app/components/ui/titan'
 
 /** 90 → "1:30" */
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
 
 export default function RestTimer() {
-  const [seconds, setSeconds] = useState(0)
-  const [isActive, setIsActive] = useState(false)
+  // Lopende timer van vóór een herstart/herlaad direct overnemen (alleen in de
+  // browser gerenderd, dus localStorage is er).
+  const [restored] = useState(() => {
+    try {
+      const end = parseInt(localStorage.getItem('titan_timer_end') || '')
+      if (!end) return null
+      const rem = Math.round((end - Date.now()) / 1000)
+      if (rem > 0) return { end, rem }
+      localStorage.removeItem('titan_timer_end')
+    } catch { /* ignore */ }
+    return null
+  })
+  const [seconds, setSeconds] = useState(restored?.rem ?? 0)
+  const [isActive, setIsActive] = useState(!!restored)
   // total duration of the current rest — presentation only, used to size the
   // progress bar (remaining%). Does not affect timer behavior.
-  const [total, setTotal] = useState(0)
-  const endTimeRef = useRef<number | null>(null)
+  const [total, setTotal] = useState(restored?.rem ?? 0)
+  const endTimeRef = useRef<number | null>(restored?.end ?? null)
 
   // ... (requestNotificationPermission en playBeep functies blijven ongewijzigd) ...
   const requestNotificationPermission = () => {
@@ -46,32 +58,6 @@ export default function RestTimer() {
   }
   // ... (EINDE playBeep) ...
 
-  useEffect(() => {
-    const savedEndTime = localStorage.getItem('titan_timer_end')
-    if (savedEndTime) {
-      const remaining = Math.round((parseInt(savedEndTime) - Date.now()) / 1000)
-      if (remaining > 0) {
-        endTimeRef.current = parseInt(savedEndTime)
-        setSeconds(remaining)
-        setTotal(remaining)
-        setIsActive(true)
-      } else {
-        localStorage.removeItem('titan_timer_end')
-      }
-    }
-  }, [])
-
-  // Allow other components (e.g. GuidedTemplateSession) to start the rest timer
-  // by dispatching a `rest-timer:start` window event with detail = seconds.
-  useEffect(() => {
-    const handler = (e: Event) => {
-      const detail = (e as CustomEvent<number>).detail
-      if (typeof detail === 'number' && detail > 0) startTimer(detail)
-    }
-    window.addEventListener('rest-timer:start', handler)
-    return () => window.removeEventListener('rest-timer:start', handler)
-  }, [])
-
   const startTimer = (secs: number) => {
     requestNotificationPermission()
     const endTime = Date.now() + (secs * 1000)
@@ -82,6 +68,18 @@ export default function RestTimer() {
     setIsActive(true)
     // ... (MediaSession stuff kan blijven) ...
   }
+
+  // Allow other components (e.g. GuidedTemplateSession) to start the rest timer
+  // by dispatching a `rest-timer:start` window event with detail = seconds.
+  const onStartEvent = useEffectEvent((secs: number) => startTimer(secs))
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const detail = (e as CustomEvent<number>).detail
+      if (typeof detail === 'number' && detail > 0) onStartEvent(detail)
+    }
+    window.addEventListener('rest-timer:start', handler)
+    return () => window.removeEventListener('rest-timer:start', handler)
+  }, [])
 
   const stopTimer = () => {
     setIsActive(false)

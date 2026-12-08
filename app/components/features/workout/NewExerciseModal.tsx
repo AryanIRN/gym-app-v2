@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { Icon } from '@/app/components/ui/titan'
@@ -24,13 +24,18 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
 
-  useEffect(() => {
-    if (isOpen) {
+  // Bij openen (of een andere startnaam) het formulier verversen — tijdens het
+  // renderen, zodat de modal nooit eerst met oude waarden verschijnt.
+  const openKey = isOpen ? initialName : null
+  const [prevKey, setPrevKey] = useState<string | null>(null)
+  if (openKey !== prevKey) {
+    setPrevKey(openKey)
+    if (openKey !== null) {
       setNaam(titleCase(initialName))
       setCategorie('')
       setError(null)
     }
-  }, [isOpen, initialName])
+  }
 
   const isValid = naam.trim().length > 0 && categorie.trim().length > 0
 

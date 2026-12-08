@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import TemplateCreator from './TemplateCreator'
 import { Icon, ScreenTitle, SubBack, IconBadge, EmptyState } from '@/app/components/ui/titan'
@@ -37,17 +37,24 @@ export default function TemplateManager({ selectedDate, onStart, currentUser, on
   const confirm = useConfirm()
   const toast = useToast()
 
+  const queryTemplates = useCallback(() => supabase
+    .from('templates')
+    .select('*, template_oefeningen(*)')
+    .eq('username', currentUser)
+    .order('naam')
+    .order('volgorde', { foreignTable: 'template_oefeningen', ascending: true }), [currentUser])
+
+  /** Opnieuw laden na een wijziging. */
   const fetchTemplates = async () => {
-    const { data } = await supabase
-      .from('templates')
-      .select('*, template_oefeningen(*)')
-      .eq('username', currentUser)
-      .order('naam')
-      .order('volgorde', { foreignTable: 'template_oefeningen', ascending: true })
+    const { data } = await queryTemplates()
     if (data) setTemplates(data as TemplateRow[])
   }
 
-  useEffect(() => { fetchTemplates() }, [currentUser])
+  useEffect(() => {
+    let live = true
+    queryTemplates().then(({ data }) => { if (live && data) setTemplates(data as TemplateRow[]) })
+    return () => { live = false }
+  }, [queryTemplates])
 
   const openCreator = (template: TemplateRow | null) => {
     setEditingTemplate(template)

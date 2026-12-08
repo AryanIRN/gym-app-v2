@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useEffectEvent, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { nameMatch } from '@/lib/logs'
@@ -206,14 +206,15 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     return hasPr ? parts.join(', ') : `${parts.join(', ')} kg`
   }
 
+  const autoEditStarted = useEffectEvent(() => { onAutoEditStarted?.() })
   useEffect(() => {
-    fetchSessionLogs(selectedDate);
-    if (autoEditLogs && onAutoEditStarted) onAutoEditStarted();
-  }, [selectedDate, refreshTrigger, autoEditLogs, currentUser]);
+    fetchSessionLogs(selectedDate)
+    if (autoEditLogs) autoEditStarted()
+  }, [selectedDate, refreshTrigger, autoEditLogs, fetchSessionLogs])
 
   // Per displayed log: was this the user's all-time max for that exercise at the moment it was created?
   useEffect(() => {
-    if (!logs.length) { setPrLogIds(new Set()); return }
+    if (!logs.length) return // niets te tonen; oude PR-ids horen bij geen enkele log meer
     let cancelled = false
     const computePRs = async () => {
       const uniqueNames = Array.from(new Set(logs.map(l => l.oefening_naam)))

@@ -71,7 +71,7 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
         setTotalVolume(vol)
 
         // Animate numbers up
-        let start = 0;
+        const start = 0;
         const duration = 1000;
         const startTime = performance.now();
 

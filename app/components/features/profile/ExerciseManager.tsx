@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
@@ -30,18 +30,28 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
   const confirm = useConfirm()
   const toast = useToast()
 
-  const fetch = async () => {
-    setIsLoading(true)
-    const [{ data: own }, { data: all }] = await Promise.all([
-      supabase.from('oefeningen').select('*').eq('username', currentUser).order('naam'),
-      supabase.from('oefeningen').select('categorie'),
-    ])
+  const load = useCallback(() => Promise.all([
+    supabase.from('oefeningen').select('*').eq('username', currentUser).order('naam'),
+    supabase.from('oefeningen').select('categorie'),
+  ]), [currentUser])
+
+  const apply = useCallback(([{ data: own }, { data: all }]: Awaited<ReturnType<typeof load>>) => {
     if (own) setExercises(own as Exercise[])
     if (all) setCategories(Array.from(new Set(all.map((o: { categorie: string | null }) => o.categorie))).filter(Boolean) as string[])
     setIsLoading(false)
+  }, [])
+
+  /** Opnieuw laden na een wijziging. */
+  const fetch = async () => {
+    setIsLoading(true)
+    apply(await load())
   }
 
-  useEffect(() => { fetch() }, [])
+  useEffect(() => {
+    let live = true
+    load().then(r => { if (live) apply(r) })
+    return () => { live = false }
+  }, [load, apply])
 
   const filtered = useMemo(() => {
     return exercises.filter(o => o.naam.toLowerCase().includes(search.toLowerCase()))
