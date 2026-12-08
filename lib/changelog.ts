@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.9'
+export const CHANGELOG_VERSION = '2.10'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,14 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.10',
+    date: '8 december 2026',
+    features: [
+      'Twee nieuwe thema’s: Olympia (wit, marineblauw en goud) en Nachtsessie (nachtblauw met ijsblauw). Kies ze in Instellingen.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.9',
     date: '3 december 2026',

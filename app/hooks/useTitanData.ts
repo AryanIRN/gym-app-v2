@@ -25,8 +25,8 @@ export function useTitanData(currentUser: string | null) {
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
   useEffect(() => {
     if (typeof window === 'undefined') return
-    // Alleen Titan (''), Clay en Crimson bestaan nog; een oud thema valt terug op Titan.
-    const KNOWN_THEMES = ['', 'clay', 'crimson']
+    // Titan (''), Clay, Crimson, Olympia en Nachtsessie; een oud thema valt terug op Titan.
+    const KNOWN_THEMES = ['', 'clay', 'crimson', 'olympia', 'nachtsessie']
     let theme = localStorage.getItem('titan_theme') || ''   // '' = Titan (default)
     if (!KNOWN_THEMES.includes(theme)) {
       theme = ''

@@ -170,6 +170,47 @@
   --green: #4DBE86; --red: #F0697E;
   --r-card: 26px; --r-input: 18px; --r-chip: 16px;
 }
+
+/* ── OLYMPIA — kampioen: strak wit, marineblauw, goud (licht) ───────── */
+[data-theme="olympia"] {
+  --bg: #F4F6FA; --bg-2: #FFFFFF;
+  --chrome: rgba(255,255,255,0.9);
+  --surface: #FFFFFF; --surface-2: #EEF1F6; --surface-3: #E1E6EF;
+  --line: rgba(15,30,60,0.08); --line-strong: rgba(15,30,60,0.16);
+  --text: #0E1B33; --text-2: #44506A; --text-3: #5F6B82; --text-4: #A3ADBF;
+  --accent: #1B3A8C; --accent-2: #2A4FB0; --accent-text: #1B3A8C; --on-accent: #FFFFFF;
+  --accent-glow: rgba(27,58,140,0.22); --accent-soft: rgba(27,58,140,0.09); --accent-line: rgba(27,58,140,0.24);
+  --gold: #C9A227; --gold-2: #B08A14; --gold-text: #8A6A00; --gold-soft: rgba(201,162,39,0.14); --gold-line: rgba(201,162,39,0.32); --gold-glow: rgba(201,162,39,0.3);
+  --green: #1F9D57; --green-text: #1C7F45; --red: #D23434;
+  --silver: #7D828C; --bronze: #A6602C;
+  --shadow-pop: 0 12px 34px rgba(15,30,60,0.14);
+  --shadow-nav: 0 10px 40px rgba(15,30,60,0.12);
+  --r-card: 18px; --r-input: 12px; --r-chip: 10px;
+}
+[data-theme="olympia"] .card,
+[data-theme="olympia"] .tile { box-shadow: 0 1px 2px rgba(15,30,60,0.04), 0 6px 18px rgba(15,30,60,0.05); }
+[data-theme="olympia"] .titan-wash { opacity: 0.35; }
+
+/* ── NACHTSESSIE — diep nachtblauw met ijsblauw (donker) ─────────────── */
+[data-theme="nachtsessie"] {
+  --bg: #070B14; --bg-2: #0A101C;
+  --chrome: rgba(7,11,20,0.88);
+  --surface: #101828; --surface-2: #172135; --surface-3: #1F2B43;
+  --line: rgba(160,200,255,0.08); --line-strong: rgba(160,200,255,0.16);
+  --text: #EAF2FF; --text-2: #9FB0CC; --text-3: #8596B3; --text-4: #4A5A78;
+  --accent: #5CE1E6; --accent-2: #8AF0F3; --accent-text: #8AF0F3; --on-accent: #04161A;
+  --accent-glow: rgba(92,225,230,0.35); --accent-soft: rgba(92,225,230,0.12); --accent-line: rgba(92,225,230,0.32);
+  --gold: #FFC857; --gold-2: #FFD98A; --gold-text: #FFC857; --gold-soft: rgba(255,200,87,0.14); --gold-line: rgba(255,200,87,0.3); --gold-glow: rgba(255,200,87,0.35);
+  --green: #4ADE9B; --green-text: #4ADE9B; --red: #FF6B7A;
+  --r-card: 20px; --r-input: 14px; --r-chip: 12px;
+}
+/* donker thema: lichte-modus-regels (witte velden, lichte schaduwen) niet toepassen */
+[data-theme="nachtsessie"] .card,
+[data-theme="nachtsessie"] .tile { border-color: var(--line); box-shadow: none; }
+[data-theme="nachtsessie"] .set-input,
+[data-theme="nachtsessie"] input { background: var(--surface-2); }
+[data-theme="nachtsessie"] .nav-inner { box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+[data-theme="nachtsessie"] .titan-wash { opacity: 0.5; }
 [data-theme="clay"] .titan-wash { display: none; }
 /* zachte dubbele schaduw (licht linksboven, donker rechtsonder) = klei-effect */
 [data-theme="clay"] .card,
@@ -874,3 +915,35 @@ body {
 
 /* rustdag-kaart op het dashboard */
 .rest-card { background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface); }
+
+/* Invoervelden die ín een pil zitten (zoekveld, oefening kiezen, coach-chat):
+   de pil is het veld. Thema-regels voor losse inputs (ingedrukte clay-schaduw,
+   witte achtergrond in licht) mogen hier niet doorwerken, anders zie je een
+   rechthoek in de pil. */
+.search-field input,
+.chat-input input {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding-left: 0; padding-right: 0;
+}
+
+/* Horizontaal scrollende rij knoppen (spiergroepen, filters). Een scrollrij knipt
+   alles af wat buiten de rand valt, dus ook de zachte schaduw van de chips in
+   Clay/Crimson — dan zie je een recht afgesneden vlak. De rij krijgt daarom
+   ruimte rondom (padding) die met een negatieve marge weer wordt weggewerkt,
+   zodat de layout gelijk blijft en de schaduw helemaal past. */
+.chip-scroll {
+  display: flex; gap: 8px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 14px;
+  margin: -14px;
+  scroll-padding-inline: 14px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.chip-scroll::-webkit-scrollbar { display: none; }
+.chip-scroll > * { flex-shrink: 0; }
+/* in een .stack: de tussenruimte blijft gelijk aan die van de andere elementen */
+.stack > * + .chip-scroll { margin-top: calc(var(--stack) - 14px); }
+.stack > .chip-scroll + * { margin-top: calc(var(--stack) + 14px); }

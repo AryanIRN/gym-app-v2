@@ -179,7 +179,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
       <SearchField className="anim-up d2" value={searchTerm} onChange={setSearchTerm} placeholder="Zoek record" />
 
       {/* category filter */}
-      <div className="anim-up d2" style={{ display: 'flex', gap: 7, overflowX: 'auto', paddingBottom: 2, margin: '0 -2px', scrollbarWidth: 'none' }}>
+      <div className="chip-scroll anim-up d2">
         {categories.map(c => (
           <button
             key={c}

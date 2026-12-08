@@ -581,7 +581,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
 
       <SearchField className="anim-up" value={search} onChange={setSearch} placeholder="Zoek oefening" />
 
-      <div className="anim-up d1" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+      <div className="chip-scroll anim-up d1">
         {cats.map(c => (
           <button key={c} className={'chip' + (cat === c ? ' on' : '')} style={{ flexShrink: 0 }} onClick={() => setCat(c)}>{c}</button>
         ))}
