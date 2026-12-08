@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { Reorder } from 'framer-motion'
 import { celebrate } from '@/lib/celebrate'
+import { haptic } from '@/lib/haptics'
 import { supabase } from '@/lib/supabase'
 import { isBarbellExercise } from '@/lib/exercises'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
@@ -223,6 +224,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
     }
     if (id !== undefined) savedLogIdsRef.current[currentIndex] = id
     onLogSaved?.()
+    haptic('success')
 
     const workSets = cleaned.filter(s => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
     const sessionVolume = workSets.reduce((sum, s) => sum + s.gewicht * s.reps, 0)
@@ -232,6 +234,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
       const currentMax = Math.max(...workSets.map(s => Number(s.gewicht)))
       if (allTimeMax > 0 && currentMax > allTimeMax && currentMax > maxToday && intensity !== 'failed') {
         void celebrate(0.7, 150)
+        haptic('pr')
         prJustSet = {
           exercise: currentExercise.oefening_naam,
           weight: currentMax,

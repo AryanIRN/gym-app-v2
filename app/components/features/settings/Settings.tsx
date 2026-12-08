@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react'
 import { CHANGELOG_VERSION } from '@/lib/changelog'
 import { applyModePref, readModePref, type ModePref } from '@/lib/theme'
 import { supabase } from '@/lib/supabase'
-import { Icon, Eyebrow, ScreenTitle, SubBack, SectionHead, ListRow } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, ScreenTitle, SubBack, SectionHead, ListRow, IconBadge } from '@/app/components/ui/titan'
+import { haptic, hapticsEnabled, hapticsSupported, HAPTICS_KEY } from '@/lib/haptics'
 
 interface SettingsProps {
   onOpenExport?: () => void
@@ -77,6 +78,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
   // --- TRAINING ---
   const [restSeconds, setRestSeconds] = useState<number>(0)
+  const [hapticsOn, setHapticsOn] = useState<boolean>(hapticsEnabled)
+  const [canVibrate] = useState<boolean>(hapticsSupported)
   const [templates, setTemplates] = useState<Template[]>([])
   const [blueprint, setBlueprint] = useState<BlueprintRow[]>([])
   const [loadingBlueprint, setLoadingBlueprint] = useState(true)
@@ -133,6 +136,13 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
   const updateRestSeconds = (val: number) => {
     setRestSeconds(val)
     localStorage.setItem('titan_rest_seconds', String(val))
+  }
+
+  const toggleHaptics = () => {
+    const next = !hapticsOn
+    setHapticsOn(next)
+    try { localStorage.setItem(HAPTICS_KEY, next ? 'on' : 'off') } catch { /* privémodus */ }
+    if (next) haptic('success')
   }
 
   // --- WEEKLY GOAL (Supabase: user_bio.weekly_goal) ---
@@ -410,6 +420,23 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
           </p>
         )}
       </div>
+
+      {canVibrate && (
+        <button
+          className="card tap row anim-up d4"
+          onClick={toggleHaptics}
+          role="switch"
+          aria-checked={hapticsOn}
+          style={{ width: '100%', textAlign: 'left', fontFamily: 'var(--font-ui)', color: 'var(--text)' }}
+        >
+          <IconBadge icon="zap" tone={hapticsOn ? 'accent' : 'neutral'} size="sm" />
+          <div className="row-main">
+            <p className="row-title" style={{ fontSize: 14.5 }}>Trillen</p>
+            <p className="row-meta">Bij opslaan, een PR en als je rust voorbij is</p>
+          </div>
+          <span className={'switch' + (hapticsOn ? ' on' : '')} aria-hidden="true" />
+        </button>
+      )}
 
       {/* weekly blueprint */}
       <div className="card anim-up d5">

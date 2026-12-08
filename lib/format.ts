@@ -20,3 +20,12 @@ export function nl(value: number | string | null | undefined, digits = 2): strin
 export function volume(kg: number): { value: string; unit: 'kg' | 't' } {
   return kg >= 1000 ? { value: nl(kg / 1000, 1), unit: 't' } : { value: nl(Math.round(kg), 0), unit: 'kg' }
 }
+
+/** Kort voor grote getallen: 950 · 4.220 · 17,1k · 1M · 2,5M (past in een badge-tegel). */
+export function compact(n: number): string {
+  if (!Number.isFinite(n)) return '—'
+  const a = Math.abs(n)
+  if (a >= 1_000_000) return `${nl(n / 1_000_000, 1)}M`
+  if (a >= 10_000) return `${nl(n / 1_000, a >= 100_000 ? 0 : 1)}k`
+  return nl(n, 0)
+}

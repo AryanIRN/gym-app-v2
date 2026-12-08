@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.13'
+export const CHANGELOG_VERSION = '2.14'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,21 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.14',
+    date: '8 december 2026',
+    features: [
+      'Je telefoon trilt kort als een set is opgeslagen, wat langer bij een nieuw record, en als je rust voorbij is (Android). Uit te zetten in Instellingen → Trillen.',
+      'Gewichtsgrafiek vernieuwd: getallen naast de grafiek in plaats van eroverheen, met rustige hulplijnen.',
+      'Lege schermen (Records, Kalender) leggen uit wat er komt zodra je gaat trainen.',
+    ],
+    fixes: [
+      'Rijen met filterknoppen vervagen aan de rand, zodat je ziet dat je kunt scrollen.',
+      'Datums overal hetzelfde ("4 dec", met jaartal als het een ander jaar is).',
+      'Grote getallen bij badges passen op één regel (17,1k · 2,5M).',
+      'Het icoon van Oefeningen was een leeg vierkantje.',
+    ],
+  },
   {
     version: '2.13',
     date: '8 december 2026',

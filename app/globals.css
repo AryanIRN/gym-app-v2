@@ -970,6 +970,11 @@ input.input-bare {
   scrollbar-width: none; -ms-overflow-style: none;
 }
 .chip-scroll::-webkit-scrollbar { display: none; }
+/* vervaging aan de kant waar nog meer staat (gezet door <ChipScroll>);
+   14px = de padding rondom, 40px = lengte van de vervaging */
+.chip-scroll[data-fade="r"]   { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 54px), transparent calc(100% - 10px)); mask-image: linear-gradient(to right, #000 calc(100% - 54px), transparent calc(100% - 10px)); }
+.chip-scroll[data-fade="l"]   { -webkit-mask-image: linear-gradient(to right, transparent 10px, #000 54px); mask-image: linear-gradient(to right, transparent 10px, #000 54px); }
+.chip-scroll[data-fade="l r"] { -webkit-mask-image: linear-gradient(to right, transparent 10px, #000 54px, #000 calc(100% - 54px), transparent calc(100% - 10px)); mask-image: linear-gradient(to right, transparent 10px, #000 54px, #000 calc(100% - 54px), transparent calc(100% - 10px)); }
 .chip-scroll > * { flex-shrink: 0; }
 /* in een .stack: de tussenruimte blijft gelijk aan die van de andere elementen */
 .stack > * + .chip-scroll { margin-top: calc(var(--stack) - 14px); }

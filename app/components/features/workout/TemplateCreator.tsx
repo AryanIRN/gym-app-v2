@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion'
 import { Icon, Eyebrow, SearchField } from '@/app/components/ui/titan'
 import NewExerciseModal from './NewExerciseModal'
+import ChipScroll from '@/app/components/ui/ChipScroll'
 
 interface OefeningRow {
   id: number
@@ -166,7 +167,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         <p className="eyebrow">Oefeningen toevoegen</p>
 
         {/* Categorie Filter */}
-        <div className="chip-scroll">
+        <ChipScroll>
           <button
             type="button"
             onClick={() => setSelCat(null)}
@@ -180,7 +181,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
               className={'chip' + (selCat === cat ? ' on' : '')}
             >{cat}</button>
           ))}
-        </div>
+        </ChipScroll>
 
         {/* Zoeken */}
         <SearchField value={search} onChange={setSearch} placeholder="Zoek oefening" />

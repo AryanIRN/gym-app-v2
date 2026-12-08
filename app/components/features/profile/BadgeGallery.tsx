@@ -2,15 +2,16 @@
 import { useState, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { celebrate } from '@/lib/celebrate'
+import { haptic } from '@/lib/haptics'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs } from '@/lib/logs'
 import { computeBadgeStats, computeBadges, BadgeLog, BadgeStatus } from '@/lib/badges'
 import { Icon, Ring, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
-import { nl } from '@/lib/format'
+import { compact } from '@/lib/format'
 
 function fmtValue(b: BadgeStatus): string {
-  return `${nl(Math.min(b.value, b.target), 0)} / ${nl(b.target, 0)}`
+  return `${compact(Math.min(b.value, b.target))} / ${compact(b.target)}`
 }
 
 export default function BadgeGallery({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
@@ -50,6 +51,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
           const fresh = computed.filter(b => b.unlocked && !seen.has(b.id))
           if (fresh.length > 0) {
             void celebrate(0.6, 160)
+            haptic('pr')
             toast({ message: fresh.length === 1 ? `Nieuwe badge: ${fresh[0].naam}! 🏆` : `${fresh.length} nieuwe badges! 🏆` })
           }
         }
