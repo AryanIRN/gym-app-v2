@@ -9,7 +9,7 @@ import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { IntensitySelector } from './IntensitySelector'
 import RestTimer from './RestTimer'
 import PRCard from './PRCard'
-import { SetRow, type EditableSet } from './SetRow'
+import { SetRow, workSetNumber, type EditableSet } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
 import PlateCalculator from './PlateCalculator'
 import NewExerciseModal from './NewExerciseModal'
@@ -361,7 +361,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               value={warmupTarget}
               onChange={e => setWarmupTarget(e.target.value)}
               placeholder="100"
-              className="num"
+              className="num input-bare"
               style={{
                 width: '100%', background: 'transparent', border: 'none',
                 borderBottom: '2px solid var(--gold)', color: 'var(--text)',
@@ -392,7 +392,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
         <p className="form-label">Sets</p>
         <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ ['--stack' as string]: '8px' }}>
           {sets.map((s, i) => (
-            <SetRow key={s.id} index={i} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
+            <SetRow key={s.id} index={i} number={workSetNumber(sets, i)} set={s} ghost={ghostSets?.[i] || null} onChange={(updated) => handleSetChange(i, updated)} onRemove={() => removeSet(i)} showRemove={sets.length > 1} />
           ))}
         </Reorder.Group>
         <button

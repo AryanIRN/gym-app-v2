@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion'
-import { Icon, Eyebrow } from '@/app/components/ui/titan'
+import { Icon, Eyebrow, SearchField } from '@/app/components/ui/titan'
 import NewExerciseModal from './NewExerciseModal'
 
 interface OefeningRow {
@@ -37,6 +37,9 @@ interface TemplateCreatorProps {
 }
 
 const generateId = () => Math.random().toString(36).substring(2, 11)
+
+const ERR_NAME = 'Geef je schema een naam'
+const ERR_LIST = 'Kies minstens één oefening'
 
 export default function TemplateCreator({ onSave, currentUser, initialData }: TemplateCreatorProps) {
   const [templateNaam, setTemplateNaam] = useState(initialData?.naam || '')
@@ -81,26 +84,26 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
   const voegToe = (oef: { naam: string; categorie?: string | null }) => {
     if (!gekozenOefeningen.find(o => o.naam === oef.naam)) {
       setGekozenOefeningen([...gekozenOefeningen, { ...oef, id: generateId() }])
-      if (foutmelding === "KIES MINIMAAL ÉÉN OEFENING") setFoutmelding(null)
+      if (foutmelding === ERR_LIST) setFoutmelding(null)
     }
   }
 
   const opslaan = async () => {
-    if (!templateNaam) return setFoutmelding("NAAM VAN SCHEMA ONTBREEKT")
-    if (gekozenOefeningen.length === 0) return setFoutmelding("KIES MINIMAAL ÉÉN OEFENING")
+    if (!templateNaam.trim()) return setFoutmelding(ERR_NAME)
+    if (gekozenOefeningen.length === 0) return setFoutmelding(ERR_LIST)
     setFoutmelding(null)
     setIsSaving(true)
     try {
       let templateId = initialData?.id
       if (initialData) {
-        const { error: updErr } = await supabase.from('templates').update({ naam: templateNaam }).eq('id', initialData.id)
+        const { error: updErr } = await supabase.from('templates').update({ naam: templateNaam.trim() }).eq('id', initialData.id)
         if (updErr) throw updErr
         const { error: delErr } = await supabase.from('template_oefeningen').delete().eq('template_id', initialData.id)
         if (delErr) throw delErr
       } else {
         const { data, error } = await supabase
           .from('templates')
-          .insert([{ naam: templateNaam, username: currentUser }])
+          .insert([{ naam: templateNaam.trim(), username: currentUser }])
           .select().single()
         if (error) throw error
         templateId = data.id
@@ -123,8 +126,8 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     }
   }
 
-  const naamError = foutmelding === "NAAM VAN SCHEMA ONTBREEKT"
-  const lijstError = foutmelding === "KIES MINIMAAL ÉÉN OEFENING"
+  const naamError = foutmelding === ERR_NAME
+  const lijstError = foutmelding === ERR_LIST
 
   const inputBase: React.CSSProperties = {
     width: '100%', padding: '0 14px',
@@ -145,11 +148,12 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         <p className="eyebrow">Naam van schema</p>
         <input
           type="text"
-          placeholder="BIJV. BLAUW PROTOCOL, PUSH DAY..."
+          placeholder="Bijv. Push A of Benen"
           value={templateNaam}
-          onChange={e => { setTemplateNaam(e.target.value.toUpperCase()); if (naamError) setFoutmelding(null); }}
+          onChange={e => { setTemplateNaam(e.target.value); if (naamError) setFoutmelding(null); }}
+          aria-invalid={naamError}
           style={{
-            ...inputBase, height: 52, letterSpacing: '0.04em', textTransform: 'uppercase',
+            ...inputBase, height: 52,
             ...(naamError ? { borderColor: 'var(--red)', background: 'var(--red-soft)' } : {}),
           }}
         />
@@ -179,21 +183,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         </div>
 
         {/* Zoeken */}
-        <div style={{ position: 'relative' }}>
-          <Icon
-            name="target"
-            size={15}
-            color="var(--text-4)"
-            style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-          />
-          <input
-            type="text"
-            placeholder="ZOEK OEFENING..."
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            style={{ ...inputBase, height: 46, paddingLeft: 40, fontSize: 14, letterSpacing: '0.03em', textTransform: 'uppercase' }}
-          />
-        </div>
+        <SearchField value={search} onChange={setSearch} placeholder="Zoek oefening" />
 
         {/* Resultaten */}
         <div
@@ -224,10 +214,12 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
                 onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
               >
                 <span style={{ minWidth: 0 }}>
-                  <span style={{ display: 'block', fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.naam}</span>
-                  {o.categorie && <span className="eyebrow" style={{ fontSize: 9.5 }}>{o.categorie}</span>}
+                  <span className="row-title" style={{ display: 'block', fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{o.naam}</span>
+                  {o.categorie && <span className="row-meta" style={{ display: 'block' }}>{o.categorie}</span>}
                 </span>
-                <Icon name={alGekozen ? 'check' : 'plus'} size={16} color={alGekozen ? 'var(--green)' : 'var(--accent-text)'} />
+                <span className="add-dot" data-on={alGekozen || undefined}>
+                  <Icon name={alGekozen ? 'check' : 'plus'} size={14} />
+                </span>
               </button>
             )
           })}
@@ -239,11 +231,11 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
                 display: 'flex', alignItems: 'center', gap: 8,
                 width: '100%', textAlign: 'left', padding: '11px 12px',
                 background: 'var(--accent-soft)', border: '1px solid var(--accent-line)', borderRadius: 10, cursor: 'pointer',
-                color: 'var(--accent-text)', fontFamily: 'var(--font-ui)', fontSize: 13.5, fontWeight: 600, letterSpacing: '0.02em',
+                color: 'var(--accent-text)', fontFamily: 'var(--font-ui)', fontSize: 14, fontWeight: 600,
               }}
             >
               <Icon name="plus" size={15} color="var(--accent-text)" />
-              Maak nieuwe oefening{search ? `: "${search.toUpperCase()}"` : ''}
+              Maak nieuwe oefening{search ? `: “${search}”` : ''}
             </button>
           )}
         </div>
@@ -265,7 +257,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <p className="eyebrow">Gekozen volgorde</p>
-          <span className="eyebrow"><span className="num">{gekozenOefeningen.length}</span> items</span>
+          <span className="eyebrow"><span className="num">{gekozenOefeningen.length}</span> {gekozenOefeningen.length === 1 ? 'oefening' : 'oefeningen'}</span>
         </div>
 
         <Reorder.Group axis="y" values={gekozenOefeningen} onReorder={setGekozenOefeningen} style={{ display: 'flex', flexDirection: 'column', gap: 8, listStyle: 'none', padding: 0, margin: 0 }}>
@@ -284,12 +276,12 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         {gekozenOefeningen.length === 0 && (
           <div
             style={{
-              padding: '32px 20px', borderRadius: 'var(--r-card)', textAlign: 'center',
-              border: '1px dashed ' + (lijstError ? 'var(--accent-line)' : 'var(--line-strong)'),
+              padding: '26px 20px', borderRadius: 'var(--r-card)', textAlign: 'center',
+              border: '1px dashed ' + (lijstError ? 'var(--red-line)' : 'var(--line-strong)'),
               background: lijstError ? 'var(--red-soft)' : 'transparent',
             }}
           >
-            <p className="eyebrow" style={{ color: lijstError ? 'var(--red)' : 'var(--text-4)' }}>Kies oefeningen hierboven</p>
+            <p className="sub" style={{ color: lijstError ? 'var(--red)' : 'var(--text-3)' }}>Tik hierboven op een oefening om hem toe te voegen.</p>
           </div>
         )}
       </div>
@@ -302,10 +294,11 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
               initial={{ opacity: 0, height: 0, scale: 0.95 }}
               animate={{ opacity: 1, height: 'auto', scale: 1 }}
               exit={{ opacity: 0, height: 0, scale: 0.95 }}
-              className="eyebrow"
+              role="alert"
               style={{
-                padding: '12px 14px', borderRadius: 'var(--r-input)', textAlign: 'center',
+                padding: '11px 14px', borderRadius: 'var(--r-input)', textAlign: 'center',
                 background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red)',
+                fontSize: 13.5, fontWeight: 600, overflow: 'hidden',
               }}
             >
               {foutmelding}
@@ -373,8 +366,8 @@ function OrderItem({ item, index, onRemove }: { item: ChosenExercise, index: num
       </div>
 
       <div style={{ flex: 1, minWidth: 0 }}>
-        <p style={{ fontSize: 14, fontWeight: 600, letterSpacing: '0.02em', textTransform: 'uppercase', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text)' }}>{item.naam}</p>
-        {item.categorie && <p className="eyebrow" style={{ fontSize: 9.5, marginTop: 2 }}>{item.categorie}</p>}
+        <p className="row-title" style={{ fontSize: 15, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.naam}</p>
+        {item.categorie && <p className="row-meta">{item.categorie}</p>}
       </div>
 
       {/* drag handle */}
@@ -385,7 +378,7 @@ function OrderItem({ item, index, onRemove }: { item: ChosenExercise, index: num
         className="icon-btn"
         style={{ width: 34, height: 34, cursor: 'grab', touchAction: 'none', background: 'transparent', border: 'none', color: 'var(--text-4)' }}
       >
-        <Icon name="more" size={18} />
+        <Icon name="grip" size={18} />
       </button>
 
       {/* remove */}

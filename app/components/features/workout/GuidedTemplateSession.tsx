@@ -8,7 +8,7 @@ import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { Icon, Ring } from '@/app/components/ui/titan'
-import { SetRow, type EditableSet } from './SetRow'
+import { SetRow, workSetNumber, type EditableSet } from './SetRow'
 import { IntensitySelector } from './IntensitySelector'
 import WarmupWizard from './wizard/WarmupWizard'
 import PlateCalculator from './PlateCalculator'
@@ -514,7 +514,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
                 value={warmupTarget}
                 onChange={e => setWarmupTarget(e.target.value)}
                 placeholder="100"
-                className="num"
+                className="num input-bare"
                 style={{
                   background: 'transparent', border: 'none', borderBottom: '2px solid var(--gold)',
                   fontSize: 26, color: 'var(--text)', outline: 'none', width: '100%', paddingBottom: 4,
@@ -545,6 +545,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
               <SetRow
                 key={s.id}
                 index={i}
+                number={workSetNumber(sets, i)}
                 set={s}
                 ghost={ghost?.sets_data?.[i] ? { gewicht: ghost.sets_data[i].gewicht, reps: ghost.sets_data[i].reps } : null}
                 onChange={(updated) => updateSet(s.id, updated)}

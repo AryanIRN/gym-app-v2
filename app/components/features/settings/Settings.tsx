@@ -388,15 +388,16 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
       <div className="card anim-up d4">
         <Eyebrow icon="timer">Rust tussen oefeningen</Eyebrow>
         <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Auto-start in geleide sessie</p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
+        <div className="seg" role="tablist" aria-label="Rusttijd" style={{ marginTop: 14 }}>
           {REST_OPTIONS.map(opt => {
             const on = restSeconds === opt.val
             return (
               <button
                 key={opt.val}
+                role="tab"
+                aria-selected={on}
                 onClick={() => updateRestSeconds(opt.val)}
-                className={'chip' + (on ? ' on' : '')}
-                style={{ cursor: 'pointer' }}
+                className={on ? 'on' : ''}
               >
                 {opt.label}
               </button>
@@ -437,7 +438,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                     onClick={() => setExpandedDay(isExpanded ? null : day.id)}
                     disabled={isSaving}
                     style={{
-                      width: '100%', display: 'flex', alignItems: 'center', gap: 13, padding: '13px 0',
+                      // baseline: dag-label (klein, hoofdletters) en waarde staan op één lijn
+                      width: '100%', display: 'flex', alignItems: 'baseline', gap: 13, padding: '13px 0',
                       background: 'none', border: 'none', cursor: isSaving ? 'default' : 'pointer', textAlign: 'left',
                       fontFamily: 'var(--font-ui)',
                     }}
@@ -450,7 +452,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
                         <span className="sub" style={{ color: 'var(--text-3)', fontStyle: 'italic' }}>Rustdag</span>
                       )}
                     </span>
-                    <span style={{ color: 'var(--text-3)', flexShrink: 0, display: 'flex' }}>
+                    <span style={{ color: 'var(--text-3)', flexShrink: 0, display: 'flex', alignSelf: 'center' }}>
                       <Icon name="chevD" size={16} style={{ transition: 'transform .2s var(--ease)', transform: isExpanded ? 'rotate(180deg)' : 'none' }} />
                     </span>
                   </button>

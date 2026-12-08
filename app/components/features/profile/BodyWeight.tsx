@@ -140,7 +140,8 @@ export default function BodyWeight({ currentUser, onBack }: { currentUser: strin
               value={input}
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') save() }}
-              placeholder={latest ? String(latest.gewicht) : 'bv. 80'}
+              placeholder={latest ? nl(latest.gewicht) : 'bv. 80'}
+              className="input-bare"
               style={{ flex: 1, minWidth: 0, width: '100%', background: 'transparent', border: 'none', outline: 'none', color: 'var(--text)', fontSize: 18, fontFamily: 'var(--font-num)', fontWeight: 700, padding: '12px 0' }}
             />
             <span className="sub" style={{ color: 'var(--text-4)', flexShrink: 0 }}>kg</span>

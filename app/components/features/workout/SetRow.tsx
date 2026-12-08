@@ -12,8 +12,20 @@ export interface EditableSet {
   status?: string
 }
 
+/** Sets met een eigen letter/teken (W, B, D, ★) tellen niet mee in de nummering. */
+const LETTER_TYPES = new Set(['warmup', 'opwarmset', 'backoff', 'dropset', 'pr'])
+
+/** Nummer van de werkset op plek i: W, 1, 2, 3 — niet W, 2, 3, 4. */
+export function workSetNumber(sets: { type?: string }[], i: number): number {
+  let n = 0
+  for (let k = 0; k <= i && k < sets.length; k++) if (!LETTER_TYPES.has(sets[k].type ?? '')) n++
+  return Math.max(1, n)
+}
+
 interface SetRowProps {
   index: number
+  /** werkset-nummer; zonder deze prop valt het terug op index + 1 */
+  number?: number
   set: EditableSet
   ghost: { gewicht: number; reps: number } | null
   onChange: (updatedSet: EditableSet) => void
@@ -34,7 +46,7 @@ interface TypeConfig {
   warm: boolean
 }
 
-export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: SetRowProps) {
+export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemove }: SetRowProps) {
   const controls = useDragControls()
   const [showTypeMenu, setShowTypeMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -92,7 +104,7 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
       case 'pr':
         return { label: '★', icon: 'trophy', color: 'var(--gold-text)', bg: 'var(--gold-soft)', border: 'rgba(245,180,60,0.4)', warm: true }
       default:
-        return { label: index + 1, icon: 'dumbbell', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
+        return { label: number ?? index + 1, icon: 'dumbbell', color: 'var(--accent-text)', bg: 'var(--accent-soft)', border: 'var(--accent-line)', warm: false }
     }
   }
 
@@ -234,19 +246,9 @@ export function SetRow({ index, set, ghost, onChange, onRemove, showRemove }: Se
             className="set-input"
           />
           <span className="field-label">KG</span>
+          {/* geschatte 1RM: rustig in het veld, i.p.v. een label over de rand heen */}
           {estimated1RM && !isPr && (
-            <div
-              className="absolute -top-2 right-1 num px-1.5 py-0.5 rounded-md animate-in fade-in zoom-in duration-300 pointer-events-none"
-              style={{
-                background: 'var(--accent)',
-                color: 'var(--on-accent)',
-                fontSize: '8px',
-                lineHeight: 1.2,
-                boxShadow: '0 0 12px var(--accent-glow)',
-              }}
-            >
-              1RM: {estimated1RM}kg
-            </div>
+            <span className="field-hint" title="Geschatte 1RM">1RM {estimated1RM}</span>
           )}
         </div>
 

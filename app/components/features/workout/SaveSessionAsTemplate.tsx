@@ -115,15 +115,15 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
                 type="text"
                 value={name}
                 autoFocus
-                onChange={e => { setName(e.target.value.toUpperCase()); setError(null) }}
-                placeholder="BIJV. PUSH DAY"
+                onChange={e => { setName(e.target.value); setError(null) }}
+                placeholder="Bijv. Push A"
                 style={{
                   width: '100%', height: 48, padding: '0 14px',
                   borderRadius: 'var(--r-input)', outline: 'none',
                   background: 'var(--surface-2)',
                   border: `1px solid ${error ? 'var(--red)' : 'var(--line)'}`,
                   color: 'var(--text)', fontFamily: 'var(--font-ui)',
-                  fontSize: 15, fontWeight: 600, letterSpacing: '0.02em',
+                  fontSize: 15, fontWeight: 600,
                 }}
               />
               {error && (

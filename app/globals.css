@@ -929,6 +929,14 @@ body {
   padding-left: 0; padding-right: 0;
 }
 
+/* Losse velden die hun eigen vorm al hebben (in een eigen vak, of met alleen
+   een onderstreep): geen thema-achtergrond of -schaduw. De rand laten we staan. */
+input.input-bare {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+
 /* Horizontaal scrollende rij knoppen (spiergroepen, filters). Een scrollrij knipt
    alles af wat buiten de rand valt, dus ook de zachte schaduw van de chips in
    Clay/Crimson — dan zie je een recht afgesneden vlak. De rij krijgt daarom
@@ -947,3 +955,29 @@ body {
 /* in een .stack: de tussenruimte blijft gelijk aan die van de andere elementen */
 .stack > * + .chip-scroll { margin-top: calc(var(--stack) - 14px); }
 .stack > .chip-scroll + * { margin-top: calc(var(--stack) + 14px); }
+
+/* podium: plaatsnummer in het blok, en een lege plek als stippellijn */
+.podium-block { display: flex; justify-content: center; padding-top: 10px; }
+.podium-block > span { font-family: var(--font-num); font-weight: 700; font-size: 22px; line-height: 1; color: var(--text-3); opacity: .9; }
+.podium-block.gold > span { color: var(--gold-text); }
+.podium-block.bronze > span { color: var(--bronze); }
+.podium-col.empty .podium-avatar { border: 2px dashed var(--line-strong); background: transparent; color: var(--text-4); box-shadow: none; }
+.podium-col.empty .podium-name,
+.podium-col.empty .podium-score { color: var(--text-4); font-weight: 500; }
+.podium-col.empty .podium-block { border-style: dashed dashed none; background: none; }
+.podium-col.empty .podium-block > span { color: var(--text-4); opacity: .6; }
+
+/* rond plusje achter een oefening in een kieslijst */
+.add-dot {
+  width: 28px; height: 28px; border-radius: 999px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line);
+}
+.add-dot[data-on] { background: var(--green-soft, transparent); color: var(--green-text); border-color: transparent; }
+
+/* extra info rechtsonder in een veld (bv. geschatte 1RM), rechtsboven zodat het nooit over het getal valt */
+.field-hint {
+  position: absolute; right: 8px; top: 5px; pointer-events: none; line-height: 1;
+  font-family: var(--font-num); font-size: 9px; font-weight: 700; letter-spacing: 0.02em;
+  color: var(--accent-text); opacity: .85; white-space: nowrap;
+}

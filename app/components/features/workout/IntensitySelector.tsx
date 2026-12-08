@@ -16,7 +16,7 @@ export function IntensitySelector({ value, onChange }: { value: Level, onChange:
   const configs: OptionConfig[] = [
     { id: 'easy', label: 'Makkelijk', icon: <Icon name="checkCircle" size={12} />, color: 'var(--green)' },
     { id: 'solid', label: 'Goed', icon: <Icon name="zap" size={12} />, color: 'var(--gold-text)' },
-    { id: 'fail', label: 'Tot Falen', icon: <Icon name="flame" size={12} />, color: 'var(--red)' },
+    { id: 'fail', label: 'Tot falen', icon: <Icon name="flame" size={12} />, color: 'var(--red)' },
   ]
 
   return (
