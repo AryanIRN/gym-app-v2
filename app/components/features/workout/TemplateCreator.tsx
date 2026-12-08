@@ -162,7 +162,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
         <p className="eyebrow">Oefeningen toevoegen</p>
 
         {/* Categorie Filter */}
-        <div className="no-scrollbar" style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 2 }}>
+        <div className="chip-scroll">
           <button
             type="button"
             onClick={() => setSelCat(null)}

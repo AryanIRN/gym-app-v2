@@ -928,3 +928,22 @@ body {
   border-radius: 0 !important;
   padding-left: 0; padding-right: 0;
 }
+
+/* Horizontaal scrollende rij knoppen (spiergroepen, filters). Een scrollrij knipt
+   alles af wat buiten de rand valt, dus ook de zachte schaduw van de chips in
+   Clay/Crimson — dan zie je een recht afgesneden vlak. De rij krijgt daarom
+   ruimte rondom (padding) die met een negatieve marge weer wordt weggewerkt,
+   zodat de layout gelijk blijft en de schaduw helemaal past. */
+.chip-scroll {
+  display: flex; gap: 8px;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  padding: 14px;
+  margin: -14px;
+  scroll-padding-inline: 14px;
+  scrollbar-width: none; -ms-overflow-style: none;
+}
+.chip-scroll::-webkit-scrollbar { display: none; }
+.chip-scroll > * { flex-shrink: 0; }
+/* in een .stack: de tussenruimte blijft gelijk aan die van de andere elementen */
+.stack > * + .chip-scroll { margin-top: calc(var(--stack) - 14px); }
+.stack > .chip-scroll + * { margin-top: calc(var(--stack) + 14px); }

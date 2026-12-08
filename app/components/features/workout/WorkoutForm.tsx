@@ -330,7 +330,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         {/* CATEGORY CHIPS */}
         {availableCategories.length > 0 && (
-          <div className="no-scrollbar" style={{ display: 'flex', gap: 7, overflowX: 'auto', marginTop: 'var(--s-3)' }}>
+          <div className="chip-scroll" style={{ marginTop: 'calc(var(--s-3) - 14px)' }}>
             {availableCategories.map(c => (
               <button
                 key={c}
