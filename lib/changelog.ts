@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.8'
+export const CHANGELOG_VERSION = '2.9'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.9',
+    date: '3 december 2026',
+    features: [
+      'Rustdag: staat er vandaag niets in je Weekschema, dan zie je dat het je rustdag is en wanneer je volgende training is.',
+    ],
+    fixes: [
+      'Trainingstijd van een schema wordt nu opgeslagen als je afrondt (telt mee in Vandaag, je weekoverzicht en badges).',
+      'De klok in een schema loopt niet meer achter als je scherm uit gaat of je even een andere app opent.',
+      'Een ingeplande training op een andere dag liet "Gepland · vandaag" zien.',
+    ],
+  },
   {
     version: '2.8',
     date: '30 november 2026',

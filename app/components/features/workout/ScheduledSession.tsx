@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { todayLocal } from '@/lib/date'
 import { Icon, Eyebrow, IconBadge } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
@@ -35,11 +36,14 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
   const [loading, setLoading] = useState(true)
   const [isStarting, setIsStarting] = useState(false)
   const [isPlanning, setIsPlanning] = useState(false)
+  // rustdag volgens je Weekschema (+ wanneer de volgende training is)
+  const [rest, setRest] = useState<{ next: { day: number; naam: string } | null } | null>(null)
   const [templates, setTemplates] = useState<Template[]>([])
   const confirm = useConfirm()
 
   const fetchSchedule = async () => {
     setLoading(true)
+    setRest(null)
     const { data: oneOff } = await supabase
       .from('workout_schedule')
       .select('*, templates(*, template_oefeningen(*))')
@@ -73,7 +77,42 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
           .maybeSingle()
 
         if (!recError && rec && rec.templates) setSchedule({ ...rec, is_recurring: true })
-        else setSchedule(null)
+        else {
+          setSchedule(null)
+          // Lege dag in een ingevuld Weekschema = rustdag. Geen Weekschema = gewoon 'niets gepland'.
+          const { data: week } = await supabase
+            .from('recurring_schedule')
+            .select('day_of_week, templates(naam)')
+            .eq('username', currentUser)
+          const planned = ((week ?? []) as { day_of_week: number; templates: { naam: string } | { naam: string }[] | null }[])
+            .map(w => ({ day: w.day_of_week, naam: (Array.isArray(w.templates) ? w.templates[0]?.naam : w.templates?.naam) ?? '' }))
+            .filter(w => w.naam)
+          if (planned.length) {
+            let next: { day: number; naam: string } | null = null
+            for (let i = 1; i <= 7 && !next; i++) {
+              const d = ((mappedDay - 1 + i) % 7) + 1
+              const hit = planned.find(w => w.day === d)
+              if (hit) next = { day: i, naam: hit.naam }
+            }
+            // een losse inplanning die eerder valt, gaat voor
+            const { data: oneOffs } = await supabase
+              .from('workout_schedule')
+              .select('scheduled_date, templates(naam)')
+              .eq('username', currentUser)
+              .eq('is_completed', false)
+              .gt('scheduled_date', selectedDate)
+              .order('scheduled_date', { ascending: true })
+              .limit(1)
+            const first = (oneOffs ?? [])[0] as { scheduled_date: string; templates: { naam: string } | { naam: string }[] | null } | undefined
+            if (first) {
+              const [fy, fm, fd] = first.scheduled_date.split('-').map(Number)
+              const offset = Math.round((new Date(fy, fm - 1, fd).getTime() - dateObj.getTime()) / 86400000)
+              const naam = (Array.isArray(first.templates) ? first.templates[0]?.naam : first.templates?.naam) ?? ''
+              if (naam && offset >= 1 && (!next || offset <= next.day)) next = { day: offset, naam }
+            }
+            setRest({ next })
+          }
+        }
       } else {
         setSchedule(null)
       }
@@ -178,6 +217,33 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       )
     }
 
+    if (rest) {
+      const DAGEN = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
+      const [y, m, d] = selectedDate.split('-').map(Number)
+      const when = (offset: number) => {
+        if (offset === 1) return 'Morgen'
+        if (offset === 2) return 'Overmorgen'
+        const dag = DAGEN[new Date(y, m - 1, d + offset).getDay()]
+        return offset === 7 ? `Volgende week ${dag}` : dag.charAt(0).toUpperCase() + dag.slice(1)
+      }
+      return (
+        <div className="card anim-up d2 rest-card">
+          <div className="row">
+            <IconBadge icon="moon" tone="accent" />
+            <div className="row-main">
+              <p className="row-title">Rustdag</p>
+              <p className="row-meta">
+                {rest.next ? <>{when(rest.next.day)}: <strong style={{ color: 'var(--text-2)', fontWeight: 600 }}>{rest.next.naam}</strong></> : 'Herstel is ook training'}
+              </p>
+            </div>
+            <button className="btn btn-ghost btn-sm" onClick={() => { setIsPlanning(true); loadTemplates() }}>
+              Toch trainen
+            </button>
+          </div>
+        </div>
+      )
+    }
+
     return (
       <div className="card anim-up d2">
         <div className="row">
@@ -201,7 +267,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       <div style={{ padding: 'var(--cardpad)', paddingBottom: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ minWidth: 0 }}>
-            <Eyebrow icon="calendar">{schedule.is_recurring ? 'Wekelijks · gepland' : 'Gepland · vandaag'}</Eyebrow>
+            <Eyebrow icon="calendar">{schedule.is_recurring ? 'Wekelijks · gepland' : selectedDate === todayLocal() ? 'Gepland · vandaag' : `Gepland · ${new Date(selectedDate + 'T12:00:00').toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'short' })}`}</Eyebrow>
             <h2 style={{ fontSize: 21, fontWeight: 700, letterSpacing: '-0.02em', marginTop: 9, lineHeight: 1.1 }}>{schedule.templates.naam}</h2>
             <p className="sub" style={{ marginTop: 4, color: 'var(--text-3)' }}>{schedule.is_recurring ? 'Wekelijks schema' : 'Schema'} · {oefeningen.length} oefeningen</p>
           </div>
