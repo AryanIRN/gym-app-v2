@@ -9,6 +9,7 @@ import { computeBadgeStats, computeBadges, BadgeLog, BadgeStatus } from '@/lib/b
 import { Icon, Ring, ScreenTitle, SubBack, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { compact } from '@/lib/format'
+import CountUp from '@/app/components/ui/CountUp'
 
 function fmtValue(b: BadgeStatus): string {
   return `${compact(Math.min(b.value, b.target))} / ${compact(b.target)}`
@@ -98,7 +99,7 @@ export default function BadgeGallery({ currentUser, onBack }: { currentUser: str
         </Ring>
         <div style={{ flex: 1 }}>
           <p className="num" style={{ fontSize: 26 }}>
-            {unlockedCount}<span style={{ fontSize: 14, color: 'var(--text-3)' }}> / {total}</span>
+            <CountUp value={unlockedCount} /><span style={{ fontSize: 14, color: 'var(--text-3)' }}> / {total}</span>
           </p>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
             {unlockedCount === total ? 'Alles ontgrendeld. Legende.' : 'badges ontgrendeld — tik op een badge voor details'}

@@ -7,6 +7,7 @@ import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
 import { SetData } from '@/app/types'
 import { nl } from '@/lib/format'
+import CountUp from '@/app/components/ui/CountUp'
 
 interface WeeklyRecapProps {
   currentUser: string
@@ -198,7 +199,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         <div>
           <p className="stat-label">Sets</p>
           <p className="num" style={{ fontSize: 34, lineHeight: 1, marginTop: 6, color: 'var(--text)' }}>
-            {thisWeek.sets}
+            <CountUp value={thisWeek.sets} />
           </p>
           <p style={{ marginTop: 6 }}><Delta value={setsDelta} /></p>
         </div>
@@ -207,7 +208,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         <div>
           <p className="stat-label">Volume</p>
           <p className="num" style={{ fontSize: 34, lineHeight: 1, marginTop: 6, color: 'var(--text)' }}>
-            {nl(thisWeek.volume / 1000, 1)}
+            <CountUp value={Math.round(thisWeek.volume / 100) / 10} format={n => nl(n, 1)} />
             <span className="num" style={{ fontSize: 16, color: 'var(--text-3)' }}>t</span>
           </p>
           <p style={{ marginTop: 6 }}><Delta value={volumePct} suffix="%" /></p>

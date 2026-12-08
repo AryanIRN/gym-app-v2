@@ -1,5 +1,7 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef, useCallback, useEffectEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { parentOf, navDirection } from '@/lib/nav'
 import { supabase } from '@/lib/supabase'
 import { applyModePref, readModePref } from '@/lib/theme'
 import type { Template } from '@/app/components/features/workout/GuidedTemplateSession'
@@ -10,7 +12,30 @@ import { listIncomingRequests } from '@/lib/friends'
 export function useTitanData(currentUser: string | null) {
   // --- UI STATE ---
   const [selectedDate, setSelectedDate] = useState<string>(todayLocal())
-  const [currentView, setCurrentView] = useState('workout')
+  const [currentView, setViewState] = useState('workout')
+  const viewRef = useRef('workout')
+
+  /**
+   * Naar een ander scherm, met een schuif-overgang (View Transitions) die de
+   * richting volgt: dieper van rechts, terug van links. Zonder ondersteuning
+   * of met "minder beweging" wisselt het scherm gewoon direct.
+   */
+  const setCurrentView = useCallback((next: string) => {
+    const prev = viewRef.current
+    if (next === prev) return
+    viewRef.current = next
+    const dir = navDirection(prev, next)
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (!doc.startViewTransition || reduce || dir === 'none') {
+      setViewState(next)
+      return
+    }
+    const root = document.documentElement
+    root.dataset.nav = dir
+    const t = doc.startViewTransition(() => { flushSync(() => setViewState(next)) })
+    t.finished.finally(() => { if (root.dataset.nav === dir) delete root.dataset.nav })
+  }, [])
 
   // --- APP DATA ---
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0)
@@ -21,6 +46,49 @@ export function useTitanData(currentUser: string | null) {
   const [focusedFriend, setFocusedFriend] = useState<string | null>(null)
   const [friendRequests, setFriendRequests] = useState<number>(0)
   const [activeTemplateSession, setActiveTemplateSession] = useState<Template | null>(null)
+
+  // --- TERUGKNOP (Android/browser) ---
+  // De views zijn geen routes, dus zonder dit sluit "terug" de hele app. Zolang
+  // er een scherm boven ons ligt (of een sessie loopt) staat er één extra
+  // history-entry klaar; "terug" vangt die op en gaat één niveau omhoog.
+  const trapped = useRef(false)
+  const ignoreNextPop = useRef(false)
+  const sessionActive = activeTemplateSession !== null
+
+  useEffect(() => {
+    const needTrap = sessionActive || parentOf(currentView) !== null
+    if (needTrap && !trapped.current) {
+      window.history.pushState({ titanBack: true }, '')
+      trapped.current = true
+    } else if (!needTrap && trapped.current) {
+      trapped.current = false
+      ignoreNextPop.current = true
+      window.history.back()
+    }
+  }, [currentView, sessionActive])
+
+  const onPopState = useEffectEvent(() => {
+    if (ignoreNextPop.current) { ignoreNextPop.current = false; return }
+    trapped.current = false
+    const retrap = () => {
+      window.history.pushState({ titanBack: true }, '')
+      trapped.current = true
+    }
+    // Een open scherm-over-scherm (zoals de geleide sessie) mag "terug" eerst
+    // zelf afhandelen door preventDefault() te roepen.
+    const handled = !window.dispatchEvent(new Event('titan-back', { cancelable: true }))
+    if (handled) { retrap(); return }
+    const parent = parentOf(viewRef.current)
+    if (parent) setCurrentView(parent)
+    // een lopende sessie nooit per ongeluk wegvegen door de app te sluiten
+    else if (sessionActive) retrap()
+  })
+
+  useEffect(() => {
+    const h = () => onPopState()
+    window.addEventListener('popstate', h)
+    return () => window.removeEventListener('popstate', h)
+  }, [])
 
   // --- 1. THEME LOADER (v2: theme / accent / mode / density) ---
   useEffect(() => {

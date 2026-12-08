@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, useMemo, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react'
 import { Reorder } from 'framer-motion'
 import { celebrate } from '@/lib/celebrate'
 import { haptic } from '@/lib/haptics'
@@ -17,6 +17,7 @@ import PRCard from './PRCard'
 import RestTimer from './RestTimer'
 import ExerciseHistory from './ExerciseHistory'
 import { nl, volume } from '@/lib/format'
+import CountUp from '@/app/components/ui/CountUp'
 
 export interface TemplateExercise {
   id?: number
@@ -107,6 +108,20 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
   }, [doneByIndex])
 
   const currentExercise = exercises[currentIndex]
+
+  // Android/browser "terug" tijdens de sessie: minimaliseren in plaats van de
+  // app sluiten. Geminimaliseerd navigeert terug gewoon door de app.
+  const onBack = useEffectEvent((e: Event) => {
+    if (minimized) return
+    e.preventDefault()
+    if (completed) onExit()   // samenvatting: terug = klaar
+    else setMinimized(true)
+  })
+  useEffect(() => {
+    const h = (e: Event) => onBack(e)
+    window.addEventListener('titan-back', h)
+    return () => window.removeEventListener('titan-back', h)
+  }, [])
 
   // Sessieklok: gerekend vanaf het starttijdstip, zodat hij klopt ook als de
   // telefoon de app pauzeert (scherm uit, andere app). Bij afronden opgeslagen.
@@ -354,19 +369,27 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
             </div>
             <p className="eyebrow">{template.naam}</p>
             <h1 className="h1" style={{ marginTop: 8 }}>Workout voltooid</h1>
+            <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>
+              {sessionStats.exercisesDone} van {exercises.length} {exercises.length === 1 ? 'oefening' : 'oefeningen'} gedaan
+            </p>
           </div>
 
           <div className="anim-up d1" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
-            {([
-              ['Oefeningen', String(sessionStats.exercisesDone)],
-              ['Sets', String(sessionStats.totalSets)],
-              ['Volume kg', totalVolumeRounded.toLocaleString('nl-NL')],
-            ] as const).map(([label, value]) => (
-              <div key={label} className="card flat" style={{ textAlign: 'center', padding: 14 }}>
-                <p className="num" style={{ fontSize: 24 }}>{value}</p>
-                <p className="stat-label" style={{ marginTop: 5 }}>{label}</p>
-              </div>
-            ))}
+            <div className="card flat" style={{ textAlign: 'center', padding: 14 }}>
+              <p className="num" style={{ fontSize: 24 }}>{fmtClock(elapsed)}</p>
+              <p className="stat-label" style={{ marginTop: 5 }}>Tijd</p>
+            </div>
+            <div className="card flat" style={{ textAlign: 'center', padding: 14 }}>
+              <p className="num" style={{ fontSize: 24 }}><CountUp value={sessionStats.totalSets} /></p>
+              <p className="stat-label" style={{ marginTop: 5 }}>Sets</p>
+            </div>
+            <div className="card flat" style={{ textAlign: 'center', padding: 14 }}>
+              <p className="num" style={{ fontSize: 24, whiteSpace: 'nowrap' }}>
+                <CountUp value={totalVolumeRounded >= 1000 ? Math.round(totalVolumeRounded / 100) / 10 : totalVolumeRounded} format={n => nl(n, totalVolumeRounded >= 1000 ? 1 : 0)} />
+                <span style={{ fontSize: 13, color: 'var(--text-3)', marginLeft: 2 }}>{volume(totalVolumeRounded).unit}</span>
+              </p>
+              <p className="stat-label" style={{ marginTop: 5 }}>Volume</p>
+            </div>
           </div>
 
           {sessionStats.prs.length > 0 && (
@@ -388,7 +411,31 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
             </div>
           )}
 
-          <button className="btn btn-primary btn-block btn-lg anim-up d3" onClick={onExit}>
+          {sessionStats.exercisesDone > 0 && (
+            <div className="card list anim-up d3" style={{ marginBottom: 18 }}>
+              {exercises.map((ex, i) => {
+                const done = doneByIndex[i]
+                return (
+                  <div key={i} className="list-row" style={{ cursor: 'default' }}>
+                    <span className="ex-idx num" style={done ? { background: 'var(--accent-soft)', color: 'var(--accent-text)' } : undefined}>
+                      {done ? <Icon name="check" size={13} stroke={2.6} /> : i + 1}
+                    </span>
+                    <div className="row-main">
+                      <p className="row-title" style={{ fontSize: 14.5, color: done ? 'var(--text)' : 'var(--text-3)' }}>{ex.oefening_naam}</p>
+                      <p className="row-meta">
+                        {done
+                          ? <>{done.sets} {done.sets === 1 ? 'set' : 'sets'} · {volume(done.volume).value} {volume(done.volume).unit}</>
+                          : 'Overgeslagen'}
+                      </p>
+                    </div>
+                    {done?.pr && <Icon name="trophy" size={16} color="var(--gold-text)" />}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          <button className="btn btn-primary btn-block btn-lg anim-up d4" onClick={onExit}>
             Klaar
           </button>
         </div>
@@ -662,12 +709,14 @@ function FinishSheet({
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 18 }}>
           {([
-            ['Tijd', fmtClock(elapsed)],
-            ['Sets', String(totalSets)],
-            ['Volume', `${volume(totalVolume).value} ${volume(totalVolume).unit}`],
-          ] as const).map(([label, value]) => (
+            ['Tijd', fmtClock(elapsed), ''],
+            ['Sets', String(totalSets), ''],
+            ['Volume', volume(totalVolume).value, volume(totalVolume).unit],
+          ] as const).map(([label, value, unit]) => (
             <div key={label} className="card flat" style={{ textAlign: 'center', padding: 14 }}>
-              <p className="num" style={{ fontSize: 26 }}>{value}</p>
+              <p className="num" style={{ fontSize: 26, whiteSpace: 'nowrap' }}>
+                {value}{unit && <span style={{ fontSize: 13, color: 'var(--text-3)', marginLeft: 2 }}>{unit}</span>}
+              </p>
               <p className="stat-label" style={{ marginTop: 4 }}>{label}</p>
             </div>
           ))}
