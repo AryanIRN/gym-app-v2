@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.10'
+export const CHANGELOG_VERSION = '2.11'
 
 export interface ChangelogEntry {
   version: string
@@ -15,18 +15,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '2.11',
+    date: '8 december 2026',
+    features: [
+      'Nieuw schema maken ziet er nu uit als de rest van de app: gewone letters i.p.v. hoofdletters en het vertrouwde zoekveld.',
+    ],
+    fixes: [
+      'Sets tellen weer goed: W, 1, 2, 3 — de opwarmset telt niet meer mee.',
+      'De grafiek "De klim" in de War Room laat zijn balken weer zien.',
+      'Ranglijst: het podium blijft heel als er minder dan drie mensen op staan.',
+      'Geen vak meer in het gewichtsveld en andere losse velden (Clay, Crimson, licht).',
+      'Rusttijd in Instellingen past op één regel; de geschatte 1RM staat rustig in het veld.',
+    ],
+  },
+  {
     version: '2.10',
     date: '8 december 2026',
     features: [
       'Twee nieuwe thema’s: Olympia (wit, marineblauw en goud) en Nachtsessie (nachtblauw met ijsblauw). Kies ze in Instellingen.',
-      'Nieuw schema maken ziet er nu uit als de rest van de app: gewone letters i.p.v. hoofdletters en het vertrouwde zoekveld.',
     ],
     fixes: [
       'Geen vak meer in invoervelden en geen afgesneden schaduwen achter de spiergroep-knoppen (Clay, Crimson, licht).',
-      'Sets tellen weer goed: W, 1, 2, 3 — de opwarmset telt niet meer mee.',
-      'De grafiek "De klim" in de War Room laat zijn balken weer zien.',
-      'Ranglijst: het podium blijft heel als er minder dan drie mensen op staan.',
-      'Rusttijd in Instellingen past op één regel; de geschatte 1RM staat rustig in het veld.',
     ],
   },
   {
