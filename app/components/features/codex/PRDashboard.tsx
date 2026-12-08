@@ -7,6 +7,7 @@ import { todayLocal, shortDate } from '@/lib/date'
 import { Eyebrow, ScreenTitle, SubBack, SearchField, IconBadge, EmptyState } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
 import ChipScroll from '@/app/components/ui/ChipScroll'
+import CountUp from '@/app/components/ui/CountUp'
 
 interface PRRecord {
   oefening: string;
@@ -154,7 +155,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         title="Hall of Fame"
         right={
           <div className="anim-up" style={{ textAlign: 'right' }}>
-            <p className="num gold" style={{ fontSize: 30, lineHeight: 1 }}>{prs.length}</p>
+            <p className="num gold" style={{ fontSize: 30, lineHeight: 1 }}><CountUp value={prs.length} /></p>
             <p className="stat-label" style={{ color: 'var(--gold-text)' }}>records</p>
           </div>
         }
@@ -166,7 +167,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
           <div style={{ position: 'absolute', top: -30, right: -20, width: 120, height: 120, borderRadius: 999, background: 'var(--gold-glow)', filter: 'blur(50px)', opacity: 0.5 }} />
           <Eyebrow icon="trophy" color="var(--gold-text)">Zwaarste lift ooit</Eyebrow>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 10 }}>
-            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}>{nl(best.gewicht)}<span style={{ fontSize: 22 }}>kg</span></p>
+            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}><CountUp value={best.gewicht} duration={900} /><span style={{ fontSize: 22 }}>kg</span></p>
             <p style={{ fontSize: 17, fontWeight: 600, paddingBottom: 8 }}>{best.oefening}</p>
           </div>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>

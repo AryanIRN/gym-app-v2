@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.14'
+export const CHANGELOG_VERSION = '2.15'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,20 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.15',
+    date: '8 december 2026',
+    features: [
+      'De terugknop van je telefoon werkt: je gaat één scherm terug in plaats van dat de app sluit. Tijdens een sessie klapt "terug" de sessie in.',
+      'Schermen schuiven soepel in en uit: dieper de app in van rechts, terug van links.',
+      'Kerngetallen tellen op als je een scherm opent: je volume, sets, records en badges.',
+      'Na een geleide sessie zie je je tijd en per oefening wat je deed (en wat je oversloeg).',
+    ],
+    fixes: [
+      'Het volume in "Sessie afronden" past weer op één regel.',
+      'De hele app kon soms een stukje opzij schuiven; dat kan niet meer.',
+    ],
+  },
   {
     version: '2.14',
     date: '8 december 2026',

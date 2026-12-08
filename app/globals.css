@@ -357,6 +357,9 @@ body {
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  /* clip i.p.v. hidden: de gloed steekt buiten beeld uit, en bij "hidden" kan
+     de browser de hele app dan opzij scrollen (focus, scrollIntoView) */
+  overflow: clip;
   letter-spacing: -0.01em;
 }
 
@@ -620,6 +623,23 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .go .anim-up, .go .anim-in, .go .anim-pop, .anim-sheet { animation: none !important; }
 }
+
+/* schermovergangen (View Transitions): alleen de inhoud schuift, kop en
+   onderbalk blijven staan. Richting via html[data-nav] (lib/nav.ts). */
+main.scroll { view-transition-name: page; }
+.nav { view-transition-name: nav; }
+::view-transition-group(nav) { animation: none; }
+::view-transition-group(page) { animation-duration: .3s; }
+html[data-nav="forward"]::view-transition-old(page) { animation: vt-out-left .3s var(--ease) both; }
+html[data-nav="forward"]::view-transition-new(page) { animation: vt-in-right .3s var(--ease) both; }
+html[data-nav="back"]::view-transition-old(page) { animation: vt-out-right .3s var(--ease) both; }
+html[data-nav="back"]::view-transition-new(page) { animation: vt-in-left .3s var(--ease) both; }
+@keyframes vt-in-right { from { transform: translateX(24%); opacity: 0; } }
+@keyframes vt-in-left { from { transform: translateX(-24%); opacity: 0; } }
+@keyframes vt-out-left { to { transform: translateX(-12%); opacity: 0; } }
+@keyframes vt-out-right { to { transform: translateX(12%); opacity: 0; } }
+/* tijdens een schuif-overgang geen extra fade-in van de inhoud erbovenop */
+html[data-nav] .go main .anim-in { animation: none; }
 
 /* heatmap cells */
 .cell { aspect-ratio: 1; border-radius: 5px; background: var(--surface-2); }

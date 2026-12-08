@@ -7,6 +7,7 @@ import WeeklyChart from './WeeklyChart'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 import { listIncomingRequests } from '@/lib/friends'
 import { countNewHighFives } from '@/lib/feed'
+import CountUp from '@/app/components/ui/CountUp'
 
 interface ProfileHubProps {
   currentUser: string
@@ -167,9 +168,9 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
     fetch()
   }, [currentUser, refreshTrigger])
 
-  const heroStats: { v: string; label: string; gold?: boolean }[] = [
-    { v: stats ? String(stats.streak) : '—', label: 'Dag-streak' },
-    { v: stats ? String(stats.prs) : '—', label: "PR's deze week", gold: true },
+  const heroStats: { v: number | null; label: string; gold?: boolean }[] = [
+    { v: stats ? stats.streak : null, label: 'Dag-streak' },
+    { v: stats ? stats.prs : null, label: "PR's deze week", gold: true },
   ]
 
   return (
@@ -200,7 +201,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
             <div key={s.label} style={{ display: 'contents' }}>
               {i > 0 && <div style={{ width: 1, background: 'var(--line)', margin: '2px 0' }} />}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
-                <span className="num" style={{ fontSize: 26, lineHeight: 1, color: s.gold ? 'var(--gold-text)' : 'var(--text)' }}>{s.v}</span>
+                <span className="num" style={{ fontSize: 26, lineHeight: 1, color: s.gold ? 'var(--gold-text)' : 'var(--text)' }}>{s.v === null ? '—' : <CountUp value={s.v} />}</span>
                 <span className="stat-label">{s.label}</span>
               </div>
             </div>

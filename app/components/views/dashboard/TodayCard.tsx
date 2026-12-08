@@ -7,7 +7,8 @@ import { todayLocal } from '@/lib/date'
 import { weekStart } from '@/lib/leaderboard'
 import type { SetData } from '@/app/types'
 import SessionTimer from '@/app/components/features/workout/SessionTimer'
-import { volume } from '@/lib/format'
+import { volume, nl } from '@/lib/format'
+import CountUp from '@/app/components/ui/CountUp'
 
 interface Props {
   currentUser: string
@@ -75,15 +76,15 @@ export default function TodayCard({ currentUser, selectedDate, weeklyGoal, refre
       <div className="today-stats">
         <div>
           <span className="stat-label">{isToday ? 'Vandaag' : `${d} ${MONTHS[m - 1].slice(0, 3)}`}</span>
-          <span className="num">{volume(vol).value}<small>{volume(vol).unit}</small></span>
+          <span className="num"><CountUp value={vol >= 1000 ? Math.round(vol / 100) / 10 : Math.round(vol)} format={n => nl(n, vol >= 1000 ? 1 : 0)} /><small>{volume(vol).unit}</small></span>
         </div>
         <div>
           <span className="stat-label">Sets</span>
-          <span className="num">{day?.sets ?? 0}</span>
+          <span className="num"><CountUp value={day?.sets ?? 0} /></span>
         </div>
         <div>
           <span className="stat-label">Tijd</span>
-          <span className="num">{day?.minutes ?? 0}<small>min</small></span>
+          <span className="num"><CountUp value={day?.minutes ?? 0} /><small>min</small></span>
         </div>
       </div>
 
