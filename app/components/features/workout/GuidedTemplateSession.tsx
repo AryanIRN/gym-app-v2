@@ -1,5 +1,6 @@
 'use client'
-import { useState, useEffect, useMemo, useRef, useEffectEvent } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 import { Reorder } from 'framer-motion'
 import { celebrate } from '@/lib/celebrate'
 import { haptic } from '@/lib/haptics'
@@ -80,6 +81,7 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
   const [warmupTarget, setWarmupTarget] = useState<string>('')
   const [showPRCard, setShowPRCard] = useState<{ exercise: string; weight: number; reps: number } | null>(null)
   const [showFinishSheet, setShowFinishSheet] = useState(false)
+  useBackHandler(showFinishSheet, () => setShowFinishSheet(false))
   const [minimized, setMinimized] = useState(false)
   const [elapsed, setElapsed] = useState(0)
 
@@ -111,17 +113,10 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
 
   // Android/browser "terug" tijdens de sessie: minimaliseren in plaats van de
   // app sluiten. Geminimaliseerd navigeert terug gewoon door de app.
-  const onBack = useEffectEvent((e: Event) => {
-    if (minimized) return
-    e.preventDefault()
+  useBackHandler(!minimized, () => {
     if (completed) onExit()   // samenvatting: terug = klaar
     else setMinimized(true)
   })
-  useEffect(() => {
-    const h = (e: Event) => onBack(e)
-    window.addEventListener('titan-back', h)
-    return () => window.removeEventListener('titan-back', h)
-  }, [])
 
   // Sessieklok: gerekend vanaf het starttijdstip, zodat hij klopt ook als de
   // telefoon de app pauzeert (scherm uit, andere app). Bij afronden opgeslagen.

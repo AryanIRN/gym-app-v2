@@ -1,7 +1,8 @@
 'use client'
-import { useState, useEffect, useRef, useCallback, useEffectEvent } from 'react'
+import { useState, useEffect, useRef, useCallback, useEffectEvent, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { parentOf, navDirection } from '@/lib/nav'
+import { handleBack, backStackSize, subscribeBackStack } from '@/lib/backStack'
 import { supabase } from '@/lib/supabase'
 import { applyModePref, readModePref } from '@/lib/theme'
 import type { Template } from '@/app/components/features/workout/GuidedTemplateSession'
@@ -49,14 +50,16 @@ export function useTitanData(currentUser: string | null) {
 
   // --- TERUGKNOP (Android/browser) ---
   // De views zijn geen routes, dus zonder dit sluit "terug" de hele app. Zolang
-  // er een scherm boven ons ligt (of een sessie loopt) staat er één extra
-  // history-entry klaar; "terug" vangt die op en gaat één niveau omhoog.
+  // er een scherm boven ons ligt, een pop-up open staat of een sessie loopt,
+  // staat er één extra history-entry klaar; "terug" vangt die op en sluit eerst
+  // de bovenste pop-up (lib/backStack), anders gaat het één niveau omhoog.
   const trapped = useRef(false)
   const ignoreNextPop = useRef(false)
   const sessionActive = activeTemplateSession !== null
+  const openOverlays = useSyncExternalStore(subscribeBackStack, backStackSize, () => 0)
 
   useEffect(() => {
-    const needTrap = sessionActive || parentOf(currentView) !== null
+    const needTrap = sessionActive || openOverlays > 0 || parentOf(currentView) !== null
     if (needTrap && !trapped.current) {
       window.history.pushState({ titanBack: true }, '')
       trapped.current = true
@@ -65,7 +68,7 @@ export function useTitanData(currentUser: string | null) {
       ignoreNextPop.current = true
       window.history.back()
     }
-  }, [currentView, sessionActive])
+  }, [currentView, sessionActive, openOverlays])
 
   const onPopState = useEffectEvent(() => {
     if (ignoreNextPop.current) { ignoreNextPop.current = false; return }
@@ -74,10 +77,8 @@ export function useTitanData(currentUser: string | null) {
       window.history.pushState({ titanBack: true }, '')
       trapped.current = true
     }
-    // Een open scherm-over-scherm (zoals de geleide sessie) mag "terug" eerst
-    // zelf afhandelen door preventDefault() te roepen.
-    const handled = !window.dispatchEvent(new Event('titan-back', { cancelable: true }))
-    if (handled) { retrap(); return }
+    // eerst de bovenste pop-up/sheet/sessie sluiten
+    if (handleBack()) { retrap(); return }
     const parent = parentOf(viewRef.current)
     if (parent) setCurrentView(parent)
     // een lopende sessie nooit per ongeluk wegvegen door de app te sluiten

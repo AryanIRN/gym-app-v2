@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Icon, TitanMark } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import SyncStatus from './SyncStatus'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface HeaderProps {
   currentUser: string
@@ -18,6 +19,7 @@ interface HeaderProps {
  */
 export default function TitanHeader({ currentUser, onSettings, onLogout, wordmark = 'TITAN' }: HeaderProps) {
   const [open, setOpen] = useState(false)
+  useBackHandler(open, () => setOpen(false))
   const menuRef = useRef<HTMLDivElement | null>(null)
   const confirm = useConfirm()
 

@@ -1,6 +1,7 @@
 'use client'
 import { createContext, useCallback, useContext, useState, ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface ConfirmOptions {
   title: string
@@ -28,6 +29,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     setResolver(null)
     setOpts(null)
   }
+
+  useBackHandler(opts !== null, () => close(false))
 
   return (
     <ConfirmContext.Provider value={confirm}>

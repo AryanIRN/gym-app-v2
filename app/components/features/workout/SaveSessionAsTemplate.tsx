@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { LogEntry } from '@/app/types'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface Props {
   currentUser: string
@@ -13,6 +14,7 @@ interface Props {
 
 export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
   const [isOpen, setIsOpen] = useState(false)
+  useBackHandler(isOpen, () => setIsOpen(false))
   const [name, setName] = useState('')
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)

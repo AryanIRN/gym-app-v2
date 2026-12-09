@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { Icon } from '@/app/components/ui/titan'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface Props {
   isOpen: boolean
@@ -23,6 +24,7 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
   const [categorie, setCategorie] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setIsSaving] = useState(false)
+  useBackHandler(isOpen, onCancel)
 
   // Bij openen (of een andere startnaam) het formulier verversen — tijdens het
   // renderen, zodat de modal nooit eerst met oude waarden verschijnt.

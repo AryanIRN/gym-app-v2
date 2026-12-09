@@ -1,6 +1,7 @@
 'use client'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { EmptyState } from '@/app/components/ui/titan'
+import { reportError } from '@/lib/errorReport'
 
 /**
  * Vangnet per scherm: als één scherm crasht, zie je een nette melding met
@@ -20,7 +21,9 @@ export function isChunkError(e: unknown): boolean {
 }
 
 /** Laatste fouten lokaal bewaren (max 10) — handig bij "hij deed raar". */
+/** Bewaart de fout lokaal (laatste 10) en meldt hem aan de eigenaar. */
 export function rememberError(e: unknown, where: string) {
+  reportError(e, where)
   try {
     const list = JSON.parse(localStorage.getItem(LOG_KEY) || '[]') as unknown[]
     const msg = e instanceof Error ? e.message : String(e)

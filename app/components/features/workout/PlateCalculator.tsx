@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface Props {
   targetWeight: number
@@ -72,6 +73,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
   const [bar, setBar] = useState(initial.bar)
   const [plates, setPlates] = useState<number[]>(initial.plates)
   const [configOpen, setConfigOpen] = useState(false)
+  useBackHandler(configOpen, () => setConfigOpen(false))
   // standaard ingeklapt; je keuze wordt onthouden
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(STORAGE_OPEN) !== '1' } catch { return true }

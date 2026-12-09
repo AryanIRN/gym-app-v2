@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.15'
+export const CHANGELOG_VERSION = '2.16'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.16',
+    date: '9 december 2026',
+    features: [
+      'De terugknop sluit eerst een open pop-up, menu of venster, en gaat pas daarna een scherm terug.',
+      'De statusbalk van je telefoon past bij je thema: in licht zie je de klok en batterij gewoon (nieuwe app-versie nodig).',
+      'Open je de app zonder internet, dan zie je een nette pagina met "Opnieuw proberen" (nieuwe app-versie nodig).',
+    ],
+    fixes: [
+      'Loopt er bij iemand iets mis, dan komt dat automatisch bij de maker terecht, zodat het sneller opgelost wordt.',
+    ],
+  },
   {
     version: '2.15',
     date: '8 december 2026',

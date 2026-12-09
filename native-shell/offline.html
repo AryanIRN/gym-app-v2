@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0B0D">
+<title>TITAN · geen verbinding</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #0B0B0D; color: #F5F5F6;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px 28px; text-align: center; overflow: hidden; position: relative; }
+  .wash { position: absolute; top: -140px; left: 50%; transform: translateX(-50%); width: 130%; height: 380px;
+    border-radius: 50%; background: rgba(79,124,255,0.42); filter: blur(90px); opacity: .5; pointer-events: none; }
+  .mark { width: 56px; height: 56px; margin-bottom: 28px; filter: drop-shadow(0 0 10px rgba(79,124,255,.45)); position: relative; }
+  h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 10px; position: relative; }
+  p { font-size: 15px; line-height: 1.5; color: #A6A6AE; margin: 0 0 28px; max-width: 300px; position: relative; }
+  button { position: relative; appearance: none; border: 0; border-radius: 16px; padding: 15px 28px; min-width: 220px;
+    font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1; color: #fff; background: #3D63E0; cursor: pointer; transition: transform .15s; }
+  button:active { transform: scale(.96); }
+  button[disabled] { opacity: .6; }
+  .hint { margin-top: 18px; font-size: 13px; color: #9696A0; min-height: 1.2em; position: relative; }
+</style>
+</head>
+<body>
+  <div class="wash"></div>
+  <svg class="mark" viewBox="0 0 64 64" fill="#4F7CFF" aria-hidden="true">
+    <rect x="7" y="17.5" width="50" height="6" rx="3"/>
+    <rect x="13" y="10.5" width="7.5" height="20" rx="3.4"/>
+    <rect x="43.5" y="10.5" width="7.5" height="20" rx="3.4"/>
+    <rect x="27.75" y="23" width="8.5" height="30" rx="4.25"/>
+  </svg>
+  <h1>Geen verbinding</h1>
+  <p>TITAN kan niet laden zonder internet. Heb je de app al eens geopend, dan werkt hij daarna ook offline.</p>
+  <button id="retry" type="button">Opnieuw proberen</button>
+  <div class="hint" id="hint" aria-live="polite"></div>
+<script>
+  // Zelfde adres als server.url in capacitor.config.ts
+  var APP_URL = 'https://gym-app-v2-rho.vercel.app/';
+  var btn = document.getElementById('retry');
+  var hint = document.getElementById('hint');
+  function retry() {
+    btn.disabled = true;
+    hint.textContent = 'Verbinden…';
+    window.location.replace(APP_URL);
+    setTimeout(function () { btn.disabled = false; hint.textContent = navigator.onLine ? '' : 'Nog steeds offline.'; }, 6000);
+  }
+  btn.addEventListener('click', retry);
+  // vanzelf opnieuw proberen zodra de telefoon weer verbinding heeft
+  window.addEventListener('online', retry);
+</script>
+</body>
+</html>

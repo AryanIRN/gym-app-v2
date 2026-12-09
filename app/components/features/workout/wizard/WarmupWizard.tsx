@@ -2,6 +2,7 @@
 
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface WarmupWizardProps {
   targetWeight: number
@@ -9,6 +10,7 @@ interface WarmupWizardProps {
 }
 
 export default function WarmupWizard({ targetWeight, onClose }: WarmupWizardProps) {
+  useBackHandler(true, onClose)
   const steps = [
       { label: 'Bar Warm Up',   pct: 0,    weight: 20, reps: 20 },
       { label: 'Flow Warm Up',  pct: 0.40, weight: Math.round((targetWeight * 0.40) / 2.5) * 2.5, reps: 10 },

@@ -20,6 +20,10 @@ run migrations/20261208_security_rls.sql
 run migrations/20261208_security_rls.sql   # tweede keer: moet idempotent zijn
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/rls_test.sql
 echo "✓ regels per gebruiker"
+run migrations/20261209_client_errors.sql
+run migrations/20261209_client_errors.sql   # idempotent
+psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/client_errors_test.sql
+echo "✓ foutrapportage"
 
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql
