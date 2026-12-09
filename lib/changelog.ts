@@ -20,6 +20,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     features: [
       'Je reis per oefening: open een oefening in de Codex en zie je weg van je eerste set, via elke grens die je doorbrak (door de 80, 90, 100 kg), naar je huidige record.',
       'TITAN voorspelt wanneer je de volgende grens haalt als je zo doorgaat, en zegt het eerlijk als je op een plateau zit.',
+      'Spierkaart op je profiel: zie op een lichaam welke spieren je deze week raakte, hoe hard, en welke je vergeet. Tik op een spier voor sets, volume en oefeningen.',
     ],
     fixes: [],
   },
