@@ -1196,3 +1196,61 @@ input.input-bare {
   .wr, .wr-rise, .wr-bar, .wr-emoji, .wr-blob, .wr-persona::before, .wr-persona-t, .wr-arrow, .wr-banner::after { animation: none !important; }
   .wr-blob { transition: none; }
 }
+
+/* ── Codex: je reis per oefening ─────────────────────────────────── */
+.jr-hero { margin: 14px 0 6px; }
+.jr-gain {
+  font-family: var(--font-num); font-weight: 700; font-size: 52px; line-height: .95; letter-spacing: -.01em;
+  background: linear-gradient(160deg, var(--text) 20%, var(--accent-2) 70%, var(--accent));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.jr-gain span { font-size: 20px; margin-left: 4px; }
+.jr-hero .sub b { color: var(--text); font-weight: 700; }
+.jr-pct {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+  color: var(--green-text); background: color-mix(in srgb, var(--green-text) 13%, transparent);
+}
+.jr-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.jr-row { display: flex; gap: 12px; }
+.jr-rail { position: relative; width: 22px; flex-shrink: 0; display: flex; justify-content: center; animation-delay: inherit; }
+/* lijn tussen de punten: vanaf het midden van deze stip naar de volgende */
+.jr-rail::before {
+  content: ''; position: absolute; top: 16px; bottom: -6px; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px;
+  background: linear-gradient(var(--accent-line), var(--accent));
+  transform-origin: top; animation: jr-draw .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: inherit;
+}
+.jr-record .jr-rail::before { background: none; border-left: 2px dashed var(--accent-line); width: 0; margin-left: -1px; }
+.jr-future .jr-rail::before { display: none; }
+@keyframes jr-draw { from { transform: scaleY(0); } }
+.jr-dot {
+  position: relative; z-index: 1; margin-top: 7px; width: 12px; height: 12px; border-radius: 999px;
+  background: var(--accent); box-shadow: 0 0 0 4px var(--surface), 0 0 12px var(--accent-glow);
+}
+.jr-start .jr-dot { background: var(--surface); border: 2px solid var(--text-3); box-shadow: 0 0 0 4px var(--surface); }
+.jr-record .jr-dot {
+  width: 18px; height: 18px; margin-top: 4px; background: var(--gold);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 18px var(--gold-glow, rgba(245,180,60,.45));
+}
+.jr-future .jr-dot {
+  width: 22px; height: 22px; margin-top: 2px; display: grid; place-items: center; color: var(--accent-text);
+  background: var(--surface); border: 2px dashed var(--accent-line); box-shadow: 0 0 0 4px var(--surface);
+  animation: jr-pulse 2.4s ease-in-out infinite;
+}
+@keyframes jr-pulse { 50% { border-color: var(--accent); box-shadow: 0 0 0 4px var(--surface), 0 0 16px var(--accent-glow); } }
+.jr-body { flex: 1; min-width: 0; padding-bottom: 18px; }
+.jr-future .jr-body { padding-bottom: 2px; }
+.jr-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.jr-title { font-family: var(--font-num); font-weight: 700; font-size: 21px; line-height: 1.15; color: var(--text); }
+.jr-start .jr-title { color: var(--text-2); }
+.jr-record .jr-title { color: var(--gold-text); font-size: 24px; }
+.jr-future .jr-title { color: var(--accent-text); }
+.jr-sub { font-size: 12.5px; color: var(--text-3); margin-top: 2px; line-height: 1.45; }
+.jr-tag {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-3); background: var(--surface-2);
+}
+.jr-tag.gold { color: var(--gold-text); background: var(--gold-soft, rgba(245,180,60,.14)); }
+@media (prefers-reduced-motion: reduce) {
+  .jr-rail::before, .jr-future .jr-dot { animation: none !important; }
+}

@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.17'
+export const CHANGELOG_VERSION = '2.18'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.18',
+    date: '9 december 2026',
+    features: [
+      'Je reis per oefening: open een oefening in de Codex en zie je weg van je eerste set, via elke grens die je doorbrak (door de 80, 90, 100 kg), naar je huidige record.',
+      'TITAN voorspelt wanneer je de volgende grens haalt als je zo doorgaat, en zegt het eerlijk als je op een plateau zit.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.17',
     date: '9 december 2026',

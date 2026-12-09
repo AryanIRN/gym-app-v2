@@ -7,6 +7,7 @@ import { Icon, Eyebrow, Delta, ScreenTitle, SubBack, SearchField } from '@/app/c
 import { nl } from '@/lib/format'
 import { shortDate } from '@/lib/date'
 import ChipScroll from '@/app/components/ui/ChipScroll'
+import ExerciseJourney from './ExerciseJourney'
 
 interface SessionSet {
   gewicht: number
@@ -388,7 +389,9 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         )}
       </div>
 
-      <div className="anim-up d3">
+      <ExerciseJourney sessions={ex.sessions} />
+
+      <div className="anim-up d4">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 12px' }}>
           <Eyebrow icon="clock">Alle sessies</Eyebrow>
           <span className="sub" style={{ color: 'var(--text-3)' }}>{newestFirst.length} {newestFirst.length === 1 ? 'sessie' : 'sessies'}</span>
