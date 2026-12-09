@@ -12,6 +12,7 @@ import ScheduledSession from '@/app/components/features/workout/ScheduledSession
 import CardioCard from '@/app/components/features/workout/CardioCard'
 import UnifiedCalendar from '@/app/components/views/dashboard/UnifiedCalendar'
 import TodayCard from '@/app/components/views/dashboard/TodayCard'
+import WrappedBanner from '@/app/components/features/wrapped/WrappedBanner'
 
 // Dynamic imports for the profile sub-views.
 const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
@@ -71,6 +72,8 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <p className="eyebrow" style={{ marginBottom: 6 }}>{todayLabel()}</p>
         <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
+
+      <WrappedBanner />
 
       <TodayCard
         currentUser={currentUser}

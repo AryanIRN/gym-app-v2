@@ -77,6 +77,40 @@ test('geleide sessie: set invullen, afronden en tijd opslaan', async ({ app }) =
   expect(logs.map(l => l.oefening_naam)).toContain('Bench Press')
 })
 
+test('Wrapped: verhaal loopt vanzelf door, deelkaart en terugknop', async ({ app }) => {
+  await nav(app, 'Profiel')
+  await app.getByText(/^Wrapped \d{4}$/).click()
+  const story = app.getByRole('dialog', { name: /TITAN Wrapped/ })
+  await expect(story).toBeVisible()
+  await expect(story.getByText('Tik om te beginnen')).toBeVisible()
+
+  // het intro gaat vanzelf door naar de eerste dia (of naar "nog niks gelogd"
+  // als de testdata net buiten het Wrapped-jaar valt, begin januari)
+  const first = story.getByText(/^(Trainingsdagen|Nog niks gelogd dit jaar)$/)
+  await expect(first).toBeVisible({ timeout: 8000 })
+
+  if (await story.getByText('Trainingsdagen', { exact: true }).count()) {
+    await expect(story.locator('.wr-lead').first()).toContainText('dagen stond je in de gym')
+    // tik rechts = verder, tik links = terug
+    const box = (await story.boundingBox())!
+    await app.mouse.click(box.width * 0.8, box.height * 0.6)
+    await expect(story.getByText('Trainingsdagen', { exact: true })).toHaveCount(0)
+    await app.mouse.click(box.width * 0.1, box.height * 0.6)
+    await expect(story.getByText('Trainingsdagen', { exact: true })).toBeVisible()
+    for (let i = 0; i < 12 && !(await story.locator('.wr-share').count()); i++) {
+      await app.keyboard.press('ArrowRight')
+      await app.waitForTimeout(150)
+    }
+    await expect(story.getByRole('img', { name: /Jouw TITAN Wrapped/ })).toBeVisible()
+    await expect(story.getByRole('button', { name: 'Delen' })).toBeEnabled()
+  }
+
+  // terug sluit het verhaal, het profiel blijft staan
+  await app.goBack()
+  await expect(story).toHaveCount(0)
+  await expect(app.getByText(/^Wrapped \d{4}$/)).toBeVisible()
+})
+
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()

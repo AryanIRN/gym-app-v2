@@ -8,6 +8,7 @@ import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/fe
 import { listIncomingRequests } from '@/lib/friends'
 import { countNewHighFives } from '@/lib/feed'
 import CountUp from '@/app/components/ui/CountUp'
+import { openWrapped, wrappedYear } from '@/lib/wrapped'
 
 interface ProfileHubProps {
   currentUser: string
@@ -65,6 +66,7 @@ const GROUPS: { title: string; icon: string; items: Entry[] }[] = [
     { ic: 'trophy',   label: 'Ranglijst',       desc: 'Wie tilt het meest?',              view: 'profile-leaderboard', tone: 'accent' },
   ] },
   { title: 'Prestaties', icon: 'award', items: [
+    { ic: 'sparkles', label: `Wrapped ${wrappedYear()}`, desc: 'Jouw jaar in één verhaal', view: '#wrapped', tone: 'accent' },
     { ic: 'trophy',   label: 'Records',         desc: 'Hall of Fame',             view: 'profile-prs', tone: 'gold' },
     { ic: 'award',    label: 'Badges',          desc: 'Prestaties en mijlpalen',  view: 'profile-badges', tone: 'gold' },
     { ic: 'book',     label: 'Oefeningen',      desc: 'Codex en progressie',      view: 'profile-codex' },
@@ -243,7 +245,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
                 tone={it.tone}
                 title={it.label}
                 meta={it.desc}
-                onClick={() => setCurrentView(it.view)}
+                onClick={() => (it.view === '#wrapped' ? openWrapped() : setCurrentView(it.view))}
                 right={it.view === 'profile-friends' && requestCount > 0
                   ? <span className="count-badge" aria-label={`${requestCount} vriendverzoeken`}>{requestCount > 9 ? '9+' : requestCount}</span>
                   : it.view === 'profile-feed' && newFives > 0

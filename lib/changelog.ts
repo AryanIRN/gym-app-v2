@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.16'
+export const CHANGELOG_VERSION = '2.17'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,15 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.17',
+    date: '9 december 2026',
+    features: [
+      'TITAN Wrapped: je jaar onder de stang als verhaal. Je trainingsdagen, tonnage, favoriete oefening, zwaarste lift, records, je ritme, hoe je het deed tegen je vrienden en jouw TITAN-type.',
+      'Deel je jaar als kaart in je story of in de groepsapp. Te vinden op het startscherm en in je profiel.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.16',
     date: '9 december 2026',
