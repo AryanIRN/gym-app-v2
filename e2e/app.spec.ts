@@ -103,12 +103,22 @@ test('Wrapped: verhaal loopt vanzelf door, deelkaart en terugknop', async ({ app
     }
     await expect(story.getByRole('img', { name: /Jouw TITAN Wrapped/ })).toBeVisible()
     await expect(story.getByRole('button', { name: 'Delen' })).toBeEnabled()
+    await story.getByRole('button', { name: 'Opnieuw bekijken' }).tap()
+    await expect(story.getByText('Trainingsdagen', { exact: true })).toBeVisible()
   }
 
   // terug sluit het verhaal, het profiel blijft staan
   await app.goBack()
   await expect(story).toHaveCount(0)
   await expect(app.getByText(/^Wrapped \d{4}$/)).toBeVisible()
+
+  // in het seizoen blijft Wrapped op home staan om opnieuw te bekijken
+  const m = new Date().getMonth()
+  if (m === 11 || m === 0) {
+    await app.goBack() // profiel → home
+    await app.getByRole('button', { name: /opnieuw$/ }).click()
+    await expect(story).toBeVisible()
+  }
 })
 
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
