@@ -28,7 +28,7 @@ async function fetchRows(period: Period, onlyBench: boolean): Promise<Row[]> {
     let q = supabase.from('logs').select('username, datum, oefening_naam, sets_data, notitie')
       .order('datum', { ascending: true }).range(from, from + PAGE - 1)
     if (period === 'week') q = q.gte('datum', weekStart())
-    if (onlyBench) q = q.ilike('oefening_naam', '%bench%')
+    if (onlyBench) q = q.ilike('oefening_naam', '%bench press%')
     const { data, error } = await q
     if (error || !data) break
     all.push(...(data as Row[]))

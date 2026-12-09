@@ -39,6 +39,7 @@ type Rule = [RegExp, MuscleId[], MuscleId[]]
 
 // Volgorde telt: specifiek vóór algemeen (leg curl vóór curl, reverse fly vóór fly…).
 const RULES: Rule[] = [
+  [/treadmill|loopband|stairmaster|trap ?machine|fiets|bike|cycling|elliptical|crosstrainer|hardlop|\brun/, [], []],
   [/back ext|hyperext|superman|rugstrek/, ['lowerBack'], ['glutes', 'hamstrings']],
   [/hip thrust|glute|bridge|\bbil|abduct/, ['glutes'], ['hamstrings']],
   [/romanian|\brdl\b|stiff|good ?morning/, ['hamstrings', 'glutes'], ['lowerBack']],
@@ -46,22 +47,23 @@ const RULES: Rule[] = [
   [/leg ?curl|hamstring|nordic/, ['hamstrings'], []],
   [/leg ?ext|been ?strek/, ['quads'], []],
   [/clean|snatch|jerk|thruster/, ['quads', 'glutes', 'delts'], ['traps', 'hamstrings']],
-  [/squat|kniebuig|leg ?press|beenpers|lunge|split|step.?up|hack|goblet|pistol|uitval/, ['quads', 'glutes'], ['hamstrings']],
   [/calf|kuit/, ['calves'], []],
-  [/pull.?up|chin.?up|optrek|lat.?pull|pull.?down|pullover/, ['lats'], ['biceps', 'rearDelts']],
+  [/squat|kniebuig|leg ?press|beenpers|lunge|split|step.?up|hack|goblet|pistol|uitval/, ['quads', 'glutes'], ['hamstrings']],
+  [/pull.?up|chin.?up|optrek|lat.?pull|pull.?down|pullover|cable pull/, ['lats'], ['biceps', 'rearDelts']],
   [/face.?pull|rear delt|reverse (fly|pec)|achterkant schouder/, ['rearDelts'], ['traps']],
+  [/upright/, ['delts', 'traps'], []],
   [/row|roei|t-?bar|pendlay/, ['lats', 'traps'], ['biceps', 'rearDelts']],
   [/shrug/, ['traps'], ['forearms']],
   [/lateral|side raise|zijwaarts|upright/, ['delts'], ['traps']],
   [/front raise/, ['delts'], []],
+  [/tricep|push.?down|skull|french|kickback|close.?grip|extension/, ['triceps'], []],
   [/overhead|\bohp\b|military|shoulder|schouder|arnold|push press|landmine/, ['delts'], ['triceps', 'traps']],
   [/leg raise|knee raise|toes to bar|hanging/, ['abs'], ['obliques']],
   [/oblique|russian twist|woodchop|side plank|pallof|zijbuik/, ['obliques'], ['abs']],
   [/crunch|sit.?up|plank|\babs?\b|buik|rollout|hollow|v.?up|dead ?bug/, ['abs'], ['obliques']],
+  [/forearm|fore arm|voorarm|onderarm|wrist|farmer/, ['forearms'], ['traps']],
   [/hammer/, ['biceps', 'forearms'], []],
   [/curl|bicep/, ['biceps'], ['forearms']],
-  [/tricep|push.?down|skull|french|kickback|close.?grip|extension/, ['triceps'], []],
-  [/wrist|grip|farmer|onderarm/, ['forearms'], ['traps']],
   [/fly|flye|pec ?deck|crossover|cable cross|vlinder/, ['chest'], ['delts']],
   [/\bdips?\b/, ['chest', 'triceps'], ['delts']],
   [/bench|bankdruk|chest|borst|push.?up|opdruk|incline|decline|floor press|press/, ['chest'], ['triceps', 'delts']],
@@ -80,6 +82,7 @@ const BY_CATEGORY: Record<string, MuscleHit> = {
 /** Welke spieren een oefening raakt. Leeg als hij niet te herkennen is (bv. cardio). */
 export function musclesFor(naam: string, categorie?: string | null): MuscleHit {
   const n = ` ${naam.toLowerCase().trim()} `
+  if ((categorie ?? '').toLowerCase().trim() === 'cardio') return { primary: [], secondary: [] }
   for (const [re, primary, secondary] of RULES) {
     if (re.test(n)) return { primary, secondary }
   }

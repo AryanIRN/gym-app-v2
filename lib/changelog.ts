@@ -22,7 +22,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       'TITAN voorspelt wanneer je de volgende grens haalt als je zo doorgaat, en zegt het eerlijk als je op een plateau zit.',
       'Spierkaart op je profiel: zie op een lichaam welke spieren je deze week raakte, hoe hard, en welke je vergeet. Tik op een spier voor sets, volume en oefeningen.',
     ],
-    fixes: [],
+    fixes: [
+      'Opgeschoonde oefeningenlijst: dubbele en verkeerd gespelde oefeningen zijn samengevoegd, met al je geschiedenis erbij. Alle namen volgen nu hetzelfde patroon, bv. "Shoulder Press (Dumbbell)".',
+      'Een nieuwe oefening toevoegen die al bestaat (ook met een andere schrijfwijze) kan niet meer; je krijgt de bestaande te zien.',
+    ],
   },
   {
     version: '2.17',

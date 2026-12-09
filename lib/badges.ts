@@ -86,7 +86,7 @@ export function computeBadgeStats(
       }
       if (r > maxReps) maxReps = r
       if (w > maxWeight) maxWeight = w
-      if (key.includes('bench') && w > maxBench) maxBench = w
+      if (key.includes('bench press') && w > maxBench) maxBench = w
       const prev = runMax.get(key) || 0
       if (w > prev) {
         if (prev > 0) prCount++
