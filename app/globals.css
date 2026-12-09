@@ -1196,3 +1196,129 @@ input.input-bare {
   .wr, .wr-rise, .wr-bar, .wr-emoji, .wr-blob, .wr-persona::before, .wr-persona-t, .wr-arrow, .wr-banner::after { animation: none !important; }
   .wr-blob { transition: none; }
 }
+
+/* ── Codex: je reis per oefening ─────────────────────────────────── */
+.jr-hero { margin: 14px 0 6px; }
+.jr-gain {
+  font-family: var(--font-num); font-weight: 700; font-size: 52px; line-height: .95; letter-spacing: -.01em;
+  background: linear-gradient(160deg, var(--text) 20%, var(--accent-2) 70%, var(--accent));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.jr-gain span { font-size: 20px; margin-left: 4px; }
+.jr-hero .sub b { color: var(--text); font-weight: 700; }
+.jr-pct {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+  color: var(--green-text); background: color-mix(in srgb, var(--green-text) 13%, transparent);
+}
+.jr-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.jr-row { display: flex; gap: 12px; }
+.jr-rail { position: relative; width: 22px; flex-shrink: 0; display: flex; justify-content: center; animation-delay: inherit; }
+/* lijn tussen de punten: vanaf het midden van deze stip naar de volgende */
+.jr-rail::before {
+  content: ''; position: absolute; top: 16px; bottom: -6px; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px;
+  background: linear-gradient(var(--accent-line), var(--accent));
+  transform-origin: top; animation: jr-draw .7s cubic-bezier(.2,.8,.2,1) both; animation-delay: inherit;
+}
+.jr-record .jr-rail::before { background: none; border-left: 2px dashed var(--accent-line); width: 0; margin-left: -1px; }
+.jr-future .jr-rail::before { display: none; }
+@keyframes jr-draw { from { transform: scaleY(0); } }
+.jr-dot {
+  position: relative; z-index: 1; margin-top: 7px; width: 12px; height: 12px; border-radius: 999px;
+  background: var(--accent); box-shadow: 0 0 0 4px var(--surface), 0 0 12px var(--accent-glow);
+}
+.jr-start .jr-dot { background: var(--surface); border: 2px solid var(--text-3); box-shadow: 0 0 0 4px var(--surface); }
+.jr-record .jr-dot {
+  width: 18px; height: 18px; margin-top: 4px; background: var(--gold);
+  box-shadow: 0 0 0 4px var(--surface), 0 0 18px var(--gold-glow, rgba(245,180,60,.45));
+}
+.jr-future .jr-dot {
+  width: 22px; height: 22px; margin-top: 2px; display: grid; place-items: center; color: var(--accent-text);
+  background: var(--surface); border: 2px dashed var(--accent-line); box-shadow: 0 0 0 4px var(--surface);
+  animation: jr-pulse 2.4s ease-in-out infinite;
+}
+@keyframes jr-pulse { 50% { border-color: var(--accent); box-shadow: 0 0 0 4px var(--surface), 0 0 16px var(--accent-glow); } }
+.jr-body { flex: 1; min-width: 0; padding-bottom: 18px; }
+.jr-future .jr-body { padding-bottom: 2px; }
+.jr-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.jr-title { font-family: var(--font-num); font-weight: 700; font-size: 21px; line-height: 1.15; color: var(--text); }
+.jr-start .jr-title { color: var(--text-2); }
+.jr-record .jr-title { color: var(--gold-text); font-size: 24px; }
+.jr-future .jr-title { color: var(--accent-text); }
+.jr-sub { font-size: 12.5px; color: var(--text-3); margin-top: 2px; line-height: 1.45; }
+.jr-tag {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 6px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--text-3); background: var(--surface-2);
+}
+.jr-tag.gold { color: var(--gold-text); background: var(--gold-soft, rgba(245,180,60,.14)); }
+@media (prefers-reduced-motion: reduce) {
+  .jr-rail::before, .jr-future .jr-dot { animation: none !important; }
+}
+
+/* ── Spierkaart ──────────────────────────────────────────────────── */
+.bm-fig { display: block; overflow: visible; }
+.bm-sil { fill: var(--surface-2); }
+.bm-m path { fill: var(--surface-3); stroke: var(--surface); stroke-width: .9; stroke-linejoin: round; transition: fill .6s var(--ease), stroke .2s; }
+.bm-m.l1 path { fill: color-mix(in srgb, var(--accent) 40%, var(--surface-3)); }
+.bm-m.l2 path { fill: color-mix(in srgb, var(--accent) 64%, var(--surface-3)); }
+.bm-m.l3 path { fill: color-mix(in srgb, var(--accent) 86%, var(--surface-3)); }
+.bm-m.l4 path { fill: var(--accent-2); }
+.bm-m.l4 { filter: drop-shadow(0 0 4px var(--accent-glow)); }
+.bm-m.l1, .bm-m.l2, .bm-m.l3, .bm-m.l4 { animation: bm-in .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms + 120ms); }
+.bm-m.hot path { animation: bm-hot 2.2s ease-in-out infinite; }
+.bm-m.sel path { stroke: var(--text); stroke-width: 1.6; }
+.bm-m[role="button"] { cursor: pointer; outline: none; }
+.bm-m[role="button"]:focus-visible path { stroke: var(--accent-text); stroke-width: 2; }
+@keyframes bm-in { from { opacity: .25; } }
+@keyframes bm-hot { 50% { opacity: .55; } }
+
+.mm-card { width: 100%; text-align: left; color: var(--text); font-family: var(--font-ui); cursor: pointer; display: block; }
+.mm-head { display: flex; justify-content: space-between; align-items: center; }
+.mm-row { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+.mm-figs { display: flex; gap: 4px; flex-shrink: 0; }
+.mm-info { flex: 1; min-width: 0; }
+.mm-top { font-family: var(--font-num); font-weight: 700; font-size: 26px; line-height: 1.05; margin-top: 3px; color: var(--text); }
+.mm-next { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--text-2); padding-top: 7px; margin-top: 7px; border-top: 1px solid var(--line); }
+.mm-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mm-next b { color: var(--text); font-size: 15px; }
+.mm-missed { display: flex; align-items: center; gap: 7px; margin-top: 14px; padding: 9px 12px; border-radius: 12px; font-size: 12.5px; font-weight: 600; color: var(--gold-text); background: var(--gold-soft, rgba(245,180,60,.12)); }
+
+.mm-stage { scroll-margin-top: 90px; }
+.mm-big { display: flex; justify-content: center; gap: 10px; }
+.mm-big figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mm-big figcaption { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--text-3); }
+.mm-legend { display: flex; justify-content: center; align-items: center; gap: 11px; flex-wrap: wrap; margin-top: 14px; font-size: 11.5px; color: var(--text-2); }
+.mm-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.mm-legend-u { color: var(--text-3); }
+.mm-hint { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; color: var(--text-3); font-size: 11.5px; }
+.mm-sw { display: inline-block; width: 11px; height: 11px; border-radius: 4px; flex-shrink: 0; background: var(--surface-3); }
+.mm-sw.l1 { background: color-mix(in srgb, var(--accent) 40%, var(--surface-3)); }
+.mm-sw.l2 { background: color-mix(in srgb, var(--accent) 64%, var(--surface-3)); }
+.mm-sw.l3 { background: color-mix(in srgb, var(--accent) 86%, var(--surface-3)); }
+.mm-sw.l4 { background: var(--accent-2); box-shadow: 0 0 6px var(--accent-glow); }
+.mm-sw.hot { animation: bm-hot 2.2s ease-in-out infinite; }
+
+.mm-detail { margin-top: 14px; padding: 14px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--accent-line); }
+.mm-detail-h { display: flex; justify-content: space-between; align-items: center; }
+.mm-detail-h .mm-top { margin: 0; }
+.mm-x { width: 28px; height: 28px; border-radius: 999px; border: none; display: grid; place-items: center; background: var(--surface-3); color: var(--text-2); cursor: pointer; }
+.mm-detail-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.mm-detail-stats .num { font-size: 19px; margin-top: 3px; }
+.mm-ex { list-style: none; margin: 10px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.mm-ex li { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--text); }
+.mm-ex b { color: var(--text-2); font-size: 13px; }
+.mm-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+
+.mm-li { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 4px; background: none; border: none; border-bottom: 1px solid var(--line); color: var(--text); font-family: var(--font-ui); cursor: pointer; text-align: left; }
+.mm-li:last-child { border-bottom: none; }
+.mm-li.on { background: var(--accent-soft); border-radius: 12px; }
+.mm-li-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mm-li-t { font-weight: 600; font-size: 14.5px; }
+.mm-li-s { font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+.mm-bar { width: 64px; height: 6px; border-radius: 6px; background: var(--surface-2); overflow: hidden; flex-shrink: 0; }
+.mm-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.mm-bar span.l1 { background: color-mix(in srgb, var(--accent) 45%, var(--surface-3)); }
+.mm-li-n { width: 34px; text-align: right; font-size: 16px; }
+@media (prefers-reduced-motion: reduce) {
+  .bm-m, .bm-m path, .mm-sw.hot { animation: none !important; }
+}

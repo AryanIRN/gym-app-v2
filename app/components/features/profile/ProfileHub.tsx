@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, IconBadge, SectionHead, ListRow, Ring } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
+import MuscleCard from './MuscleCard'
 import { DEFAULT_WAR_ROOM_CONFIG, fetchWarRoomConfig } from '@/app/components/features/workout/RoadTo180/config'
 import { listIncomingRequests } from '@/lib/friends'
 import { countNewHighFives } from '@/lib/feed'
@@ -210,6 +211,9 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
           ))}
         </div>
       </div>
+
+      {/* ── Spierkaart: wat heb je deze week geraakt (en wat vergeten) ── */}
+      <MuscleCard currentUser={currentUser} refreshTrigger={refreshTrigger} onOpen={() => setCurrentView('profile-muscles')} />
 
       {/* ── Weekly chart with metric toggle (reskinned separately) ── */}
       <WeeklyChart currentUser={currentUser} refreshTrigger={refreshTrigger} />

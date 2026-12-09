@@ -121,6 +121,25 @@ test('Wrapped: verhaal loopt vanzelf door, deelkaart en terugknop', async ({ app
   }
 })
 
+test('spierkaart: kaart op profiel, spier aantikken, terug', async ({ app }) => {
+  await nav(app, 'Profiel')
+  const card = app.getByRole('button', { name: 'Open je spierkaart' })
+  await expect(card).toContainText('Spieren')
+  await card.click()
+  await expect(app.getByRole('heading', { name: 'Spierkaart' })).toBeVisible()
+
+  // borst via de lijst: detail toont de bench press van 2 dagen geleden
+  await app.locator('.mm-li', { hasText: 'Borst' }).click()
+  const detail = app.getByRole('status').filter({ hasText: 'Borst' })
+  await expect(detail).toContainText('Bench Press')
+  await detail.getByRole('button', { name: 'Sluiten' }).click()
+  await expect(detail).toHaveCount(0)
+
+  await app.goBack()
+  await expect(app.getByRole('heading', { name: 'Spierkaart' })).toHaveCount(0)
+  await expect(card).toBeVisible()
+})
+
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()
