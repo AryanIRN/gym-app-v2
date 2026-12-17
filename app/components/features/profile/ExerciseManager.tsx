@@ -108,6 +108,9 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
         .eq('username', currentUser).ilike('oefening_naam', nameMatch(original.naam))
       if (myTemplateIds.length) await supabase.from('template_oefeningen').update({ oefening_naam: newName })
         .in('template_id', myTemplateIds).ilike('oefening_naam', nameMatch(original.naam))
+      // je afstelling van die machine gaat mee
+      await supabase.from('machine_settings').update({ oefening_naam: newName })
+        .eq('username', currentUser).ilike('oefening_naam', nameMatch(original.naam))
     }
     if (newCat !== original.categorie) {
       await supabase.from('logs').update({ categorie: newCat }).eq('username', currentUser).eq('oefening_naam', newName)

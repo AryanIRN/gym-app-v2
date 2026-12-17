@@ -140,6 +140,40 @@ test('spierkaart: kaart op profiel, spier aantikken, terug', async ({ app }) => 
   await expect(card).toBeVisible()
 })
 
+test('afstelling per machine: opslaan, terugzien en aanpassen', async ({ app }) => {
+  await app.getByText('Zelf loggen', { exact: true }).click()
+  await app.getByLabel('Oefening').fill('Leg Ext')
+  await app.getByRole('button', { name: /Leg Extension \(Machine\)/ }).click()
+
+  // nog niks opgeslagen: knop met de plekken van deze machine
+  await app.getByRole('button', { name: /Afstelling opslaan/ }).click()
+  const sheet = app.getByRole('dialog', { name: /Afstelling Leg Extension/ })
+  await expect(sheet.getByRole('textbox', { name: 'Plek' })).toHaveCount(3) // rugleuning, pad, bereik
+  for (let i = 0; i < 4; i++) await sheet.getByRole('button', { name: 'Rugleuning hoger' }).click()
+  await sheet.getByRole('textbox', { name: 'Pad stand' }).fill('6')
+  await sheet.getByRole('button', { name: 'Opslaan' }).click()
+  await expect(sheet).toHaveCount(0)
+
+  await expect.poll(async () => (await received(app)).filter(r => r.table === 'machine_settings').length).toBe(1)
+  const [row] = (await received(app)).find(r => r.table === 'machine_settings')!.rows
+  expect(row.oefening_naam).toBe('Leg Extension (Machine)')
+  expect(row.settings).toEqual([{ label: 'Rugleuning', value: '4' }, { label: 'Pad', value: '6' }]) // lege "bereik" valt weg
+
+  // strook toont de stand; tikken opent hem weer, terugknop sluit
+  const strip = app.getByRole('button', { name: /Afstelling: Rugleuning 4 · Pad 6/ })
+  await expect(strip).toBeVisible()
+  await strip.click()
+  await expect(sheet.getByRole('textbox', { name: 'Rugleuning stand' })).toHaveValue('4')
+  await app.goBack()
+  await expect(sheet).toHaveCount(0)
+  await expect(strip).toBeVisible()
+
+  // vrije gewichten krijgen geen afstelling
+  await app.getByLabel('Oefening', { exact: true }).fill('Dead')
+  await app.getByRole('button', { name: /Deadlift/ }).first().click()
+  await expect(app.getByRole('button', { name: /Afstelling/ })).toHaveCount(0)
+})
+
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()
