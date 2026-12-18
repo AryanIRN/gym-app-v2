@@ -56,6 +56,12 @@ export const ICON_PATHS: Record<string, string> = {
   grip: '<circle cx="9" cy="6" r="1.3" fill="currentColor"/><circle cx="15" cy="6" r="1.3" fill="currentColor"/><circle cx="9" cy="12" r="1.3" fill="currentColor"/><circle cx="15" cy="12" r="1.3" fill="currentColor"/><circle cx="9" cy="18" r="1.3" fill="currentColor"/><circle cx="15" cy="18" r="1.3" fill="currentColor"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   lock: '<rect x="4" y="10.5" width="16" height="10.5" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+  // cardio-apparaten (zijaanzicht)
+  treadmill: '<rect x="2" y="16" width="15" height="4" rx="2"/><path d="M15.5 16 19 4.5"/><path d="M17 4.5h4.5"/><path d="M17.5 10h-4"/>',
+  stairs: '<path d="M3 20h4.5v-4.5H12V11h4.5V6.5H21"/>',
+  bike: '<path d="M5 20h14"/><path d="M8 20l3-8"/><circle cx="15" cy="15.5" r="3.5"/><path d="M11 12l-1.5-5h-3M9.5 7l7 1.5M16.5 8.5 18 5h2.5"/>',
+  elliptical: '<ellipse cx="12" cy="18.5" rx="8.5" ry="2.5"/><path d="M8.5 16 11 4.5M15.5 16 13 4.5"/><path d="M9.5 4.5h5"/>',
+  rower: '<path d="M2 19h20"/><circle cx="5.5" cy="13.5" r="3.5"/><rect x="12" y="15.5" width="5" height="3.5" rx="1.2"/><path d="M9 13.5h5"/>',
   userPlus: '<circle cx="10" cy="8" r="4"/><path d="M2 21a8 8 0 0 1 13.5-5.8"/><path d="M19 14v6M16 17h6"/>',
 }
 

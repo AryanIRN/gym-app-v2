@@ -5,6 +5,7 @@
  * De logs komen binnen over de hele geschiedenis t/m het gekozen jaar
  * (chronologisch), zodat PR's in dat jaar tegen alles van daarvoor tellen.
  */
+import { favoriteCardio } from '@/lib/cardio'
 import type { SetData } from '@/app/types'
 import { nameKey } from '@/lib/logs'
 import { isWarmupSet, toNumber } from '@/lib/stats'
@@ -16,7 +17,7 @@ export interface WrappedLog {
   sets_data: SetData[] | null
 }
 export interface WrappedSession { datum: string; duration_sec: number | null }
-export interface WrappedCardio { datum: string; duur_min: number | null }
+export interface WrappedCardio { datum: string; duur_min: number | null; soort?: string | null }
 
 export type TimeOfDay = 'ochtend' | 'middag' | 'avond' | 'nacht'
 export interface Comparison { emoji: string; count: number; label: string }
@@ -35,6 +36,8 @@ export interface WrappedStats {
   minutes: number | null
   cardioDays: number
   cardioMinutes: number
+  /** meest gedane cardio-apparaat (naam), null als onbekend */
+  cardioTop: string | null
   exercises: number
   topExercise: { naam: string; sets: number; days: number } | null
   heaviest: { naam: string; weight: number; reps: number; datum: string } | null
@@ -263,6 +266,7 @@ export function computeWrapped(
     minutes,
     cardioDays: new Set(yearCardio.map(c => c.datum)).size,
     cardioMinutes: yearCardio.reduce((s, c) => s + (c.duur_min ?? 0), 0),
+    cardioTop: yearCardio.some(c => c.soort) ? favoriteCardio(yearCardio)?.naam ?? null : null,
     exercises: exSets.size,
     topExercise,
     heaviest,

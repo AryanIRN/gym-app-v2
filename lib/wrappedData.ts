@@ -39,7 +39,7 @@ export async function loadWrapped(user: string, year: number): Promise<WrappedDa
     fetchAllLogs<WrappedLog>(user, 'oefening_naam, datum, created_at, sets_data', q => q.lte('datum', to)),
     supabase.from('workout_sessions').select('datum, duration_sec').eq('username', user).gte('datum', from).lte('datum', to).limit(2000)
       .then(r => (r.data ?? []) as WrappedSession[], () => []),
-    supabase.from('cardio_logs').select('datum, duur_min').eq('username', user).gte('datum', from).lte('datum', to).limit(1000)
+    supabase.from('cardio_logs').select('datum, duur_min, soort').eq('username', user).gte('datum', from).lte('datum', to).limit(1000)
       .then(r => (r.data ?? []) as WrappedCardio[], () => []),
     listFriends(user).catch(() => []),
   ])

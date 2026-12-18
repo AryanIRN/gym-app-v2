@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.19'
+export const CHANGELOG_VERSION = '2.20'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,16 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.20',
+    date: '18 december 2026',
+    features: [
+      'Cardio per apparaat: kies loopband, stairmaster, fiets, crosstrainer of roeimachine. Elk apparaat vraagt zijn eigen cijfers (helling en km/u, niveau, weerstand, meters).',
+      'Meerdere cardio-sessies op één dag, bv. eerst stairmaster en dan loopband, met je totaal erboven.',
+      'Een nieuwe sessie begint met je cijfers van de vorige keer op dat apparaat. TITAN rekent je afstand op de loopband en je tempo per 500 m op de roeimachine uit.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.19',
     date: '17 december 2026',

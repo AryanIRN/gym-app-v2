@@ -28,6 +28,10 @@ run migrations/20261217_machine_settings.sql
 run migrations/20261217_machine_settings.sql   # idempotent
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/machine_settings_test.sql
 echo "✓ afstelling per machine"
+run migrations/20261218_cardio_types.sql
+run migrations/20261218_cardio_types.sql   # idempotent
+psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/cardio_types_test.sql
+echo "✓ cardio-soorten"
 
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql

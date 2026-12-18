@@ -174,6 +174,35 @@ test('afstelling per machine: opslaan, terugzien en aanpassen', async ({ app }) 
   await expect(app.getByRole('button', { name: /Afstelling/ })).toHaveCount(0)
 })
 
+test('cardio per apparaat: twee sessies op één dag', async ({ app }) => {
+  const card = app.locator('.card', { has: app.locator('.row-title', { hasText: /^Cardio$/ }) })
+  await card.scrollIntoViewIfNeeded()
+  await card.getByRole('button', { name: 'Stairmaster toevoegen' }).click()
+  const sheet = app.getByRole('dialog', { name: /^Cardio: / })
+  await expect(sheet.getByRole('textbox')).toHaveCount(2) // minuten + niveau
+  await sheet.getByRole('button', { name: '15 min' }).click()
+  await sheet.getByRole('textbox', { name: 'Niveau' }).fill('8')
+  await sheet.getByRole('button', { name: 'Stairmaster opslaan' }).click()
+  await expect(sheet).toHaveCount(0)
+  await expect(card.getByText('Stairmaster · 15 min')).toBeVisible()
+
+  // tweede sessie, ander apparaat: andere velden
+  await card.getByRole('button', { name: /Sessie/ }).click()
+  await sheet.getByRole('radio', { name: 'Loopband' }).click()
+  await expect(sheet.getByRole('textbox')).toHaveCount(3) // minuten, km/u, helling
+  await sheet.getByRole('textbox', { name: 'Minuten' }).fill('20')
+  await sheet.getByRole('textbox', { name: 'Km/u' }).fill('5,5')
+  await expect(sheet.getByText('≈ 1,8 km')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Loopband opslaan' }).click()
+  await expect(card.getByText('2 sessies · 35 min')).toBeVisible()
+
+  const rows = (await received(app)).filter(r => r.table === 'cardio_logs').flatMap(r => r.rows)
+  expect(rows).toEqual([
+    expect.objectContaining({ soort: 'stairmaster', duur_min: 15, niveau: 8, snelheid: null }),
+    expect.objectContaining({ soort: 'loopband', duur_min: 20, snelheid: 5.5, niveau: null }),
+  ])
+})
+
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()

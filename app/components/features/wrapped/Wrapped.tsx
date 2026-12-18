@@ -165,7 +165,7 @@ function Rhythm({ s }: { s: WrappedStats }) {
   ]
   if (s.topWeekday !== null) rows.push({ icon: 'calendar', label: 'Favoriete dag', value: cap(WEEKDAYS[s.topWeekday]) })
   if (s.timeOfDay) rows.push({ icon: 'clock', label: 'Meestal', value: cap(TOD[s.timeOfDay]) })
-  if (s.cardioDays > 0) rows.push({ icon: 'heart', label: 'Cardio', value: `${s.cardioDays} dagen${s.cardioMinutes ? ` · ${nl(s.cardioMinutes, 0)} min` : ''}` })
+  if (s.cardioDays > 0) rows.push({ icon: 'heart', label: 'Cardio', value: `${s.cardioDays} dagen${s.cardioMinutes ? ` · ${nl(s.cardioMinutes, 0)} min` : ''}${s.cardioTop ? ` · vooral ${s.cardioTop.toLowerCase()}` : ''}` })
   return (
     <div className="wr-body">
       <Rise d={0}><p className="wr-eyebrow">Jouw ritme</p></Rise>
