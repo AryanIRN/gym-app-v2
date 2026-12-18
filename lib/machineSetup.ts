@@ -91,3 +91,22 @@ export function stepValue(value: string, dir: 1 | -1): string | null {
 export function settingsSummary(list: MachineSetting[]): string {
   return list.map(s => `${s.label} ${s.value}`).join(' · ')
 }
+
+export type RowIssue = 'naam' | 'dubbel' | null
+
+/**
+ * Wat er mis is per regel in de sheet, zodat niks stil verdwijnt:
+ * een stand zonder naam, of een naam die al eerder in de lijst staat.
+ * Een naam zonder stand is prima (voorgestelde plek die je niet gebruikt).
+ */
+export function rowIssues(rows: MachineSetting[]): RowIssue[] {
+  const seen = new Set<string>()
+  return rows.map(r => {
+    const label = r.label.trim().toLowerCase()
+    const value = r.value.trim()
+    if (!label) return value ? 'naam' : null
+    if (seen.has(label)) return value ? 'dubbel' : null
+    if (value) seen.add(label)
+    return null
+  })
+}

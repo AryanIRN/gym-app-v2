@@ -148,7 +148,7 @@ test('afstelling per machine: opslaan, terugzien en aanpassen', async ({ app }) 
   // nog niks opgeslagen: knop met de plekken van deze machine
   await app.getByRole('button', { name: /Afstelling opslaan/ }).click()
   const sheet = app.getByRole('dialog', { name: /Afstelling Leg Extension/ })
-  await expect(sheet.getByRole('textbox', { name: 'Plek' })).toHaveCount(3) // rugleuning, pad, bereik
+  await expect(sheet.getByRole('textbox', { name: 'Plek', exact: true })).toHaveCount(3) // rugleuning, pad, bereik
   for (let i = 0; i < 4; i++) await sheet.getByRole('button', { name: 'Rugleuning hoger' }).click()
   await sheet.getByRole('textbox', { name: 'Pad stand' }).fill('6')
   await sheet.getByRole('button', { name: 'Opslaan' }).click()

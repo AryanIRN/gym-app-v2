@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { hasMachineSetup, suggestLabels, cleanSettings, parseSettings, stepValue, settingsSummary } from '@/lib/machineSetup'
+import { hasMachineSetup, suggestLabels, cleanSettings, parseSettings, stepValue, settingsSummary, rowIssues } from '@/lib/machineSetup'
 
 describe('hasMachineSetup', () => {
   it('machines, kabels, smith en rek-lifts wel', () => {
@@ -71,4 +71,19 @@ describe('stepValue', () => {
 
 it('settingsSummary', () => {
   expect(settingsSummary([{ label: 'Stoel', value: '4' }, { label: 'Pad', value: '6' }])).toBe('Stoel 4 · Pad 6')
+})
+
+describe('rowIssues', () => {
+  it('meldt een stand zonder naam en een dubbele naam', () => {
+    expect(rowIssues([
+      { label: 'Stoel', value: '4' },
+      { label: '', value: '3' },
+      { label: 'stoel ', value: '5' },
+      { label: 'Pad', value: '' },
+      { label: '', value: '' },
+    ])).toEqual([null, 'naam', 'dubbel', null, null])
+  })
+  it('een lege voorgestelde plek telt niet als dubbel', () => {
+    expect(rowIssues([{ label: 'Pad', value: '' }, { label: 'Pad', value: '6' }])).toEqual([null, null])
+  })
 })

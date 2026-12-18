@@ -56,7 +56,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         className="flex flex-col items-center gap-2 px-4 pointer-events-none"
-        style={{ position: 'fixed', bottom: 110, left: 0, right: 0, zIndex: 150 }}
+        style={{ position: 'fixed', bottom: 110, left: 0, right: 0, zIndex: 300 }}
       >
         <AnimatePresence>
           {toasts.map(toast => (
