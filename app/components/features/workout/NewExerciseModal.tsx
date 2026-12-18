@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { supabase } from '@/lib/supabase'
 import { Icon } from '@/app/components/ui/titan'
 import { useBackHandler } from '@/app/hooks/useBackHandler'
+import { exerciseKey } from '@/lib/exercises'
 
 interface Props {
   isOpen: boolean
@@ -48,6 +49,14 @@ export default function NewExerciseModal({ isOpen, initialName = '', existingCat
     if (!trimmedCat) { setError('Categorie is verplicht'); return }
 
     setIsSaving(true)
+    // "hip thrust machine" en "Hip Thrust (Machine)" zijn dezelfde oefening
+    const { data: bestaand } = await supabase.from('oefeningen').select('naam')
+    const dubbel = (bestaand ?? []).find(o => exerciseKey(o.naam) === exerciseKey(trimmedName))
+    if (dubbel) {
+      setIsSaving(false)
+      setError(`${dubbel.naam} bestaat al — kies die uit de lijst`)
+      return
+    }
     const { error: insErr } = await supabase
       .from('oefeningen')
       .insert([{ naam: trimmedName, categorie: trimmedCat, username: currentUser }])

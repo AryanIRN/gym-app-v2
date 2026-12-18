@@ -30,7 +30,7 @@ export interface WarRoomConfig {
 }
 
 export const DEFAULT_WAR_ROOM_CONFIG: WarRoomConfig = {
-  exercise: 'Bench Press',
+  exercise: 'Bench Press (Barbell)',
   category: 'Borst',
   goal: 180,
   baseWeight: 100,

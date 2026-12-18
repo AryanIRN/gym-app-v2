@@ -24,6 +24,10 @@ run migrations/20261209_client_errors.sql
 run migrations/20261209_client_errors.sql   # idempotent
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/client_errors_test.sql
 echo "✓ foutrapportage"
+run migrations/20261217_machine_settings.sql
+run migrations/20261217_machine_settings.sql   # idempotent
+psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/machine_settings_test.sql
+echo "✓ afstelling per machine"
 
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql

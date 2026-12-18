@@ -17,6 +17,7 @@ import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer from './RestTimer'
 import ExerciseHistory from './ExerciseHistory'
+import MachineSetup from './MachineSetup'
 import { nl, volume } from '@/lib/format'
 import CountUp from '@/app/components/ui/CountUp'
 
@@ -547,6 +548,10 @@ export default function GuidedTemplateSession({ template, selectedDate, currentU
               <span className="sub gold" style={{ marginLeft: 'auto' }}><b>Top {topSetWeight}kg</b></span>
             )}
           </div>
+        </div>
+
+        <div className="ms-slot">
+          <MachineSetup key={currentExercise.oefening_naam} currentUser={currentUser} naam={currentExercise.oefening_naam} />
         </div>
 
         {showWarmupWizard && (

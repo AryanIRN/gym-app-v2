@@ -31,7 +31,7 @@ function seed() {
     ],
     user_bio: [{ id: 1, username: USER, weekly_goal: 4, current_weight: 82.4, friend_code: 'TX-4821', is_private: false }],
     profiles: [{ username: USER }],
-    oefeningen: ['Bench Press:Borst', 'Squat:Benen', 'Deadlift:Rug', 'Triceps Pushdown:Armen']
+    oefeningen: ['Bench Press:Borst', 'Squat:Benen', 'Deadlift:Rug', 'Triceps Pushdown:Armen', 'Leg Extension (Machine):Benen']
       .map((s, i) => ({ id: i + 1, naam: s.split(':')[0], categorie: s.split(':')[1], username: null })),
     templates: [{ id: 1, naam: 'Push A', username: USER }],
     template_oefeningen: [
@@ -39,6 +39,7 @@ function seed() {
       { id: 2, template_id: 1, oefening_naam: 'Triceps Pushdown', categorie: 'Armen', volgorde: 1 },
     ],
     workout_schedule: [], recurring_schedule: [], workout_sessions: [], cardio_logs: [],
+    machine_settings: [],
     bodyweight_logs: [0, 7].map((o, i) => ({ id: i + 1, username: USER, datum: d(o), gewicht: 82.4 + i * 0.4 })),
     chat_messages: [], high_fives: [], war_room_config: [], friends: [],
   }
@@ -111,8 +112,13 @@ http.createServer(async (req, res) => {
   const table = u.pathname.replace('/rest/v1/', '')
   if (req.method === 'POST') {
     const parsed = JSON.parse((await readBody(req)) || '[]')
-    const rows = (Array.isArray(parsed) ? parsed : [parsed]).map((r) => ({ ...r, id: r.id ?? nextId++ }))
-    ;(DB[table] = DB[table] || []).push(...rows)
+    const conflict = (req.headers.prefer || '').includes('merge-duplicates') ? (u.searchParams.get('on_conflict') || 'id').split(',') : null
+    const rows = []
+    for (const r of Array.isArray(parsed) ? parsed : [parsed]) {
+      const t = (DB[table] = DB[table] || [])
+      const hit = conflict && t.find((x) => conflict.every((c) => String(x[c]) === String(r[c])))
+      if (hit) { Object.assign(hit, r); rows.push(hit) } else { const n = { ...r, id: r.id ?? nextId++ }; t.push(n); rows.push(n) }
+    }
     received.push({ table, rows })
     const wantsRows = (req.headers.prefer || '').includes('return=representation')
     const single = (req.headers.accept || '').includes('vnd.pgrst.object')

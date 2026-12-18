@@ -15,6 +15,7 @@ import WarmupWizard from './wizard/WarmupWizard'
 import PlateCalculator from './PlateCalculator'
 import NewExerciseModal from './NewExerciseModal'
 import ExerciseHistory from './ExerciseHistory'
+import MachineSetup from './MachineSetup'
 
 import { isBarbellExercise } from '@/lib/exercises'
 import { LogEntry } from '@/app/types'
@@ -355,6 +356,13 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
               </button>
             ))}
           </ChipScroll>
+        )}
+
+        {/* afstelling van de machine — zodra er een bestaande oefening gekozen is */}
+        {naam && (initialLog || alleOefeningen.some(o => o.naam === naam)) && (
+          <div className="ms-slot-top">
+            <MachineSetup key={naam} currentUser={currentUser} naam={naam} />
+          </div>
         )}
 
         {/* Conditional helpers — self-contained, full width */}

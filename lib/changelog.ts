@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.18'
+export const CHANGELOG_VERSION = '2.19'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,18 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.19',
+    date: '17 december 2026',
+    features: [
+      'Afstelling per machine: sla op hoe jij een apparaat instelt (stoel 4, rugleuning 3, pad 6…). Zoveel plekken als de machine heeft; volgende keer staat het meteen bij de oefening, ook in je geleide sessie.',
+      'Opgeschoonde oefeningenlijst: dubbele en verkeerd gespelde oefeningen zijn samengevoegd, met al je geschiedenis erbij. Alle namen volgen nu hetzelfde patroon, bv. "Shoulder Press (Dumbbell)".',
+    ],
+    fixes: [
+      'Een nieuwe oefening toevoegen die al bestaat (ook met een andere schrijfwijze) kan niet meer; je krijgt de bestaande te zien.',
+      'De bench-leaderboard en de kg-club-badges tellen alleen nog echte bench press.',
+    ],
+  },
   {
     version: '2.18',
     date: '9 december 2026',
