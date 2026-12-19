@@ -7,6 +7,7 @@
  *    (102.5), zodat een AI ze eenduidig leest.
  *  - CSV: één regel per set.
  */
+import { cardioDetails, cardioType, type CardioEntry } from '@/lib/cardio'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM, toNumber } from '@/lib/stats'
@@ -18,7 +19,7 @@ export type ExportFormat = 'markdown' | 'csv'
 
 interface LogRow { datum: string; oefening_naam: string; categorie: string | null; notitie: string | null; sets_data: SetData[] | null; created_at?: string }
 interface WeightRow { datum: string; gewicht: number | string }
-interface CardioRow { datum: string; incline: number | null; snelheid: number | null; duur_min: number | null }
+type CardioRow = Omit<CardioEntry, 'id'> & { datum: string }
 interface SessionRow { datum: string; started_at: string; ended_at: string }
 
 export interface ExportData {
@@ -69,7 +70,7 @@ export async function loadExportData(user: string, period: Period): Promise<Expo
   const [logs, weights, cardio, sessions, bio] = await Promise.all([
     fetchAllLogs<LogRow>(user, 'datum, oefening_naam, categorie, notitie, sets_data, created_at', since ? q => q.gte('datum', since) : undefined),
     byUser('bodyweight_logs', 'datum, gewicht'),
-    byUser('cardio_logs', 'datum, incline, snelheid, duur_min'),
+    byUser('cardio_logs', 'datum, soort, duur_min, snelheid, incline, niveau, afstand_km'),
     byUser('workout_sessions', 'datum, started_at, ended_at'),
     supabase.from('user_bio').select('weekly_goal').eq('username', user).maybeSingle(),
   ])
@@ -145,7 +146,10 @@ export function toMarkdown(d: ExportData): string {
   if (d.cardio.length) {
     out.push('## Cardio')
     out.push('')
-    for (const c of d.cardio) out.push(`- ${c.datum}: ${c.duur_min ?? 0} min${c.snelheid ? `, ${n(c.snelheid)} km/u` : ''}${c.incline ? `, helling ${n(c.incline)}%` : ''}`)
+    for (const c of d.cardio) {
+      const det = cardioDetails(c)
+      out.push(`- ${c.datum}: ${cardioType(c.soort).naam}, ${c.duur_min ?? 0} min${det ? ` (${det})` : ''}`)
+    }
     out.push('')
   }
 

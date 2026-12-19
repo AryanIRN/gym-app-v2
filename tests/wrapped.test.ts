@@ -76,6 +76,16 @@ describe('computeWrapped', () => {
     { datum: '2025-12-30', duration_sec: 9999 },
   ], [{ datum: '2026-02-01', duur_min: 20 }, { datum: '2026-02-02', duur_min: null }], now)
 
+  it('cardio zonder soort (oude rijen): geen favoriet', () => {
+    expect(s.cardioTop).toBeNull()
+    const c = computeWrapped(2026, logs, [], [
+      { datum: '2026-02-01', duur_min: 15, soort: 'stairmaster' }, { datum: '2026-02-03', duur_min: 15, soort: 'stairmaster' },
+      { datum: '2026-02-02', duur_min: 20, soort: 'loopband' },
+    ], now)
+    expect(c.cardioTop).toBe('Stairmaster')
+    expect(c.cardioDays).toBe(3)
+  })
+
   it('telt dagen, weken en maanden in het jaar', () => {
     expect(s.days).toBe(4)
     expect(s.months[0]).toBe(3)
