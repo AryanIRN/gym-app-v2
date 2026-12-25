@@ -1,7 +1,7 @@
 -- Testdata zoals die er vóór de beveiligingsmigratie uitziet.
 INSERT INTO auth.users (id, email, created_at) VALUES
-  ('00000000-0000-0000-0000-00000000000a', 'aryanimanipours@gmail.com', '2026-01-01'),
-  ('00000000-0000-0000-0000-00000000000b', 'noaklaassen1404@gmail.com', '2026-01-02'),
+  ('00000000-0000-0000-0000-00000000000a', 'aryan@example.com', '2026-01-01'),
+  ('00000000-0000-0000-0000-00000000000b', 'noa@example.com', '2026-01-02'),
   ('00000000-0000-0000-0000-00000000000c', 'jan@example.com',          '2026-01-03'),
   ('00000000-0000-0000-0000-00000000000d', 'piet@example.com',         '2026-01-04'),
   ('00000000-0000-0000-0000-00000000000e', 'jan@example.org',          '2026-01-05');  -- botst met Jan

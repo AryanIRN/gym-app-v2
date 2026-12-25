@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { requireUser, clip } from '@/lib/server-auth'
 
-const USER = { id: 'u-1', email: 'aryanimanipours@gmail.com', aud: 'authenticated', role: 'authenticated' }
+const USER = { id: 'u-1', email: 'aryan@example.com', aud: 'authenticated', role: 'authenticated' }
 const req = (auth?: string) => new Request('http://app.test/api/chat', { method: 'POST', headers: auth ? { authorization: auth } : {} })
 
 /** Nep-Supabase: geldige token → USER, profiel → `profile` (of ontbrekende tabel). */
@@ -69,10 +69,10 @@ describe('requireUser — wie roept de API aan?', () => {
     expect((r as Response).status).toBe(403)
   })
 
-  it('vóór de migratie: oude koppeling, eigenaar alleen op het exacte adres', async () => {
+  it('naam niet te bepalen: weigeren, nooit raden op basis van het e-mailadres', async () => {
     fakeSupabase({ validToken: 'good', profile: 'missing-table' })
     const r = await requireUser(req('Bearer good'))
-    expect(r instanceof Response ? null : [r.username, r.isOwner]).toEqual(['Aryan', true])
+    expect((r as Response).status).toBe(403)
   })
 })
 
