@@ -122,10 +122,10 @@ export default function PlateCalculator({ targetWeight }: Props) {
           aria-expanded={!collapsed}
           style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 'var(--s-2)', background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', color: 'inherit' }}
         >
-          <Eyebrow icon="layers">Schijven per kant</Eyebrow>
+          <Eyebrow icon="layers">Per kant</Eyebrow>
           {collapsed && targetWeight > 0 && (
             <span className="num" style={{ fontSize: 13, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {grouped.length ? grouped.map(([p, n]) => (n > 1 ? `${p}×${n}` : `${p}`)).join(' · ') : 'alleen de bar'}
+              {grouped.length ? grouped.map(([p, n]) => (n > 1 ? `${nl(p)}×${n}` : nl(p))).join(' · ') : 'alleen de bar'}
             </span>
           )}
         </button>
@@ -242,7 +242,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                         }}
                       >
                         <span style={{ width: 8, height: 14, borderRadius: 3, background: plateColor(p), flexShrink: 0 }} />
-                        <span className="num" style={{ fontSize: 14, color: 'var(--text)' }}>{p}</span>
+                        <span className="num" style={{ fontSize: 14, color: 'var(--text)' }}>{nl(p)}</span>
                         <span className="num" style={{ fontSize: 11, color: 'var(--text-3)' }}>×{count}</span>
                       </div>
                     ))}
@@ -352,7 +352,7 @@ export default function PlateCalculator({ targetWeight }: Props) {
                           opacity: active ? 1 : 0.3,
                         }}
                       />
-                      <span className="num" style={{ fontSize: 13, color: active ? 'var(--accent-text)' : 'var(--text-3)' }}>{p}</span>
+                      <span className="num" style={{ fontSize: 13, color: active ? 'var(--accent-text)' : 'var(--text-3)' }}>{nl(p)}</span>
                     </button>
                   )
                 })}

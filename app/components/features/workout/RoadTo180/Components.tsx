@@ -85,11 +85,11 @@ export const ProgressCard = ({
       <div style={{ position: 'relative' }}>
         <Eyebrow icon="trophy" color="var(--gold-text)">Huidig record · doel {nl(goal)} kg</Eyebrow>
 
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 14, margin: '14px 0 6px' }}>
-          <h2 className="num gold" style={{ fontSize: 84, lineHeight: 0.85 }}>
-            {currentPR}<span style={{ fontSize: 26 }}>kg</span>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 10, margin: '14px 0 6px', whiteSpace: 'nowrap' }}>
+          <h2 className="num gold" style={{ fontSize: 'clamp(56px, 19vw, 84px)', lineHeight: 0.85 }}>
+            {nl(currentPR)}<span style={{ fontSize: 26 }}>kg</span>
           </h2>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
             <Icon name="arrowR" size={18} color="var(--text-3)" />
             <span className="num" style={{ fontSize: 26, color: isBoss ? 'var(--gold-text)' : 'var(--text-2)' }}>{nl(goal)}</span>
           </div>

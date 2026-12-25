@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { SubBack, Icon } from '@/app/components/ui/titan'
+import { SubBack, Icon, ScreenTitle } from '@/app/components/ui/titan'
 import type { useTitanData } from '@/app/hooks/useTitanData'
 
 // Static imports — used in the workout view (loads on initial render).
@@ -74,16 +74,6 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
 
-      <WrappedBanner />
-
-      <TodayCard
-        currentUser={currentUser}
-        selectedDate={data.selectedDate}
-        weeklyGoal={data.weeklyGoal}
-        refreshTrigger={data.refreshTrigger}
-        onSessionEnd={data.triggerRefresh}
-      />
-
       <UnifiedCalendar
         selectedDate={data.selectedDate}
         onDateSelect={(d: string) => data.setSelectedDate(d)}
@@ -114,6 +104,9 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <ScheduledSession
           currentUser={currentUser}
           selectedDate={data.selectedDate}
+          refreshTrigger={data.refreshTrigger}
+          running={!!data.session}
+          onResume={data.resumeSession}
           onStart={data.startGuidedSession}
         />
       )}
@@ -127,8 +120,19 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         currentUser={currentUser}
       />
 
+      <TodayCard
+        currentUser={currentUser}
+        selectedDate={data.selectedDate}
+        weeklyGoal={data.weeklyGoal}
+        refreshTrigger={data.refreshTrigger}
+        onSessionEnd={data.triggerRefresh}
+        onOpenWeek={() => data.setCurrentView('profile-stats')}
+      />
+
       {/* key remounts the card per day, so its state never leaks across dates */}
       <CardioCard key={data.selectedDate} currentUser={currentUser} selectedDate={data.selectedDate} />
+
+      <WrappedBanner />
     </div>
   )
 }
@@ -154,7 +158,8 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
     case 'profile-stats':
       return (
         <div className="page stack">
-          <SubBack onBack={goProfile} />
+          <SubBack onBack={data.closeStats} />
+          <ScreenTitle eyebrow="Overzicht" title="Jouw week" />
           <WeeklyRecap currentUser={currentUser} weeklyGoal={data.weeklyGoal} refreshTrigger={data.refreshTrigger} />
           <MassVisualizer currentUser={currentUser} />
         </div>

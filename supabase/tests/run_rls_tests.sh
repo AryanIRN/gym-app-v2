@@ -17,7 +17,10 @@ for f in 20260507_workout_sessions 20260514_oefeningen_username 20260611_normali
 done
 run tests/seed.sql
 run migrations/20261208_security_rls.sql
-run migrations/20261208_security_rls.sql   # tweede keer: moet idempotent zijn
+# tweede keer: idempotent, en een vastgelegde naam verandert nooit meer, ook als
+# die niet uit het e-mailadres volgt
+psql -q -v ON_ERROR_STOP=1 -d $DB -c "UPDATE auth.users SET email = 'iets-heel-anders@example.com' WHERE id = '00000000-0000-0000-0000-00000000000a'"
+run migrations/20261208_security_rls.sql
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/rls_test.sql
 echo "✓ regels per gebruiker"
 run migrations/20261209_client_errors.sql

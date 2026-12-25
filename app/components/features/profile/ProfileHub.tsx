@@ -2,6 +2,10 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { toLocalDateString } from '@/lib/date'
+import { fetchAllLogs, nameKey } from '@/lib/logs'
+import { bestOf, mergeBest, newRecord, NO_BEST, type Best } from '@/lib/records'
+import { mondayOf, weekStreak } from '@/lib/streak'
+import type { SetData } from '@/app/types'
 import { Icon, Eyebrow, IconBadge, SectionHead, ListRow, Ring } from '@/app/components/ui/titan'
 import WeeklyChart from './WeeklyChart'
 import MuscleCard from './MuscleCard'
@@ -19,41 +23,10 @@ interface ProfileHubProps {
 }
 
 interface HeroStats {
-  streak: number       // consecutive workout days ending today/yesterday
+  streak: number       // weken op rij getraind
   sessions: number     // distinct workout days this week
   weeklyGoal: number   // user_bio.weekly_goal (default 4)
   prs: number          // new all-time PRs hit this week
-}
-
-/** Returns Monday 00:00 of the week containing the given date. */
-function startOfWeek(d: Date): Date {
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  return new Date(d.getFullYear(), d.getMonth(), diff)
-}
-function addDays(d: Date, n: number): Date {
-  const r = new Date(d)
-  r.setDate(r.getDate() + n)
-  return r
-}
-
-interface SetLike {
-  type?: string
-  gewicht?: string | number
-  reps?: string | number
-}
-
-/** Heaviest non-warmup lift in a log row. */
-function maxWeight(sets: unknown): number {
-  if (!Array.isArray(sets)) return 0
-  let m = 0
-  for (const raw of sets) {
-    const s = raw as SetLike
-    if (s.type === 'warmup' || s.type === 'opwarmset') continue
-    const w = parseFloat(String(s.gewicht)) || 0
-    if (w > m) m = w
-  }
-  return m
 }
 
 type Tone = 'neutral' | 'accent' | 'gold'
@@ -68,6 +41,7 @@ const GROUPS: { title: string; icon: string; items: Entry[] }[] = [
   ] },
   { title: 'Prestaties', icon: 'award', items: [
     { ic: 'sparkles', label: `Wrapped ${wrappedYear()}`, desc: 'Jouw jaar in één verhaal', view: '#wrapped', tone: 'accent' },
+    { ic: 'chart',    label: 'Jouw week',       desc: 'Sets, volume en records',  view: 'profile-stats', tone: 'accent' },
     { ic: 'trophy',   label: 'Records',         desc: 'Hall of Fame',             view: 'profile-prs', tone: 'gold' },
     { ic: 'award',    label: 'Badges',          desc: 'Prestaties en mijlpalen',  view: 'profile-badges', tone: 'gold' },
     { ic: 'book',     label: 'Oefeningen',      desc: 'Codex en progressie',      view: 'profile-codex' },
@@ -107,64 +81,28 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
 
   useEffect(() => {
     const fetch = async () => {
-      const today = new Date()
-      const thisMonday = startOfWeek(today)
-
-      const [{ data: bio }, { data: weekLogs }, { data: priorLogs }, { data: allLogs }] = await Promise.all([
-        // weekly goal (mirrors useTitanData / UnifiedCalendar default of 4)
+      const monday = toLocalDateString(mondayOf(new Date()))
+      // alles in één keer, in porties: Supabase geeft nooit meer dan 1000 rijen tegelijk
+      const [{ data: bio }, logs] = await Promise.all([
         supabase.from('user_bio').select('weekly_goal').eq('username', currentUser).maybeSingle(),
-        // this week's logs — for session count + PR detection
-        supabase.from('logs').select('datum, oefening_naam, sets_data')
-          .eq('username', currentUser)
-          .gte('datum', toLocalDateString(thisMonday))
-          .lte('datum', toLocalDateString(addDays(thisMonday, 6))),
-        // all-time max per exercise BEFORE this week — PR benchmark
-        supabase.from('logs').select('oefening_naam, sets_data')
-          .eq('username', currentUser)
-          .lt('datum', toLocalDateString(thisMonday)),
-        // every workout date ever — for the day-streak
-        supabase.from('logs').select('datum')
-          .eq('username', currentUser)
-          .order('datum', { ascending: false }),
+        fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: SetData[] | null }>(currentUser, 'datum, oefening_naam, sets_data'),
       ])
 
       const weeklyGoal = bio?.weekly_goal || 4
+      const sessions = new Set(logs.filter(l => l.datum >= monday).map(l => l.datum)).size
 
-      // Sessions this week = distinct dates with a log
-      const weekDates = new Set<string>((weekLogs || []).map(l => l.datum))
-      const sessions = weekDates.size
-
-      // PR's this week = exercises whose top lift this week beats their all-time prior max
-      const priorMax: Record<string, number> = {}
-      priorLogs?.forEach(log => {
-        const m = maxWeight(log.sets_data)
-        if (m > (priorMax[log.oefening_naam] || 0)) priorMax[log.oefening_naam] = m
-      })
-      // Chronologisch: een PR telt alleen als hij een eerder record verbetert
-      // (ook een eerder record van eerder deze week). Een eerste log is geen PR.
-      const newPRs: Record<string, number> = {}
-      const running: Record<string, number> = { ...priorMax }
-      ;[...(weekLogs || [])]
-        .sort((a, b) => String(a.datum).localeCompare(String(b.datum)))
-        .forEach(log => {
-          const name = log.oefening_naam
-          const m = maxWeight(log.sets_data)
-          const best = running[name] || 0
-          if (best > 0 && m > best) newPRs[name] = m
-          if (m > best) running[name] = m
-        })
-      const prs = Object.keys(newPRs).length
-
-      // Day-streak = consecutive days with a workout, ending today or yesterday
-      // (so it doesn't reset just because you haven't lifted yet today).
-      const allDates = new Set<string>((allLogs || []).map(l => l.datum))
-      let streak = 0
-      let cursor = today
-      if (!allDates.has(toLocalDateString(cursor))) cursor = addDays(cursor, -1)
-      while (allDates.has(toLocalDateString(cursor))) {
-        streak++
-        cursor = addDays(cursor, -1)
+      // Records deze week. Een PR verbetert een eerder record; een eerste log is geen PR.
+      const best = new Map<string, Best>()
+      const newPRs = new Set<string>()
+      for (const log of logs) { // oud → nieuw
+        const k = nameKey(log.oefening_naam)
+        const prev = best.get(k) ?? NO_BEST
+        const now = bestOf(log.sets_data)
+        if (log.datum >= monday && newRecord(prev, now)) newPRs.add(k)
+        best.set(k, mergeBest(prev, now))
       }
+      const prs = newPRs.size
+      const streak = weekStreak(logs.map(l => l.datum))
 
       setStats({ streak, sessions, weeklyGoal, prs })
     }
@@ -172,7 +110,7 @@ export default function ProfileHub({ currentUser, setCurrentView, refreshTrigger
   }, [currentUser, refreshTrigger])
 
   const heroStats: { v: number | null; label: string; gold?: boolean }[] = [
-    { v: stats ? stats.streak : null, label: 'Dag-streak' },
+    { v: stats ? stats.streak : null, label: stats?.streak === 1 ? 'Week op rij' : 'Weken op rij' },
     { v: stats ? stats.prs : null, label: "PR's deze week", gold: true },
   ]
 

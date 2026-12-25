@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Icon } from '@/app/components/ui/titan'
-import { todayLocal } from '@/lib/date'
+import { toLocalDateString } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
 
@@ -106,9 +106,12 @@ export default function SessionTimer({ currentUser, onSessionEnd }: SessionTimer
       return
     }
 
-    const startedAt = new Date(state.startedAt).toISOString()
-    const endedAt = new Date(state.pausedAt ?? Date.now()).toISOString()
-    const datum = todayLocal()
+    // De database rekent de duur uit als eind min begin. Pauze telt niet mee,
+    // dus leggen we het begin zo dat er precies de getrainde tijd tussen zit.
+    const end = state.pausedAt ?? Date.now()
+    const startedAt = new Date(end - seconds * 1000).toISOString()
+    const endedAt = new Date(end).toISOString()
+    const datum = toLocalDateString(new Date(state.startedAt)) // na middernacht gestopt = nog steeds die dag
 
     const { error } = await supabase.from('workout_sessions').insert({
       username: currentUser,

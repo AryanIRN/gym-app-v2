@@ -4,6 +4,8 @@ import { supabase } from '@/lib/supabase'
 import { todayLocal } from '@/lib/date'
 import { Icon, Eyebrow, IconBadge } from '@/app/components/ui/titan'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { useToast } from '@/app/components/ui/Toast'
+import type { PlanRef } from '@/lib/session'
 
 interface TemplateOefening {
   id?: number
@@ -28,18 +30,22 @@ interface Schedule {
 interface ScheduledSessionProps {
   currentUser: string
   selectedDate: string
-  onStart: (template: Template) => void
+  refreshTrigger: number
+  /** er loopt al een sessie (geminimaliseerd) */
+  running: boolean
+  onResume: () => void
+  onStart: (template: Template, plan?: PlanRef) => void
 }
 
-export default function ScheduledSession({ currentUser, selectedDate, onStart }: ScheduledSessionProps) {
+export default function ScheduledSession({ currentUser, selectedDate, refreshTrigger, running, onResume, onStart }: ScheduledSessionProps) {
   const [schedule, setSchedule] = useState<Schedule | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isStarting, setIsStarting] = useState(false)
   const [isPlanning, setIsPlanning] = useState(false)
   // rustdag volgens je Weekschema (+ wanneer de volgende training is)
   const [rest, setRest] = useState<{ next: { day: number; naam: string } | null } | null>(null)
   const [templates, setTemplates] = useState<Template[]>([])
   const confirm = useConfirm()
+  const toast = useToast()
 
   /** Planning voor de gekozen dag ophalen — geeft het resultaat terug, zet zelf niets. */
   const loadSchedule = useCallback(async (): Promise<{ schedule: Schedule | null; rest: { next: { day: number; naam: string } | null } | null }> => {
@@ -53,7 +59,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       .eq('is_completed', false)
       .maybeSingle()
 
-    if (oneOff) {
+    if (oneOff?.templates) {
       schedule = oneOff
     } else {
       const { data: skipped } = await supabase
@@ -138,7 +144,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       setLoading(false)
     })
     return () => { live = false }
-  }, [loadSchedule])
+  }, [loadSchedule, refreshTrigger])
 
   const loadTemplates = async () => {
     const { data } = await supabase.from('templates').select('*, template_oefeningen(*)').eq('username', currentUser).order('naam')
@@ -153,25 +159,20 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       is_completed: false
     }).select('*').single()
 
-    if (error) { console.error('Fout bij inplannen:', error); return }
+    if (error) {
+      console.error('Fout bij inplannen:', error)
+      toast({ message: 'Inplannen mislukt. Probeer opnieuw' })
+      return
+    }
     setSchedule({ ...inserted, templates: template })
     setIsPlanning(false)
   }
 
-  const startSession = async () => {
-    if (isStarting || !schedule || !schedule.templates) return
-    setIsStarting(true)
-
-    if (schedule.is_recurring) {
-      await supabase.from('workout_schedule').insert({ username: currentUser, template_id: schedule.template_id, scheduled_date: selectedDate, is_completed: true })
-    } else {
-      await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id)
-    }
-
-    const template = schedule.templates
-    setSchedule(null)
-    onStart(template)
-    setIsStarting(false)
+  // De planning wordt pas afgevinkt als je iets gelogd hebt (GuidedTemplateSession):
+  // per ongeluk starten en weer sluiten kost je je planning dus niet.
+  const startSession = () => {
+    if (!schedule?.templates) return
+    onStart(schedule.templates, { id: schedule.id, template_id: schedule.template_id ?? schedule.templates.id, recurring: !!schedule.is_recurring })
   }
 
   const cancelSchedule = async () => {
@@ -185,7 +186,10 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
       ;({ error } = await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', schedule.id))
     }
     if (!error) setSchedule(null)
-    else console.error('Fout bij annuleren sessie:', error)
+    else {
+      console.error('Fout bij annuleren sessie:', error)
+      toast({ message: 'Verwijderen mislukt. Probeer opnieuw' })
+    }
   }
 
   // Laden: een lege kaart met exact dezelfde maat als 'Niets gepland', zodat de
@@ -206,6 +210,21 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
   }
 
   if (!schedule) {
+    if (running) {
+      return (
+        <div className="card anim-up d2">
+          <div className="row">
+            <IconBadge icon="dumbbell" tone="accent" />
+            <div className="row-main">
+              <p className="row-title">Je sessie loopt</p>
+              <p className="row-meta">Je sets staan klaar</p>
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={onResume}>Verder</button>
+          </div>
+        </div>
+      )
+    }
+
     if (isPlanning) {
       return (
         <div className="card anim-up d2" style={{ marginBottom: 16 }}>
@@ -293,7 +312,7 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
   const oefeningen: TemplateOefening[] = schedule.templates.template_oefeningen || []
 
   return (
-    <div className="card anim-up d2" style={{ overflow: 'hidden', padding: 0, marginBottom: 16 }}>
+    <div className="card anim-up d2" style={{ overflow: 'hidden', padding: 0 }}>
       <div style={{ padding: 'var(--cardpad)', paddingBottom: 14 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
           <div style={{ minWidth: 0 }}>
@@ -315,30 +334,13 @@ export default function ScheduledSession({ currentUser, selectedDate, onStart }:
             )}
           </div>
         )}
-        <div style={{ marginTop: 14 }}>
-          <button
-            className="chip"
-            onClick={cancelSchedule}
-            style={{ background: 'var(--surface-2)', color: 'var(--text-3)' }}
-          >
-            <Icon name="x" size={13} /> Annuleer
-          </button>
-        </div>
       </div>
-      <button
-        className="btn btn-primary btn-block btn-lg"
-        disabled={isStarting}
-        onClick={startSession}
-        style={{ borderRadius: 0, padding: '17px', opacity: isStarting ? 0.6 : 1 }}
-      >
-        {isStarting ? (
-          <span className="animate-spin" style={{ width: 18, height: 18, border: '2px solid rgba(255,255,255,0.3)', borderTopColor: 'var(--on-accent)', borderRadius: '50%', display: 'inline-block' }} />
-        ) : (
-          <>
-            <Icon name="play" size={18} fill="var(--on-accent)" color="var(--on-accent)" /> Start geplande sessie
-          </>
-        )}
-      </button>
+      <div className="plan-actions">
+        <button className="btn btn-primary btn-lg" onClick={running ? onResume : startSession}>
+          <Icon name="play" size={18} fill="var(--on-accent)" color="var(--on-accent)" /> {running ? 'Verder met je sessie' : 'Start training'}
+        </button>
+        <button className="icon-btn" onClick={cancelSchedule} aria-label="Geplande sessie verwijderen"><Icon name="x" size={17} /></button>
+      </div>
     </div>
   )
 }

@@ -1,6 +1,9 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
+import { toLocalDateString } from '@/lib/date'
+import { mondayOf } from '@/lib/streak'
+import { logVolume } from '@/lib/stats'
 import { Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
 
@@ -49,25 +52,12 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
   useEffect(() => {
     const fetchWeeklyVolume = async () => {
-      // Bereken de start van de week (Maandag)
-      const now = new Date()
-      const day = now.getDay()
-      const diff = now.getDate() - day + (day === 0 ? -6 : 1)
-      const monday = new Date(now.setDate(diff)).toISOString().split('T')[0]
+      const monday = toLocalDateString(mondayOf(new Date()))
 
       const { data } = await supabase.from('logs').select('sets_data').eq('username', currentUser).gte('datum', monday)
 
       if (data) {
-        let vol = 0
-        data.forEach(log => {
-          if (Array.isArray(log.sets_data)) {
-            log.sets_data.forEach((s: { gewicht?: string | number; reps?: string | number }) => {
-              const weight = parseFloat(String(s.gewicht)) || 0
-              const reps = parseFloat(String(s.reps)) || 0
-              if (weight > 0 && reps > 0) vol += weight * reps
-            })
-          }
-        })
+        const vol = data.reduce((v, log) => v + logVolume(log), 0) // zonder opwarmen, net als overal
         setTotalVolume(vol)
 
         // Animate numbers up

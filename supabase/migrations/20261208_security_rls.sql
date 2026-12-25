@@ -33,17 +33,15 @@ CREATE TABLE IF NOT EXISTS public.profiles (
 CREATE UNIQUE INDEX IF NOT EXISTS profiles_username_lower_idx ON public.profiles (lower(username));
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
--- Bestaande koppelingen (zo bleven de namen al werken in de app) + de regel
--- voor nieuwe accounts: deel vóór de @, met hoofdletter. Is die naam al bezet,
--- dan komt er een volgnummer achter (Jan, Jan2, Jan3 …).
+-- Regel voor de naam: deel vóór de @, met hoofdletter. Is die naam al bezet,
+-- dan komt er een volgnummer achter (Jan, Jan2, Jan3 …). Wie al een profiel
+-- heeft, houdt altijd zijn naam: die staat vast in de tabel profiles.
 CREATE OR REPLACE FUNCTION public.titan_base_username(p_email TEXT)
 RETURNS TEXT LANGUAGE plpgsql IMMUTABLE SET search_path = '' AS $$
 DECLARE
   e    TEXT := lower(coalesce(p_email, ''));
   base TEXT;
 BEGIN
-  IF e = 'aryanimanipours@gmail.com' THEN RETURN 'Aryan'; END IF;
-  IF e = 'noaklaassen1404@gmail.com' THEN RETURN 'Noa'; END IF;
   base := regexp_replace(split_part(e, '@', 1), '[^a-z0-9._-]', '', 'g');
   IF base = '' THEN base := 'atleet'; END IF;
   base := left(base, 24);
@@ -53,14 +51,13 @@ END $$;
 CREATE OR REPLACE FUNCTION public.titan_unique_username(p_email TEXT)
 RETURNS TEXT LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE
-  base     TEXT    := public.titan_base_username(p_email);
-  cand     TEXT    := base;
-  n        INT     := 1;
-  is_owner BOOLEAN := lower(coalesce(p_email, '')) IN ('aryanimanipours@gmail.com', 'noaklaassen1404@gmail.com');
+  base TEXT := public.titan_base_username(p_email);
+  cand TEXT := base;
+  n    INT  := 1;
 BEGIN
-  -- Aryan/Noa zijn gereserveerd voor de twee bestaande accounts hierboven
+  -- Aryan/Noa zijn gereserveerd voor de twee accounts van het eerste uur
   WHILE EXISTS (SELECT 1 FROM public.profiles p WHERE lower(p.username) = lower(cand))
-     OR (NOT is_owner AND lower(cand) IN ('aryan', 'noa'))
+     OR lower(cand) IN ('aryan', 'noa')
   LOOP
     n := n + 1;
     cand := base || n;
@@ -85,11 +82,16 @@ CREATE TRIGGER titan_on_auth_user_created
 
 -- Bestaande accounts: oudste eerst, zodat wie een naam al gebruikte hem houdt.
 DO $$
-DECLARE u RECORD;
+DECLARE u RECORD; naam TEXT;
 BEGIN
   FOR u IN SELECT id, email FROM auth.users ORDER BY created_at LOOP
     IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE user_id = u.id) THEN
-      INSERT INTO public.profiles (user_id, username) VALUES (u.id, public.titan_unique_username(u.email));
+      -- een account van vóór deze migratie mag ook een gereserveerde naam houden
+      naam := public.titan_base_username(u.email);
+      IF EXISTS (SELECT 1 FROM public.profiles p WHERE lower(p.username) = lower(naam)) THEN
+        naam := public.titan_unique_username(u.email);
+      END IF;
+      INSERT INTO public.profiles (user_id, username) VALUES (u.id, naam);
     END IF;
   END LOOP;
 END $$;

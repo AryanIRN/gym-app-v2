@@ -15,6 +15,8 @@ import {
 } from './idb'
 import { applyWrite, matches, tableOf, type Write } from './query'
 import { scheduleFlush, notifyPending } from './sync'
+import { resolveIds } from './ids'
+import { stampInsert } from './stamp'
 
 export { setAuthTokenProvider } from './auth'
 
@@ -141,7 +143,7 @@ function toWrite(method: 'POST' | 'PATCH' | 'DELETE', url: URL, h: Record<string
   return { method, url }
 }
 
-async function queue(method: 'POST' | 'PATCH' | 'DELETE', url: URL, h: Record<string, string>, body: string | null): Promise<Response> {
+async function queue(method: 'POST' | 'PATCH' | 'DELETE', url: URL, h: Record<string, string>, body: string | null, uncertain = false): Promise<Response> {
   const payload = parseBody(body)
   const list = method === 'POST' ? (Array.isArray(payload) ? payload : payload ? [payload] : []) as Row[] : []
   const tempIds = list.map(r => (r.id === undefined ? newTempId() : (r.id as number)))
@@ -150,7 +152,7 @@ async function queue(method: 'POST' | 'PATCH' | 'DELETE', url: URL, h: Record<st
   // zonder inlog-token bewaren: die verloopt; bij het versturen komt de dan geldige erbij
   const { authorization: _token, ...stored } = h
   void _token
-  await outboxAdd({ method, url: url.toString(), headers: stored, body, table: tableOf(url), tempIds, at: Date.now(), attempts: 0 })
+  await outboxAdd({ method, url: url.toString(), headers: stored, body, table: tableOf(url), tempIds, at: Date.now(), attempts: 0, uncertain })
   await applyLocally(w)
   notifyPending(await outboxCount())
   scheduleFlush()
@@ -169,7 +171,7 @@ export const offlineFetch: typeof fetch = async (input, init) => {
   if (typeof window === 'undefined' || typeof indexedDB === 'undefined') return nativeFetch(input, init)
 
   const req = input instanceof Request ? input : undefined
-  const url = new URL(req ? req.url : String(input))
+  let url = new URL(req ? req.url : String(input))
   if (!isRest(url)) return nativeFetch(input, init)
 
   const method = (init?.method || req?.method || 'GET').toUpperCase()
@@ -179,13 +181,17 @@ export const offlineFetch: typeof fetch = async (input, init) => {
   if (method === 'GET' || method === 'HEAD') return read(url, method, h, doFetch)
   if (method !== 'POST' && method !== 'PATCH' && method !== 'DELETE') return doFetch()
 
-  const body = typeof init?.body === 'string' ? init.body : null
+  let body = typeof init?.body === 'string' ? init.body : null
+  // een scherm kan nog een tijdelijke id hebben die intussen een echte kreeg
+  url = new URL(resolveIds(url.toString()))
+  if (body) body = resolveIds(body)
+  if (method === 'POST') ({ url, body } = stampInsert(url, body))
   // eerdere wijzigingen wachten nog → achteraan aansluiten, zodat de volgorde klopt
   const pending = await outboxCount().catch(() => 0)
   if (!isOnline() || pending > 0) return queue(method, url, h, body)
 
   try {
-    const res = await doFetch()
+    const res = req ? await doFetch() : await nativeFetch(url.toString(), { ...init, body: body ?? init?.body })
     if (res.ok) {
       // ook online: bewaarde antwoorden bijwerken, zodat ze later offline kloppen
       const data = res.status !== 204 ? await res.clone().json().catch(() => undefined) : undefined
@@ -194,7 +200,7 @@ export const offlineFetch: typeof fetch = async (input, init) => {
     }
     return res
   } catch {
-    // netwerkfout (geen antwoord ontvangen) → in de wachtrij
-    return queue(method, url, h, body)
+    // geen antwoord ontvangen → in de wachtrij; hij kan wél aangekomen zijn
+    return queue(method, url, h, body, true)
   }
 }

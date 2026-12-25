@@ -9,11 +9,12 @@
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { listFriends } from '@/lib/friends'
-import { logVolume, topWorkWeight } from '@/lib/stats'
+import { logVolume } from '@/lib/stats'
+import { bestOf, mergeBest, newRecord, NO_BEST, type Best } from '@/lib/records'
 import { toLocalDateString } from '@/lib/date'
 import type { SetData } from '@/app/types'
 
-export interface FeedPR { naam: string; weight: number; prev: number }
+export interface FeedPR { naam: string; weight: number; prev: number; unit: 'kg' | 'reps' }
 
 export interface FeedEvent {
   key: string            // "<username>:<datum>" — ook de sleutel voor high-fives
@@ -41,14 +42,15 @@ export async function buildFeed(me: string): Promise<FeedEvent[]> {
   const perPerson = await Promise.all(people.map(async user => {
     // volledige geschiedenis: nodig om te weten of iets een verbetering is
     const logs = await fetchAllLogs<RawLog>(user, 'oefening_naam, datum, created_at, sets_data').catch(() => [])
-    const best = new Map<string, number>()
+    const best = new Map<string, Best>()
     const days = new Map<string, FeedEvent>()
     for (const log of logs) {
       const sets = Array.isArray(log.sets_data) ? log.sets_data : []
-      const top = topWorkWeight(sets)
       const k = nameKey(log.oefening_naam)
-      const prev = best.get(k) ?? 0
-      if (top > prev) best.set(k, top)
+      const prev = best.get(k) ?? NO_BEST
+      const now = bestOf(sets)
+      const rec = newRecord(prev, now)
+      best.set(k, mergeBest(prev, now))
       if (log.datum < sinceStr) continue
 
       let ev = days.get(log.datum)
@@ -59,10 +61,10 @@ export async function buildFeed(me: string): Promise<FeedEvent[]> {
       if (!ev.exercises.includes(log.oefening_naam)) ev.exercises.push(log.oefening_naam)
       ev.volume += logVolume({ sets_data: sets })
       if ((log.created_at ?? '') > ev.at) ev.at = log.created_at!
-      if (prev > 0 && top > prev) {
+      if (rec) {
         const existing = ev.prs.find(p => nameKey(p.naam) === k)
-        if (existing) existing.weight = Math.max(existing.weight, top)
-        else ev.prs.push({ naam: log.oefening_naam, weight: top, prev })
+        if (existing) existing.weight = Math.max(existing.weight, rec.value)
+        else ev.prs.push({ naam: log.oefening_naam, weight: rec.value, prev: rec.prev, unit: rec.unit })
       }
     }
     return [...days.values()]

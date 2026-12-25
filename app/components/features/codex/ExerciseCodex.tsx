@@ -9,6 +9,8 @@ import { shortDate } from '@/lib/date'
 import ChipScroll from '@/app/components/ui/ChipScroll'
 import ExerciseJourney from './ExerciseJourney'
 
+type Unit = 'kg' | 'reps'
+
 interface SessionSet {
   gewicht: number
   reps: number
@@ -19,7 +21,8 @@ interface SessionSet {
 interface SessionEntry {
   date: string
   sets: SessionSet[]      // alle sets van die dag, in gelogde volgorde (incl. warm-ups)
-  peak: number            // zwaarste werkset
+  peak: number            // zwaarste werkset; bij een oefening zonder gewicht: meeste reps
+  bodyReps: number        // meeste reps in een set zonder gewicht
   peakReps: number
   e1rm: number
   volume: number
@@ -47,6 +50,8 @@ interface LogRow {
 
 interface CodexEntry {
   naam: string
+  /** 'reps' = nooit met gewicht gedaan (pull-ups, dips…): dan tellen je reps */
+  unit: Unit
   categorie: string
   spiergroep: string | null
   uitleg: string | null
@@ -89,7 +94,7 @@ function fmtKg(v: number): string {
   return nl(v, v >= 1000 ? 0 : 1)
 }
 
-function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: ChartPoint[]; color?: string; h?: number }) {
+function LineChart({ points, unit, color = 'var(--accent)', h = 110 }: { points: ChartPoint[]; unit: Unit; color?: string; h?: number }) {
   // null = follow the newest point; a number = user picked one (clamped if the series shrinks)
   const [picked, setPicked] = useState<number | null>(null)
   const active = picked === null ? points.length - 1 : Math.min(picked, points.length - 1)
@@ -132,7 +137,7 @@ function LineChart({ points, color = 'var(--accent)', h = 110 }: { points: Chart
           background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 8, padding: '3px 9px',
         }}>
           <span className="num" style={{ fontSize: 13, color }}>{fmtKg(points[active].v)}</span>
-          <span style={{ fontSize: 9, color: 'var(--text-3)' }}>kg</span>
+          <span style={{ fontSize: 9, color: 'var(--text-3)' }}>{unit}</span>
           <span className="sub" style={{ fontSize: 10, color: 'var(--text-3)' }}>{fmtDate(points[active].date)}</span>
         </div>
       )}
@@ -171,7 +176,11 @@ type ChartMetric = 'peak' | 'e1rm' | 'volume'
 const CHART_METRICS: [ChartMetric, string][] = [['peak', 'Top'], ['e1rm', 'e1RM'], ['volume', 'Volume']]
 
 /* ── one session row in the detail view: tap to unfold the full set breakdown ── */
-function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onToggle: () => void }) {
+function SessionRow({ s, unit, open, onToggle }: { s: SessionEntry; unit: Unit; open: boolean; onToggle: () => void }) {
+  // een losse sessie zonder gewicht bij een oefening die je ook verzwaard doet
+  const reps = unit === 'reps' || s.peak <= 0
+  const top = unit === 'kg' && s.peak <= 0 ? s.bodyReps : s.peak
+  const u = reps ? 'reps' : 'kg'
   const intensity = s.intensity ? INTENSITY_META[s.intensity] : null
   // pre-number the working sets (W = warm-up, ★ = PR-poging, 1..n = werksets)
   const setRows = useMemo(() => {
@@ -205,7 +214,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
             <span className="num" style={{ fontSize: 14, fontWeight: 600 }}>{fmtDate(s.date)}</span>
             {s.isPR && (
               <span className="eyebrow" style={{ color: 'var(--gold-text)', fontSize: 9, flexShrink: 0 }}>
-                PR{s.prDelta > 0 ? ` +${s.prDelta}kg` : ''}
+                PR{s.prDelta > 0 ? ` +${nl(s.prDelta)} ${u}` : ''}
               </span>
             )}
           </div>
@@ -214,7 +223,7 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
           </p>
         </div>
         <span className="num" style={{ color: s.isPR ? 'var(--gold-text)' : 'var(--text-2)', fontSize: 15, flexShrink: 0 }}>
-          {nl(s.peak)}<span style={{ fontSize: 10, color: 'var(--text-3)' }}>kg</span>
+          {nl(top)}<span style={{ fontSize: 10, color: 'var(--text-3)', marginLeft: 2 }}>{u}</span>
         </span>
         <Icon name="chevD" size={16} color="var(--text-4)" style={{ flexShrink: 0, transition: 'transform .25s var(--ease)', transform: open ? 'rotate(180deg)' : 'none' }} />
       </div>
@@ -228,17 +237,19 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
             {/* stats */}
             <div style={{ display: 'flex', gap: 16, marginBottom: 12, paddingLeft: 2 }}>
               <div>
-                <p className="stat-label" style={{ marginBottom: 3 }}>Volume</p>
-                <p className="num" style={{ fontSize: 14 }}>{nl(s.volume, 0)} kg</p>
+                <p className="stat-label" style={{ marginBottom: 3 }}>{reps ? 'Totaal' : 'Volume'}</p>
+                <p className="num" style={{ fontSize: 14 }}>{reps ? `${nl(s.sets.reduce((n, x) => n + (isWarm(x) ? 0 : x.reps), 0), 0)} reps` : `${nl(s.volume, 0)} kg`}</p>
               </div>
               <div>
                 <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{nl(s.peak)} kg</p>
+                <p className="num" style={{ fontSize: 14, color: s.isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{nl(top)} {u}</p>
               </div>
-              <div>
-                <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
-                <p className="num" style={{ fontSize: 14 }}>{nl(s.e1rm)} kg</p>
-              </div>
+              {!reps && (
+                <div>
+                  <p className="stat-label" style={{ marginBottom: 3 }}>e1RM</p>
+                  <p className="num" style={{ fontSize: 14 }}>{nl(s.e1rm)} kg</p>
+                </div>
+              )}
             </div>
 
             {/* set list */}
@@ -255,14 +266,17 @@ function SessionRow({ s, open, onToggle }: { s: SessionEntry; open: boolean; onT
                     <span className="num" style={{ fontSize: 11 }}>{tag}</span>
                   </span>
                   <span style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-                    <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{set.gewicht}</span>
-                    <span style={{ fontSize: 10, color: 'var(--text-3)' }}>kg</span>
+                    {set.gewicht > 0 && <>
+                      <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{nl(set.gewicht)}</span>
+                      <span style={{ fontSize: 10, color: 'var(--text-3)' }}>kg</span>
+                    </>}
                     {pr ? (
                       <span className="num" style={{ fontSize: 13, marginLeft: 2, color: failed ? 'var(--red)' : 'var(--green)' }}>{failed ? '✗' : '✓'}</span>
                     ) : (
                       <>
-                        <span style={{ fontSize: 11, color: 'var(--text-4)' }}>×</span>
-                        <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{set.reps}</span>
+                        {set.gewicht > 0 && <span style={{ fontSize: 11, color: 'var(--text-4)' }}>×</span>}
+                        <span className="num" style={{ fontSize: 15, color: warm ? 'var(--text-2)' : 'var(--text)' }}>{nl(set.reps)}</span>
+                        {set.gewicht <= 0 && <span style={{ fontSize: 10, color: 'var(--text-3)' }}>reps</span>}
                       </>
                     )}
                   </span>
@@ -312,7 +326,8 @@ function Spark({ values }: { values: number[] }) {
 }
 
 function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) {
-  const [metric, setMetric] = useState<ChartMetric>('e1rm')
+  const [metric, setMetric] = useState<ChartMetric>(ex.unit === 'reps' ? 'peak' : 'e1rm')
+  const metrics: [ChartMetric, string][] = ex.unit === 'reps' ? [['peak', 'Beste'], ['volume', 'Totaal']] : CHART_METRICS
   const [openSession, setOpenSession] = useState<string | null>(null)
 
   const chart = ex.sessions
@@ -345,15 +360,15 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }} className="anim-up d1">
         <div className="card pr-card">
           <Eyebrow icon="trophy" color="var(--gold-text)">All-time PR</Eyebrow>
-          <p className="num gold" style={{ fontSize: 40, marginTop: 8 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 16 }}>kg</span></p>
+          <p className="num gold" style={{ fontSize: 40, marginTop: 8 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 16, marginLeft: 2 }}>{ex.unit}</span></p>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
-            {nl(ex.allTimeMax)}kg × {ex.prReps || 1} · {fmtDate(ex.prDate)}
+            {ex.unit === 'kg' ? `${nl(ex.allTimeMax)} kg × ${ex.prReps || 1}` : 'in één set'} · {fmtDate(ex.prDate)}
           </p>
         </div>
         <div className="card">
-          <Eyebrow icon="zap">Est. 1RM</Eyebrow>
-          <p className="num" style={{ fontSize: 40, marginTop: 8 }}>{Math.round(ex.bestE1RM)}<span style={{ fontSize: 16, color: 'var(--text-3)' }}>kg</span></p>
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{ex.timesPerformed} sessies · {prCount}× PR</p>
+          <Eyebrow icon="zap">{ex.unit === 'kg' ? 'Geschatte 1RM' : 'Totaal ooit'}</Eyebrow>
+          <p className="num" style={{ fontSize: 40, marginTop: 8 }}>{ex.unit === 'kg' ? Math.round(ex.bestE1RM) : nl(ex.totalVolume, 0)}<span style={{ fontSize: 16, color: 'var(--text-3)', marginLeft: 2 }}>{ex.unit}</span></p>
+          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>{ex.timesPerformed} {ex.timesPerformed === 1 ? 'sessie' : 'sessies'} · {prCount}× PR</p>
         </div>
       </div>
 
@@ -364,7 +379,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
             {deltaPct !== null && <Delta value={deltaPct} suffix="%" />}
           </div>
           <div className="seg" style={{ padding: 3 }}>
-            {CHART_METRICS.map(([m, label]) => (
+            {metrics.map(([m, label]) => (
               <button
                 key={m}
                 className={metric === m ? 'on' : ''}
@@ -378,7 +393,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         </div>
         {hasChart ? (
           <>
-            <LineChart points={chart} />
+            <LineChart points={chart} unit={ex.unit} />
             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 6 }}>
               <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmtDate(chart[0]?.date ?? null)}</span>
               <span className="sub" style={{ color: 'var(--text-3)', fontSize: 11 }}>{fmtDate(chart[chart.length - 1]?.date ?? null)}</span>
@@ -389,7 +404,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
         )}
       </div>
 
-      <ExerciseJourney sessions={ex.sessions} />
+      <ExerciseJourney sessions={ex.sessions} unit={ex.unit} />
 
       <div className="anim-up d4">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 4px 12px' }}>
@@ -402,6 +417,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
               <SessionRow
                 key={s.date}
                 s={s}
+                unit={ex.unit}
                 open={openSession === s.date}
                 onToggle={() => setOpenSession(openSession === s.date ? null : s.date)}
               />
@@ -433,7 +449,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
       // group case-insensitively so "CABLE FLY" and "Cable Fly" share one history
       const codexMap: { [key: string]: CodexEntry } = {}
       const blank = (naam: string, categorie: string): CodexEntry => ({
-        naam, categorie, spiergroep: null, uitleg: null, tips: null,
+        naam, unit: 'kg', categorie, spiergroep: null, uitleg: null, tips: null,
         totalVolume: 0, allTimeMax: 0, bestE1RM: 0, prReps: 0, prDate: null,
         timesPerformed: 0, lastDone: null, sessions: []
       })
@@ -475,17 +491,22 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
       // 2. fold sessions chronologically into stats + PR flags
       Object.entries(sessionsByKey).forEach(([key, byDate]) => {
         const entry = codexMap[key]
+        const work = [...byDate.values()].flatMap(d => d.sets).filter(s => !isWarm(s) && s.status !== 'failed')
+        const unit: Unit = work.length > 0 && work.every(s => s.gewicht <= 0) ? 'reps' : 'kg'
+        entry.unit = unit
         let runMax = 0
         byDate.forEach((raw, date) => {
-          let peak = 0, peakReps = 0, e1rm = 0, volume = 0, hadExplicitPr = false
+          let peak = 0, peakReps = 0, bodyReps = 0, e1rm = 0, volume = 0, hadExplicitPr = false
           const parts: string[] = []
           raw.sets.forEach(s => {
             if (isWarm(s)) return
             if (s.type === 'pr') {
-              parts.push(`${s.gewicht}kg ${s.status === 'failed' ? '✗' : '✓'}`)
+              parts.push(`${nl(s.gewicht)} kg ${s.status === 'failed' ? '✗' : '✓'}`)
               if (s.status !== 'failed') hadExplicitPr = true
             } else if (s.gewicht > 0 && s.reps > 0) {
-              parts.push(`${s.gewicht}×${s.reps}`)
+              parts.push(`${nl(s.gewicht)}×${nl(s.reps)}`)
+            } else if (s.reps > 0) {
+              parts.push(`${nl(s.reps)} reps`)
             }
             if (s.status === 'failed') return
             if (s.gewicht > 0 && s.reps > 0) {
@@ -493,14 +514,18 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
               const e1 = estimate1RM(s.gewicht, s.reps)
               if (e1 > e1rm) e1rm = Math.round(e1)
             }
-            if (s.gewicht > peak) { peak = s.gewicht; peakReps = s.reps }
+            if (s.gewicht <= 0 && s.reps > bodyReps) bodyReps = s.reps
+            if (unit === 'reps') {
+              volume += s.reps
+              if (s.reps > peak) { peak = s.reps; peakReps = s.reps }
+            } else if (s.gewicht > peak) { peak = s.gewicht; peakReps = s.reps }
           })
-          if (peak <= 0 && !hadExplicitPr) return
+          if (peak <= 0 && bodyReps <= 0 && !hadExplicitPr) return
 
           const isPR = (runMax > 0 && peak > runMax) || hadExplicitPr
           const prDelta = runMax > 0 && peak > runMax ? Math.round((peak - runMax) * 10) / 10 : 0
           entry.sessions.push({
-            date, sets: raw.sets, peak, peakReps, e1rm, volume,
+            date, sets: raw.sets, peak, bodyReps, peakReps, e1rm, volume,
             summary: parts.slice(0, 5).join(' · '),
             note: raw.note, intensity: raw.intensity,
             isPR, prDelta,
@@ -588,7 +613,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
 
       <div className="stack" style={{ '--stack': '10px' } as React.CSSProperties}>
         {filtered.map((ex, i) => {
-          const trend = ex.sessions.map(s => s.e1rm).filter(v => v > 0).slice(-12)
+          const trend = ex.sessions.map(s => (ex.unit === 'reps' ? s.peak : s.e1rm)).filter(v => v > 0).slice(-12)
           const delta = trend.length >= 2 && trend[0] > 0 ? Math.round(((trend[trend.length - 1] - trend[0]) / trend[0]) * 100) : null
           return (
           <div
@@ -607,14 +632,14 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
               <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
                 {ex.categorie} · {ex.timesPerformed} {ex.timesPerformed === 1 ? 'sessie' : 'sessies'}
                 {delta !== null && delta !== 0 && (
-                  <span style={{ color: delta > 0 ? 'var(--green-text)' : 'var(--text-3)', fontWeight: 600 }}> · {delta > 0 ? '+' : ''}{delta}% e1RM</span>
+                  <span style={{ color: delta > 0 ? 'var(--green-text)' : 'var(--text-3)', fontWeight: 600 }}> · {delta > 0 ? '+' : ''}{delta}% {ex.unit === 'reps' ? 'reps' : 'e1RM'}</span>
                 )}
               </p>
             </div>
             <div style={{ textAlign: 'right', flexShrink: 0 }}>
               {ex.allTimeMax > 0 ? (
                 <>
-                  <p className="num" style={{ fontSize: 18 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
+                  <p className="num" style={{ fontSize: 18 }}>{nl(ex.allTimeMax)}<span style={{ fontSize: 11, color: 'var(--text-3)', marginLeft: 1 }}>{ex.unit}</span></p>
                   <p className="stat-label" style={{ fontSize: 8.5 }}>PR</p>
                 </>
               ) : (

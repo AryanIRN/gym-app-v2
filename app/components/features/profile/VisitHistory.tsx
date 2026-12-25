@@ -1,5 +1,7 @@
 'use client'
 import React, { useState, useEffect } from 'react'
+import { bestOf, mergeBest, newRecord, NO_BEST, type Best } from '@/lib/records'
+import { weekStreak } from '@/lib/streak'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { logVolume } from '@/lib/stats'
 import type { SetData } from '@/app/types'
@@ -40,26 +42,17 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
       if (data) {
         const uniqueVisits = new Set<string>()
         const prDates = new Set<string>()
-        const exerciseRecords: { [key: string]: number } = {}
+        const best = new Map<string, Best>()
 
         const vol = new Map<string, number>()
         data.forEach(log => {
           uniqueVisits.add(log.datum)
           vol.set(log.datum, (vol.get(log.datum) ?? 0) + logVolume({ sets_data: log.sets_data ?? [] }))
-          let sessionMax = 0
-          if (Array.isArray(log.sets_data)) {
-            log.sets_data.forEach((s: SetData) => {
-              if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') return
-              const g = parseFloat(String(s.gewicht)) || 0
-              if (g > sessionMax) sessionMax = g
-            })
-          }
           const key = nameKey(log.oefening_naam)
-          const currentRecord = exerciseRecords[key] || 0
-          if (sessionMax > currentRecord) {
-            exerciseRecords[key] = sessionMax
-            if (currentRecord > 0) prDates.add(log.datum)
-          }
+          const prev = best.get(key) ?? NO_BEST
+          const now = bestOf(log.sets_data)
+          if (newRecord(prev, now)) prDates.add(log.datum)
+          best.set(key, mergeBest(prev, now))
         })
         setVisits(Array.from(uniqueVisits))
         setPrDays(Array.from(prDates))
@@ -99,12 +92,7 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
     c.level = trainedVols.length < 3 ? 3 : v <= t1 ? 1 : v <= t2 ? 2 : 3
   }
 
-  // ── Streak: consecutive weeks (ending this week) with ≥1 workout ──
-  let weekStreak = 0
-  for (let i = heat.length - 1; i >= 0; i--) {
-    if (heat[i].some(c => c.trained)) weekStreak++
-    else break
-  }
+  const streak = weekStreak(visits)
 
   // ── Visit list: most-recent first ──
   const sortedVisits = [...visits].sort((a, b) => (a < b ? 1 : -1))
@@ -122,9 +110,9 @@ export default function VisitHistory({ onDayClick, currentUser, onBack }: VisitH
       <div className="card anim-up d1">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <Eyebrow icon="calendar">{WEEKS} weken</Eyebrow>
-          {weekStreak > 0 && (
+          {streak > 0 && (
             <span className="tag gold" style={{ gap: 4 }}>
-              <Icon name="flame" size={11} stroke={2} /> {weekStreak} {weekStreak === 1 ? 'week' : 'weken'} streak
+              <Icon name="flame" size={11} stroke={2} /> {streak} {streak === 1 ? 'week' : 'weken'} op rij
             </span>
           )}
         </div>
