@@ -86,7 +86,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               )}
               <button
                 onClick={() => dismiss(toast.id)}
-                className="icon-btn"
+                aria-label="Melding sluiten" className="icon-btn"
                 style={{ width: 30, height: 30, background: 'transparent', border: 'none', color: 'var(--text-3)' }}
               >
                 <Icon name="x" size={15} />
