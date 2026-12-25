@@ -6,22 +6,16 @@ import { nameMatch } from '@/lib/logs'
 import { Reorder } from 'framer-motion'
 import { useToast } from '@/app/components/ui/Toast'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
-import { SetRow, workSetNumber, type EditableSet } from './SetRow'
+import { SetRow, workSetNumber } from './SetRow'
+import { emptyRow, isWarm, newSetId, num, type EditableSet } from '@/lib/setRows'
+import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
+import { bestOf, mergeBest, newRecord, NO_BEST } from '@/lib/records'
 import SaveSessionAsTemplate from './SaveSessionAsTemplate'
 import { Icon, IconBadge, SectionHead, EmptyState } from '@/app/components/ui/titan'
 
 import { LogEntry, SetData } from '@/app/types'
-import { todayLocal } from '@/lib/date'
+import { shortDate, todayLocal } from '@/lib/date'
 import { nl } from '@/lib/format'
-
-const genId = () => Math.random().toString(36).substring(2, 11)
-
-const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
-function shortDate(d: string): string {
-  const p = d.split('-')
-  if (p.length !== 3) return d
-  return `${parseInt(p[2], 10)} ${MONTHS_NL[parseInt(p[1], 10) - 1] ?? ''}`
-}
 
 interface LogListProps {
   selectedDate: string;
@@ -48,7 +42,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   const [editSets, setEditSets] = useState<EditableSet[]>([])
   const [editNote, setEditNote] = useState('')
   const [editNaam, setEditNaam] = useState('')
-  const [editIntensity, setEditIntensity] = useState<'easy' | 'solid' | 'fail' | null>(null)
+  const [editIntensity, setEditIntensity] = useState<Intensity | null>(null)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [prLogIds, setPrLogIds] = useState<Set<string>>(new Set())
   const toast = useToast()
@@ -60,20 +54,15 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     setEditingId(id)
     setEditNaam(log.oefening_naam)
     setEditSets((log.sets_data || []).map((s: SetData) => ({
-      id: genId(),
+      id: newSetId(),
       gewicht: s.gewicht,
       reps: s.reps,
       type: s.type || 'work',
       status: s.status,
     })))
-    const note = log.notitie || ''
-    const initInt: 'easy' | 'solid' | 'fail' | null =
-      note.includes('[EASY]') ? 'easy'
-      : note.includes('[SOLID]') ? 'solid'
-      : note.includes('[FAIL]') ? 'fail'
-      : null
-    setEditIntensity(initInt)
-    setEditNote(note.replace(/\[(EASY|SOLID|FAIL|FAILED)\]/g, '').trim())
+    const { intensity, note } = splitNote(log.notitie)
+    setEditIntensity(intensity)
+    setEditNote(note)
   }
 
   const cancelInlineEdit = () => {
@@ -85,8 +74,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   }
 
   const addEditSet = () => {
-    const last = editSets[editSets.length - 1]
-    setEditSets([...editSets, { id: genId(), gewicht: '', reps: '', type: last?.type || 'work' }])
+    setEditSets([...editSets, emptyRow(editSets[editSets.length - 1]?.type)])
   }
 
   const updateEditSet = (id: string, updated: EditableSet) => {
@@ -101,26 +89,18 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     if (isSavingEdit) return
     setIsSavingEdit(true)
     const cleaned = editSets
-      .map(s => ({
-        gewicht: parseFloat(String(s.gewicht)) || 0,
-        reps: parseFloat(String(s.reps)) || 0,
-        type: s.type || 'work',
-        ...(s.status ? { status: s.status } : {}),
-      }))
+      .map(s => ({ gewicht: num(s.gewicht), reps: num(s.reps), type: s.type || 'work', ...(s.status ? { status: s.status } : {}) }))
       .filter(s => s.gewicht > 0 || s.reps > 0)
-
-    const tag = editIntensity ? `[${editIntensity.toUpperCase()}] ` : ''
-    const finalNote = (tag + editNote).trim()
 
     const { error } = await supabase.from('logs').update({
       oefening_naam: editNaam.trim() || log.oefening_naam,
       sets_data: cleaned,
-      notitie: finalNote,
+      notitie: joinNote(editIntensity, editNote),
     }).eq('id', log.id)
     setIsSavingEdit(false)
 
     if (error) {
-      toast({ message: 'Opslaan mislukt — probeer opnieuw' })
+      toast({ message: 'Opslaan mislukt. Probeer opnieuw' })
       return
     }
     cancelInlineEdit()
@@ -183,14 +163,16 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   }
 
   const getStats = (sets: SetData[]) => {
-    let vol = 0, max = 0;
+    let vol = 0, max = 0, reps = 0;
     sets?.forEach(s => {
       if (s.pending) return; // Suggestion from template, not actually logged
       const g = parseFloat(String(s.gewicht)) || 0;
       vol += g * (parseFloat(String(s.reps)) || 0);
-      if (s.type !== 'warmup' && s.status !== 'failed' && g > max) max = g;
+      if (isWarm(s.type) || s.status === 'failed') return;
+      if (g > max) max = g;
+      reps = Math.max(reps, num(s.reps));
     });
-    return { vol, max };
+    return { vol, max, reps };
   }
 
   // Short human summary of a log's sets, e.g. "100×5, 100×5, 102.5×4 kg".
@@ -228,17 +210,13 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
           .order('datum', { ascending: true })
           .order('created_at', { ascending: true })
         if (!data) continue
-        let runMax = 0
+        // Alleen een PR als er al een eerder record was om te verbeteren —
+        // de allereerste log van een oefening is een startpunt, geen record.
+        let best = NO_BEST
         for (const l of data) {
-          const top = ((l.sets_data || []) as SetData[])
-            .filter((s: SetData) => s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed')
-            .reduce((m: number, s: SetData) => Math.max(m, parseFloat(String(s.gewicht)) || 0), 0)
-          if (top > runMax && top > 0) {
-            // Alleen een PR als er al een eerder record was om te verbeteren —
-            // de allereerste log van een oefening is een startpunt, geen record.
-            if (runMax > 0) ids.add(String(l.id))
-            runMax = top
-          }
+          const now = bestOf(l.sets_data as SetData[])
+          if (newRecord(best, now)) ids.add(String(l.id))
+          best = mergeBest(best, now)
         }
       }
       if (!cancelled) setPrLogIds(ids)
@@ -303,7 +281,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
         ) : (
           <div>
             {processedLogs.map((log) => {
-              const { vol, max } = log.stats;
+              const { vol, max, reps } = log.stats;
               const { cleanText, phaseName, isWarRoom } = log.noteData;
               const strId = String(log.id);
               const isOpen = expandedId === strId;
@@ -337,7 +315,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                         </div>
                         {setCount > 0 && (
                           <p className="row-meta">
-                            {setCount} {setCount === 1 ? 'set' : 'sets'}{max > 0 ? <> · top <span className="num">{nl(max)}</span> kg</> : null}
+                            {setCount} {setCount === 1 ? 'set' : 'sets'}{max > 0 ? <> · top <span className="num">{nl(max)}</span> kg</> : reps > 0 ? <> · top <span className="num">{nl(reps)}</span> reps</> : null}
                           </p>
                         )}
                       </div>
@@ -347,7 +325,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
 
                     {/* unfolding editor */}
                     <div style={{ display: 'grid', gridTemplateRows: isOpen ? '1fr' : '0fr', transition: 'grid-template-rows .28s var(--ease)' }}>
-                      <div style={{ overflow: 'hidden' }}>
+                      <div style={{ overflow: 'hidden' }} inert={!isOpen}>
                         <div style={{ padding: '2px 15px 16px' }} onClick={e => e.stopPropagation()}>
                           <div className="hr" style={{ marginBottom: 14 }} />
 
@@ -355,11 +333,11 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                           <div style={{ display: 'flex', gap: 16, marginBottom: 14, paddingLeft: 2 }}>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Volume</p>
-                              <p className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{nl(vol, 0)} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: 'var(--text)' }}>{max > 0 ? `${nl(vol, 0)} kg` : 'zonder gewicht'}</p>
                             </div>
                             <div>
                               <p className="stat-label" style={{ marginBottom: 3 }}>Top set</p>
-                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{nl(max)} kg</p>
+                              <p className="num" style={{ fontSize: 15, color: isPR ? 'var(--gold-text)' : 'var(--accent-text)' }}>{max > 0 ? `${nl(max)} kg` : `${nl(reps)} reps`}</p>
                             </div>
                           </div>
 
@@ -391,7 +369,6 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                                 index={i}
                                 number={workSetNumber(editSets, i)}
                                 set={s}
-                                ghost={null}
                                 onChange={(updated) => updateEditSet(s.id, updated)}
                                 onRemove={() => removeEditSet(s.id)}
                                 showRemove={editSets.length > 1}
@@ -405,7 +382,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                           {/* intensity (read-only chips reflecting parsed tag) */}
                           <p className="stat-label" style={{ margin: '14px 0 7px' }}>Intensiteit</p>
                           <div style={{ display: 'flex', gap: 7 }}>
-                            {(['easy', 'solid', 'fail'] as const).map(k => {
+                            {([...(editIntensity === 'failed' ? ['failed'] as const : []), 'easy', 'solid', 'fail'] as const).map(k => {
                               const v = INTENSITY_META[k]
                               const on = editIntensity === k
                               return (

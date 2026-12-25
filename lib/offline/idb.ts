@@ -30,6 +30,8 @@ export interface OutboxItem {
   tempIds: number[]
   at: number
   attempts: number
+  /** verstuurd zonder antwoord te krijgen: misschien staat hij er al */
+  uncertain?: boolean
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null

@@ -11,6 +11,8 @@ import CountUp from '@/app/components/ui/CountUp'
 
 interface PRRecord {
   oefening: string;
+  /** 'reps' = oefening zonder gewicht; dan is `gewicht` het aantal reps */
+  unit: 'kg' | 'reps';
   gewicht: number;
   /** Reps performed on the PR set (used for e1RM + "kg × reps"). */
   reps: number;
@@ -57,8 +59,8 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
           log.sets_data?.forEach((set: SetData) => {
             if (set.type === 'warmup' || set.type === 'opwarmset' || set.status === 'failed') return;
             const w = parseFloat(String(set.gewicht)) || 0;
-            if (w <= 0) return;
             const r = parseFloat(String(set.reps)) || 0;
+            if (w <= 0 && r <= 0) return;
             const key = nameKey(log.oefening_naam);
             if (!lifts[key]) lifts[key] = { naam: log.oefening_naam, items: [] };
             lifts[key].naam = log.oefening_naam; // most recent casing wins (logs are chronological)
@@ -69,7 +71,11 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         const today = todayLocal();
         const todayMs = new Date(today).getTime();
 
-        const prList: PRRecord[] = Object.values(lifts).map(({ naam, items: all }) => {
+        const prList: PRRecord[] = Object.values(lifts).map(({ naam, items }) => {
+          // ooit met gewicht gedaan → dan telt het gewicht; anders je meeste reps
+          const heavy = items.filter(l => l.weight > 0);
+          const unit = heavy.length ? 'kg' as const : 'reps' as const;
+          const all = heavy.length ? heavy : items.map(l => ({ ...l, weight: l.reps }));
           all.sort((a, b) => b.weight - a.weight);
           const top = all[0];
           // Vorige record = zwaarste lift van vóór de dag van het record.
@@ -79,9 +85,10 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
           const gainKg = secondBest > 0 ? top.weight - secondBest : 0;
           return {
             oefening: naam,
+            unit,
             gewicht: top.weight,
             reps: top.reps,
-            e1rm: Math.round(estimate1RM(top.weight, top.reps) || top.weight),
+            e1rm: unit === 'reps' ? 0 : Math.round(estimate1RM(top.weight, top.reps) || top.weight),
             datum: top.datum,
             categorie: top.categorie,
             gainKg,
@@ -107,8 +114,9 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
 
   // Heaviest lift ever, by e1RM (hero card).
   const best = useMemo(() => {
-    if (prs.length === 0) return null
-    return [...prs].sort((a, b) => b.e1rm - a.e1rm)[0]
+    const heavy = prs.filter(p => p.unit === 'kg')
+    if (heavy.length === 0) return null
+    return [...heavy].sort((a, b) => b.e1rm - a.e1rm)[0]
   }, [prs])
 
   const ql = searchTerm.trim().toLowerCase()
@@ -119,7 +127,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         const matchesSearch = !ql || pr.oefening.toLowerCase().includes(ql);
         return matchesCat && matchesSearch;
       })
-      .sort((a, b) => b.e1rm - a.e1rm);
+      .sort((a, b) => b.e1rm - a.e1rm || b.gewicht - a.gewicht);
   }, [prs, selectedCategory, ql]);
 
   // When showing everything unfiltered, group by category; otherwise a flat list.
@@ -167,7 +175,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
           <div style={{ position: 'absolute', top: -30, right: -20, width: 120, height: 120, borderRadius: 999, background: 'var(--gold-glow)', filter: 'blur(50px)', opacity: 0.5 }} />
           <Eyebrow icon="trophy" color="var(--gold-text)">Zwaarste lift ooit</Eyebrow>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 12, marginTop: 10 }}>
-            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}><CountUp value={best.gewicht} duration={900} /><span style={{ fontSize: 22 }}>kg</span></p>
+            <p className="num gold" style={{ fontSize: 64, lineHeight: 0.85 }}><CountUp value={best.gewicht} duration={900} format={n => nl(n)} /><span style={{ fontSize: 22 }}>kg</span></p>
             <p style={{ fontSize: 17, fontWeight: 600, paddingBottom: 8 }}>{best.oefening}</p>
           </div>
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>
@@ -198,7 +206,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
         <div className="card anim-up">
           {prs.length === 0 ? (
             <EmptyState icon="trophy" title="Nog geen records"
-              text="Verbeter je beste gewicht op een oefening en je record verschijnt hier." />
+              text="Log je eerste oefening en je beste set verschijnt hier." />
           ) : (
             <EmptyState icon="search" title="Niets gevonden"
               text="Probeer een andere zoekterm of categorie." />
@@ -240,13 +248,13 @@ function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void
         </div>
         <p className="row-meta">
           {p.gainKg > 0
-            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{nl(p.gainKg, 1)} kg</span> sinds vorige · {fmtDate(p.datum)}</>
+            ? <><span style={{ color: 'var(--green-text)', fontWeight: 600 }}>+{nl(p.gainKg, 1)} {p.unit}</span> sinds vorige · {fmtDate(p.datum)}</>
             : <>Eerste record · {fmtDate(p.datum)}</>}
         </p>
       </div>
       <div style={{ textAlign: 'right', flexShrink: 0 }}>
-        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{nl(p.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-3)' }}>kg</span></p>
-        <p className="row-meta num" style={{ marginTop: 3 }}>×{p.reps} · e1RM {nl(p.e1rm)}</p>
+        <p className="num" style={{ fontSize: 21, lineHeight: 1, color: p.fresh ? 'var(--gold-text)' : 'var(--text)' }}>{nl(p.gewicht)}<span style={{ fontSize: 11, color: 'var(--text-3)', marginLeft: 1 }}>{p.unit}</span></p>
+        <p className="row-meta num" style={{ marginTop: 3 }}>{p.unit === 'kg' ? `×${p.reps} · e1RM ${nl(p.e1rm)}` : 'zonder gewicht'}</p>
       </div>
     </button>
   )

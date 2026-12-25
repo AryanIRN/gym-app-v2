@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.20'
+export const CHANGELOG_VERSION = '2.21'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,24 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.21',
+    date: '25 december 2026',
+    features: [
+      'Je sets staan klaar: bij elke oefening zie je in grijs wat je vorige keer deed. Tik op het vinkje om het over te nemen, of typ iets anders. Je rusttimer start vanzelf als je die in Instellingen hebt aangezet.',
+      'In een sessie spring je naar elke oefening. Apparaat bezet? Tik op "Oefening 1 van 5" en doe eerst een andere.',
+      'Trainen staat bovenaan op home, en je weekoverzicht open je met één tik op je weekdoel.',
+      'Records zonder gewicht: bij pull-ups, dips en push-ups tellen nu je reps, met grafiek en reis.',
+      'Wachtwoord vergeten? Vraag op het inlogscherm een herstelmail aan.',
+    ],
+    fixes: [
+      'Je sessie blijft bewaard als je telefoon de app sluit, en ook wat je bij "Zelf loggen" aan het invullen was.',
+      'Afronden slaat alle oefeningen op, ook als je terugbladerde, en altijd je trainingstijd.',
+      'De rusttimer gaat precies één keer af, ook als je sessie geminimaliseerd is. Pauze telt niet meer mee als trainingstijd.',
+      'Geen dubbele logs meer als je verbinding wegvalt tijdens het opslaan, en na middernacht log je op de goede dag.',
+      'Je streak telt nu weken op rij: rustdagen horen erbij.',
+    ],
+  },
   {
     version: '2.20',
     date: '18 december 2026',

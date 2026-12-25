@@ -7,13 +7,15 @@ import { useBackHandler } from '@/app/hooks/useBackHandler'
 
 interface PRCardProps {
   exercise: string
-  weight: number
+  /** kg, of bij een oefening zonder gewicht het aantal reps */
+  value: number
+  unit?: 'kg' | 'reps'
   reps: number
   date: string
   onClose: () => void
 }
 
-export default function PRCard({ exercise, weight, reps, date, onClose }: PRCardProps) {
+export default function PRCard({ exercise, value, unit = 'kg', reps, date, onClose }: PRCardProps) {
   useBackHandler(true, onClose)
   const cardRef = useRef<HTMLDivElement>(null)
   // Guard against bad rep values (e.g. a stray negative) — only show a sensible count.
@@ -81,11 +83,11 @@ export default function PRCard({ exercise, weight, reps, date, onClose }: PRCard
           <span className="eyebrow" style={{ color: 'var(--gold-text)', letterSpacing: '0.25em' }}>Nieuw record</span>
 
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 8 }}>
-            <span className="num" style={{ fontSize: 88, lineHeight: 0.85, color: 'var(--gold-text)' }}>{nl(weight)}</span>
-            <span className="num" style={{ fontSize: 28, color: 'var(--gold-2)' }}>kg</span>
+            <span className="num" style={{ fontSize: 'clamp(64px, 21vw, 88px)', lineHeight: 0.85, color: 'var(--gold-text)' }}>{nl(value)}</span>
+            <span className="num" style={{ fontSize: 28, color: 'var(--gold-2)' }}>{unit}</span>
           </div>
 
-          {safeReps && (
+          {safeReps && unit === 'kg' && (
             <div
               className="num"
               style={{

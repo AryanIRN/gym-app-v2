@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Ring } from '@/app/components/ui/titan'
+import { Icon, Ring } from '@/app/components/ui/titan'
 import { logVolume, workSets } from '@/lib/stats'
 import { todayLocal } from '@/lib/date'
 import { weekStart } from '@/lib/leaderboard'
@@ -16,6 +16,7 @@ interface Props {
   weeklyGoal: number
   refreshTrigger: number
   onSessionEnd: () => void
+  onOpenWeek: () => void
 }
 
 const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december']
@@ -24,7 +25,7 @@ const MONTHS = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 
  * Bovenaan het dashboard: weekdoel als ring, de cijfers van de gekozen dag
  * (volume, sets, tijd) en de sessie-timer — één kaart i.p.v. losse blokken.
  */
-export default function TodayCard({ currentUser, selectedDate, weeklyGoal, refreshTrigger, onSessionEnd }: Props) {
+export default function TodayCard({ currentUser, selectedDate, weeklyGoal, refreshTrigger, onSessionEnd, onOpenWeek }: Props) {
   const [week, setWeek] = useState<number | null>(null)
   const [day, setDay] = useState<{ volume: number; sets: number; minutes: number } | null>(null)
   const isToday = selectedDate === todayLocal()
@@ -58,8 +59,8 @@ export default function TodayCard({ currentUser, selectedDate, weeklyGoal, refre
 
   return (
     <section className="card today-card anim-up" aria-label="Vandaag">
-      <div className="row" style={{ gap: 'var(--s-4)', alignItems: 'center' }}>
-        <Ring pct={(done / goal) * 100} size={76} stroke={7} color={met ? 'var(--gold)' : 'var(--accent)'}>
+      <button type="button" className="row today-week" onClick={onOpenWeek} aria-label="Open je weekoverzicht">
+        <Ring pct={(done / goal) * 100} size={64} stroke={6} color={met ? 'var(--gold)' : 'var(--accent)'}>
           <div style={{ textAlign: 'center', lineHeight: 1 }}>
             <span className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{done}</span>
             <span className="num" style={{ fontSize: 13, color: 'var(--text-3)' }}>/{goal}</span>
@@ -71,7 +72,8 @@ export default function TodayCard({ currentUser, selectedDate, weeklyGoal, refre
             {met ? 'Lekker bezig' : goal - done === 1 ? 'Nog 1 sessie te gaan' : `Nog ${goal - done} sessies te gaan`}
           </p>
         </div>
-      </div>
+        <Icon name="chevR" size={17} color="var(--text-3)" />
+      </button>
 
       <div className="today-stats">
         <div>

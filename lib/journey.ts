@@ -7,7 +7,7 @@
 
 export interface JourneySession {
   date: string      // yyyy-mm-dd
-  peak: number      // zwaarste geslaagde werkset
+  peak: number      // zwaarste geslaagde werkset (of meeste reps, zonder gewicht)
   peakReps: number
 }
 
@@ -51,15 +51,15 @@ function iso(t: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-const STEPS = [2.5, 5, 10, 20, 25, 50, 100]
+const STEPS = { kg: [2.5, 5, 10, 20, 25, 50, 100], reps: [1, 2, 5, 10, 20, 25, 50, 100] }
 
 /** Kleinste ronde stap waarbij er hooguit `max` grenzen tussen start en record liggen. */
-export function pickStep(from: number, to: number, max = 4): number {
-  for (const s of STEPS) {
+export function pickStep(from: number, to: number, max = 4, unit: 'kg' | 'reps' = 'kg'): number {
+  for (const s of STEPS[unit]) {
     const n = Math.floor(to / s) - Math.floor(from / s)
     if (n <= max) return s
   }
-  return STEPS[STEPS.length - 1]
+  return 100
 }
 
 /** De eerstvolgende ronde grens boven het record (minstens één stap verder). */
@@ -98,7 +98,7 @@ export function trend(sessions: JourneySession[], today: string): { slope: numbe
   return { slope, now: my - slope * mx }
 }
 
-export function buildJourney(sessions: JourneySession[], today: string): Journey | null {
+export function buildJourney(sessions: JourneySession[], today: string, unit: 'kg' | 'reps' = 'kg'): Journey | null {
   const valid = sessions.filter(s => s.peak > 0)
   if (valid.length < 2) return null
 
@@ -107,7 +107,7 @@ export function buildJourney(sessions: JourneySession[], today: string): Journey
   let runMax = start.peak
   let biggestJump: Journey['biggestJump'] = null
   const step0 = Math.max(...valid.map(s => s.peak))
-  const step = pickStep(start.peak, step0)
+  const step = pickStep(start.peak, step0, 4, unit)
 
   const nodes: Milestone[] = [{ kind: 'start', date: start.date, weight: start.peak, reps: start.peakReps, days: 0 }]
 

@@ -17,7 +17,10 @@ const DAY_LETTERS = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z']
 export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTrigger, currentUser }: UnifiedCalendarProps) {
   const [activeDays, setActiveDays] = useState<string[]>([])
   const [prDays, setPrDays] = useState<string[]>([])
-  const [viewDate, setViewDate] = useState(new Date(selectedDate))
+  const [viewDate, setViewDate] = useState(() => new Date(selectedDate + 'T12:00:00'))
+  // andere dag gekozen van buitenaf (kalender, middernacht): spring naar die week
+  const [seenDate, setSeenDate] = useState(selectedDate)
+  if (seenDate !== selectedDate) { setSeenDate(selectedDate); setViewDate(new Date(selectedDate + 'T12:00:00')) }
   const todayStr = todayLocal()
 
   useEffect(() => {
@@ -164,7 +167,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
                 {DAY_LETTERS[i]}
               </span>
               <span className="num" style={{ fontSize: 17, color: numColor }}>
-                {new Date(date).getDate()}
+                {Number(date.slice(8))}
               </span>
               <span style={{ width: 5, height: 5, borderRadius: 99, background: dotColor }} />
             </button>

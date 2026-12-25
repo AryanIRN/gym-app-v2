@@ -137,7 +137,7 @@ export function Ring({ pct, size = 54, stroke = 6, color = 'var(--accent)', chil
 }) {
   const p = Math.max(0, Math.min(100, pct))
   return (
-    <div className="ring" style={{
+    <div className="prog-ring" style={{
       width: size, height: size, position: 'relative', flexShrink: 0,
       background: `conic-gradient(${color} ${p * 3.6}deg, var(--surface-2) 0)`,
     }}>

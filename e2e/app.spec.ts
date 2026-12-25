@@ -63,9 +63,9 @@ test('geleide sessie: set invullen, afronden en tijd opslaan', async ({ app }) =
   await app.getByLabel('Hervat sessie').click()
   await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
 
-  const inputs = app.locator('.set-input')
-  await inputs.nth(0).fill('100')
-  await inputs.nth(1).fill('5')
+  // je sets van vorige keer staan klaar: één tik op het vinkje neemt ze over
+  await expect(app.locator('.set-row')).toHaveCount(2)
+  await app.locator('.set-check').first().click()
   await app.clock.fastForward('02:00')
   await app.getByText('Klaar', { exact: true }).first().click()
   await app.getByText('Opslaan & afronden', { exact: true }).click()
@@ -74,7 +74,55 @@ test('geleide sessie: set invullen, afronden en tijd opslaan', async ({ app }) =
   await expect(app.getByText('1 van 2 oefeningen gedaan')).toBeVisible()
   await expect.poll(async () => (await received(app)).some(r => r.table === 'workout_sessions')).toBe(true)
   const logs = (await received(app)).filter(r => r.table === 'logs').flatMap(r => r.rows)
-  expect(logs.map(l => l.oefening_naam)).toContain('Bench Press')
+  expect(logs).toHaveLength(1)
+  expect(logs[0].oefening_naam).toBe('Bench Press')
+  expect(logs[0].sets_data).toEqual([expect.objectContaining({ gewicht: 100, reps: 5 })])
+})
+
+test('geleide sessie: app herstart en terugbladeren kosten je geen sets', async ({ app }) => {
+  await nav(app, 'Profiel')
+  await app.getByText("Schema's", { exact: true }).first().click()
+  await app.getByText('Push A', { exact: true }).first().click()
+  await app.getByText('Start nu', { exact: true }).first().click()
+
+  // oefening 2 invullen, terug naar 1 en dan sluit de telefoon de app
+  await app.getByRole('button', { name: 'Oefening 1 van 2' }).click()
+  await app.locator('.gs-list .list-row').nth(1).click()
+  await expect(app.getByRole('heading', { name: 'Triceps Pushdown' })).toBeVisible()
+  await app.getByLabel('Gewicht set 1').fill('32,5')
+  await app.getByLabel('Reps set 1').fill('12')
+  await app.getByRole('button', { name: 'Vorige oefening' }).click()
+  await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+  await app.reload()
+
+  await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+  await app.locator('.gs-top').getByRole('button', { name: 'Klaar' }).click()
+  await app.getByRole('button', { name: 'Opslaan & afronden' }).click()
+  await expect(app.getByRole('heading', { name: 'Workout voltooid' })).toBeVisible()
+  const logs = (await received(app)).filter(r => r.table === 'logs').flatMap(r => r.rows)
+  expect(logs).toHaveLength(1)
+  expect(logs[0].oefening_naam).toBe('Triceps Pushdown')
+  expect(logs[0].sets_data).toEqual([expect.objectContaining({ gewicht: 32.5, reps: 12 })])
+})
+
+test('zelf loggen: wat je invulde staat er nog na een ander tabblad', async ({ app }) => {
+  await app.getByText('Zelf loggen', { exact: true }).click()
+  await app.getByLabel('Oefening').fill('Dead')
+  await app.getByRole('button', { name: /Deadlift/ }).first().click()
+  await app.getByLabel('Gewicht set 1').fill('140')
+  await nav(app, 'Coach')
+  await expect(app.locator('.today-stats')).toHaveCount(0)
+  await app.goBack()
+  await expect(app.getByLabel('Oefening', { exact: true })).toHaveValue('Deadlift')
+  await expect(app.getByLabel('Gewicht set 1')).toHaveValue('140')
+})
+
+test('wachtwoord vergeten: herstelmail aanvragen', async ({ page }) => {
+  await page.goto('/login')
+  await page.getByLabel('E-mailadres').fill('demo@example.com')
+  await page.getByRole('button', { name: 'Wachtwoord vergeten?' }).click()
+  await page.getByRole('button', { name: 'Stuur link' }).click()
+  await expect(page.getByText(/krijg je een mail met een link/)).toBeVisible()
 })
 
 test('Wrapped: verhaal loopt vanzelf door, deelkaart en terugknop', async ({ app }) => {

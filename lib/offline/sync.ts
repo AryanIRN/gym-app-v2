@@ -10,6 +10,8 @@
 import { cacheAll, cachePut, outboxAll, outboxDelete, outboxPut, outboxCount, type OutboxItem } from './idb'
 import { replaceId } from './query'
 import { currentAccessToken } from './auth'
+import { rememberId } from './ids'
+import { lookupUrl, matchFound } from './stamp'
 
 export interface SyncState { pending: number; syncing: boolean; online: boolean; synced?: number; failed?: number }
 
@@ -44,6 +46,7 @@ function rewrite(text: string, map: Map<number, unknown>): string {
 
 /** Tijdelijke id → echte id: in alle bewaarde antwoorden én in wijzigingen die nog wachten. */
 async function swapId(temp: number, real: unknown, after: number) {
+  rememberId(temp, real)
   for (const e of await cacheAll()) {
     const rows = replaceId(e.rows, temp, real)
     if (rows.some((r, i) => r !== e.rows[i])) await cachePut({ ...e, rows })
@@ -57,7 +60,7 @@ async function swapId(temp: number, real: unknown, after: number) {
   }
 }
 
-async function sendOne(item: OutboxItem): Promise<'ok' | 'retry' | 'drop'> {
+async function sendOne(item: OutboxItem): Promise<'ok' | 'retry' | 'lost' | 'drop'> {
   const { url, body } = item
   const headers: Record<string, string> = { ...item.headers }
   // altijd de token van nu (oude wachtrij-items kunnen nog een verlopen token hebben)
@@ -65,6 +68,21 @@ async function sendOne(item: OutboxItem): Promise<'ok' | 'retry' | 'drop'> {
   const token = await currentAccessToken()
   if (!token) return 'retry' // (nog) niet ingelogd: bewaren tot er weer een sessie is
   headers['authorization'] = `Bearer ${token}`
+  if (item.uncertain && item.method === 'POST') {
+    // eerder verstuurd zonder antwoord: staat hij er al, dan niet nog een keer
+    const check = lookupUrl(url, body)
+    if (check) {
+      try {
+        const r = await fetch(check, { headers: { apikey: headers['apikey'] ?? '', authorization: headers['authorization'] } })
+        if (!r.ok) return 'retry'
+        const ids = matchFound(body, await r.json())
+        if (ids) {
+          for (let i = 0; i < item.tempIds.length; i++) if (ids[i] !== item.tempIds[i]) await swapId(item.tempIds[i], ids[i], item.seq ?? 0)
+          return 'ok'
+        }
+      } catch { return 'retry' }
+    }
+  }
   if (item.method === 'POST' && item.tempIds.length) {
     // we hebben de echte ids terug nodig om tijdelijke ids te vervangen
     const prefer = (headers['prefer'] || '').split(',').map(s => s.trim()).filter(s => s && !s.startsWith('return='))
@@ -74,9 +92,10 @@ async function sendOne(item: OutboxItem): Promise<'ok' | 'retry' | 'drop'> {
   try {
     res = await fetch(url, { method: item.method, headers, body })
   } catch {
-    return 'retry' // nog steeds geen verbinding
+    return 'lost' // geen antwoord: kan zijn aangekomen
   }
-  if (res.status >= 500 || res.status === 401 || res.status === 408 || res.status === 429) return 'retry'
+  if (res.status >= 500) return 'lost'
+  if (res.status === 401 || res.status === 408 || res.status === 429) return 'retry'
   if (!res.ok) {
     console.warn('[titan-sync] wijziging geweigerd en overgeslagen', item.method, url, res.status, await res.text().catch(() => ''))
     return 'drop'
@@ -107,8 +126,8 @@ export function flush(): Promise<void> {
       const item = (await outboxAll()).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0))[0]
       if (!item) break
       const r = await sendOne(item)
-      if (r === 'retry') {
-        await outboxPut({ ...item, attempts: item.attempts + 1 })
+      if (r === 'retry' || r === 'lost') {
+        await outboxPut({ ...item, attempts: item.attempts + 1, uncertain: item.uncertain || r === 'lost' })
         break
       }
       await outboxDelete(item.seq!)

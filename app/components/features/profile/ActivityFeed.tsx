@@ -109,7 +109,7 @@ export default function ActivityFeed({ currentUser, onViewFriend, onBack }: {
                       <div key={pr.naam} className="row" style={{ gap: 'var(--s-2)' }}>
                         <Icon name="trophy" size={14} color="var(--gold-text)" />
                         <span className="row-title" style={{ fontSize: 14, flex: 1 }}>{pr.naam}</span>
-                        <span className="num" style={{ fontSize: 16, color: 'var(--gold-text)' }}>{nl(pr.weight)}<span style={{ fontSize: 11 }}> kg</span></span>
+                        <span className="num" style={{ fontSize: 16, color: 'var(--gold-text)' }}>{nl(pr.weight)}<span style={{ fontSize: 11 }}> {pr.unit}</span></span>
                         <span className="tag gold">+{nl(pr.weight - pr.prev, 1)}</span>
                       </div>
                     ))}

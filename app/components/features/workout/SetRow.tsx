@@ -3,14 +3,9 @@ import { useState, useRef, useEffect } from 'react'
 import { useDragControls, Reorder } from 'framer-motion'
 import { estimate1RM } from '@/lib/stats'
 import { Icon } from '@/app/components/ui/titan'
+import { canTick, isWarm, num, sanitizeDecimal, showDecimal, type EditableSet } from '@/lib/setRows'
 
-export interface EditableSet {
-  id: string
-  gewicht: number | string
-  reps: number | string
-  type?: string
-  status?: string
-}
+export type { EditableSet } from '@/lib/setRows'
 
 /** Sets met een eigen letter/teken (W, B, D, ★) tellen niet mee in de nummering. */
 const LETTER_TYPES = new Set(['warmup', 'opwarmset', 'backoff', 'dropset', 'pr'])
@@ -27,7 +22,10 @@ interface SetRowProps {
   /** werkset-nummer; zonder deze prop valt het terug op index + 1 */
   number?: number
   set: EditableSet
-  ghost: { gewicht: number; reps: number } | null
+  /** afvinken; zonder deze prop (log bewerken) staat er een verwijderknop */
+  onToggle?: () => void
+  /** deze set is nu aan de beurt */
+  active?: boolean
   onChange: (updatedSet: EditableSet) => void
   onRemove: () => void
   showRemove: boolean
@@ -46,7 +44,7 @@ interface TypeConfig {
   warm: boolean
 }
 
-export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemove }: SetRowProps) {
+export function SetRow({ index, number, set, onToggle, active, onChange, onRemove, showRemove }: SetRowProps) {
   const controls = useDragControls()
   const [showTypeMenu, setShowTypeMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -61,14 +59,11 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
-  const handleWeightChange = (val: string) => {
-    if (val === '') onChange({ ...set, gewicht: '' })
-    else { const parsed = parseFloat(val); onChange({ ...set, gewicht: isNaN(parsed) ? '' : parsed }) }
-  }
-
-  const handleRepsChange = (val: string) => {
-    if (val === '') onChange({ ...set, reps: '' })
-    else { const parsed = parseFloat(val); onChange({ ...set, reps: isNaN(parsed) ? '' : parsed }) }
+  const ghost = set.ghost
+  // een afgevinkte set aanpassen mag; hij blijft afgevinkt zolang er iets staat
+  const edit = (patch: Partial<EditableSet>) => {
+    const next = { ...set, ...patch }
+    onChange(next.done && num(next.reps) <= 0 ? { ...next, done: false, before: undefined } : next)
   }
 
   const setType = (t: string | undefined) => {
@@ -77,17 +72,19 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
       onChange({ ...set, type: t, reps: 1, status: set.status || 'success' })
     } else {
       // status only applies to PR attempts — drop it when leaving that type.
-      const { id, gewicht, reps } = set
-      onChange({ id, gewicht, reps, type: t })
+      const { status: _status, ...rest } = set
+      void _status
+      onChange({ ...rest, type: t })
     }
     setShowTypeMenu(false)
   }
 
   const isPr = set.type === 'pr'
 
-  const weight = parseFloat(set.gewicht as string)
-  const reps = parseFloat(set.reps as string)
-  const isWarmup = set.type === 'warmup' || set.type === 'opwarmset'
+  const weight = num(set.gewicht)
+  const reps = num(set.reps)
+  const isWarmup = isWarm(set.type)
+  const setName = isWarmup ? 'opwarmset' : `set ${number ?? index + 1}`
   const oneRm = isWarmup ? 0 : estimate1RM(weight, reps)
   const estimated1RM = oneRm > 0 ? Math.round(oneRm) : null
 
@@ -113,7 +110,7 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
 
   return (
     <Reorder.Item value={set} id={set.id} dragListener={false} dragControls={controls} className="relative z-0">
-      <div className={`w-full flex gap-1.5 items-center animate-in slide-in-from-left-2 duration-300 ${showTypeMenu ? 'z-50' : 'z-0'}`}>
+      <div className={`set-row${set.done ? ' done' : ''}${active ? ' active' : ''}${showTypeMenu ? ' z-50' : ''}`}>
 
         {/* Drag Handle */}
         <div
@@ -132,6 +129,8 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
             type="button"
             onClick={() => setShowTypeMenu(!showTypeMenu)}
             className={`set-tag${config.warm ? ' warm' : ''}`}
+            aria-label={`Soort ${setName} wijzigen`}
+            aria-expanded={showTypeMenu}
             style={
               config.warm
                 ? undefined
@@ -196,7 +195,7 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
                   >
                     <Icon name="trendDown" size={12} stroke={2} />
                   </span>
-                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Back-off</span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Back-offset</span>
                 </button>
 
                 {/* 4. DROP SET */}
@@ -211,7 +210,7 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
                   >
                     <Icon name="zap" size={12} stroke={2} />
                   </span>
-                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Drop Set</span>
+                  <span className="menu-item-label" style={{ color: 'var(--text)' }}>Dropset</span>
                 </button>
 
                 <div className="h-px my-1" style={{ background: 'var(--line)' }} />
@@ -228,8 +227,17 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
                   >
                     <Icon name="trophy" size={12} stroke={2} />
                   </span>
-                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>PR Poging</span>
+                  <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>PR-poging</span>
                 </button>
+
+                {onToggle && showRemove && (
+                  <button type="button" onClick={() => { setShowTypeMenu(false); onRemove() }} className="menu-item">
+                    <span className="w-6 h-6 flex items-center justify-center rounded-[7px]" style={{ background: 'var(--red-soft)', color: 'var(--red)' }}>
+                      <Icon name="trash" size={12} stroke={2} />
+                    </span>
+                    <span className="menu-item-label" style={{ color: 'var(--red)' }}>Verwijderen</span>
+                  </button>
+                )}
               </div>
             </>
           )}
@@ -238,18 +246,17 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
         {/* Weight Input (.set-input) */}
         <div className="field">
           <input
-            type="number"
+            type="text"
             inputMode="decimal"
-            placeholder={ghost?.gewicht ? `${ghost.gewicht}` : "0"}
-            value={set.gewicht}
-            onChange={e => handleWeightChange(e.target.value)}
+            autoComplete="off"
+            aria-label={`Gewicht ${setName}`}
+            placeholder={ghost ? showDecimal(ghost.gewicht) : '0'}
+            value={showDecimal(set.gewicht)}
+            onFocus={e => e.target.select()}
+            onChange={e => edit({ gewicht: sanitizeDecimal(e.target.value) })}
             className="set-input"
           />
           <span className="field-label">KG</span>
-          {/* geschatte 1RM: rustig in het veld, i.p.v. een label over de rand heen */}
-          {estimated1RM && !isPr && (
-            <span className="field-hint" title="Geschatte 1RM">1RM {estimated1RM}</span>
-          )}
         </div>
 
         {/* Reps Input — or, for a PR attempt, a Gelukt / Niet toggle */}
@@ -279,22 +286,40 @@ export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemo
         ) : (
           <div className="field">
             <input
-              type="number"
+              type="text"
               inputMode="numeric"
-              placeholder={ghost?.reps ? `${ghost.reps}` : "0"}
-              value={set.reps}
-              onChange={e => handleRepsChange(e.target.value)}
+              autoComplete="off"
+              aria-label={`Reps ${setName}`}
+              placeholder={ghost?.reps ? String(ghost.reps) : '0'}
+              value={showDecimal(set.reps)}
+              onFocus={e => e.target.select()}
+              onChange={e => edit({ reps: sanitizeDecimal(e.target.value).slice(0, 5) })}
               className="set-input"
             />
             <span className="field-label">REPS</span>
-          </div>
+            {/* geschatte 1RM: in het reps-veld, want daar is ruimte naast het getal */}
+            {estimated1RM && !isPr && (
+              <span className="field-hint" title="Geschatte 1RM">1RM {estimated1RM}</span>
+            )}
+        </div>
         )}
 
-        {/* Remove Button */}
-        {showRemove && (
+        {onToggle ? (
+          <button
+            type="button"
+            className="set-check"
+            aria-pressed={!!set.done}
+            aria-label={set.done ? `Afvinken ongedaan maken, ${setName}` : `Afvinken, ${setName}`}
+            disabled={!canTick(set)}
+            onClick={onToggle}
+          >
+            <Icon name="check" size={20} stroke={2.8} />
+          </button>
+        ) : showRemove && (
           <button
             type="button"
             onClick={onRemove}
+            aria-label={`Verwijder ${setName}`}
             className="h-11 w-8 flex items-center justify-center transition-colors hover:[color:var(--red)]"
             style={{ color: 'var(--text-4)' }}
           >

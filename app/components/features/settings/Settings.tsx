@@ -416,7 +416,7 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
         </div>
         {restSeconds > 0 && (
           <p className="sub" style={{ color: 'var(--text-3)', marginTop: 12 }}>
-            Na &quot;Volgende →&quot; start de timer automatisch met <span className="num">{restSeconds}</span>s.
+            Vink je een set af, dan start de rust vanzelf: <span className="num">{restSeconds}</span>s.
           </p>
         )}
       </div>

@@ -1,12 +1,13 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
 import { Icon, Eyebrow, Delta } from '@/app/components/ui/titan'
 import { SetData } from '@/app/types'
 import { nl } from '@/lib/format'
+import { bestOf, mergeBest, newRecord, NO_BEST, type Best } from '@/lib/records'
+import { mondayOf, weekStreak } from '@/lib/streak'
 import CountUp from '@/app/components/ui/CountUp'
 
 interface WeeklyRecapProps {
@@ -25,14 +26,6 @@ interface RecapData {
   thisWeek: WeekStats
   lastWeek: WeekStats
   streak: number
-}
-
-/** Returns Monday 00:00 of the week containing the given date. */
-function startOfWeek(d: Date): Date {
-  const day = d.getDay()
-  const diff = d.getDate() - day + (day === 0 ? -6 : 1)
-  const monday = new Date(d.getFullYear(), d.getMonth(), diff)
-  return monday
 }
 
 function addDays(d: Date, n: number): Date {
@@ -61,17 +54,6 @@ function workSetCount(sets: SetData[] | null): number {
   }).length
 }
 
-function maxWeight(sets: SetData[] | null): number {
-  if (!Array.isArray(sets)) return 0
-  let m = 0
-  for (const s of sets) {
-    if (s.type === 'warmup' || s.type === 'opwarmset' || s.status === 'failed') continue
-    const w = parseFloat(String(s.gewicht)) || 0
-    if (w > m) m = w
-  }
-  return m
-}
-
 export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }: WeeklyRecapProps) {
   const [data, setData] = useState<RecapData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -79,77 +61,28 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
   useEffect(() => {
     const fetch = async () => {
       setLoading(true)
-      const today = new Date()
-      const thisMonday = startOfWeek(today)
-      const lastMonday = addDays(thisMonday, -7)
-
-      // Pull all logs from last week through today + all-time PRs
-      const { data: recentLogs } = await supabase
-        .from('logs')
-        .select('datum, oefening_naam, sets_data')
-        .eq('username', currentUser)
-        .gte('datum', toLocalDateString(lastMonday))
-        .lte('datum', toLocalDateString(addDays(thisMonday, 6)))
-
-      // For PR detection we need historical max per exercise BEFORE this week
-      // (paged — a long history exceeds Supabase's silent 1000-row cap)
-      const priorLogs = await fetchAllLogs<{ oefening_naam: string; sets_data: SetData[] | null }>(
-        currentUser,
-        'oefening_naam, sets_data',
-        q => q.lt('datum', toLocalDateString(thisMonday))
-      )
-
-      // For streak: all distinct workout dates ever
-      const allLogs = await fetchAllLogs<{ datum: string }>(currentUser, 'datum')
-
-      // Build all-time max per exercise (before this week), case-insensitive
-      const priorMax: Record<string, number> = {}
-      priorLogs.forEach(log => {
-        const m = maxWeight(log.sets_data)
-        const key = nameKey(log.oefening_naam)
-        if (m > (priorMax[key] || 0)) priorMax[key] = m
-      })
+      const thisMonday = mondayOf(new Date())
+      const thisWeekStr = toLocalDateString(thisMonday)
+      const lastWeekStr = toLocalDateString(addDays(thisMonday, -7))
+      const logs = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: SetData[] | null }>(currentUser, 'datum, oefening_naam, sets_data')
 
       const thisStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
       const lastStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
-      const thisWeekStr = toLocalDateString(thisMonday)
-      const newPRsThisWeek: Record<string, number> = {}
-
-      recentLogs?.forEach(log => {
-        const inThisWeek = log.datum >= thisWeekStr
-        const stats = inThisWeek ? thisStats : lastStats
+      const best = new Map<string, Best>()
+      const newPRs = new Set<string>()
+      for (const log of logs) { // oud → nieuw
+        const key = nameKey(log.oefening_naam)
+        const prev = best.get(key) ?? NO_BEST
+        const now = bestOf(log.sets_data)
+        if (log.datum >= thisWeekStr && newRecord(prev, now)) newPRs.add(key)
+        best.set(key, mergeBest(prev, now))
+        if (log.datum < lastWeekStr) continue
+        const stats = log.datum >= thisWeekStr ? thisStats : lastStats
         stats.volume += logVolume(log.sets_data)
         stats.sets += workSetCount(log.sets_data)
-
-        if (inThisWeek) {
-          const m = maxWeight(log.sets_data)
-          const key = nameKey(log.oefening_naam)
-          const benchmark = priorMax[key] || 0
-          if (m > benchmark && m > (newPRsThisWeek[key] || 0)) {
-            newPRsThisWeek[key] = m
-          }
-        }
-      })
-
-      thisStats.prs = Object.keys(newPRsThisWeek).length
-
-      // Streak = consecutive weeks meeting weekly goal, working backwards from this week.
-      // We count weeks where session count >= goal. Current week counts only if already met.
-      let streak = 0
-      const allDates = new Set<string>(allLogs.map(l => l.datum))
-      let cursorWeekStart = thisMonday
-      while (true) {
-        let count = 0
-        for (let i = 0; i < 7; i++) {
-          if (allDates.has(toLocalDateString(addDays(cursorWeekStart, i)))) count++
-        }
-        if (count >= weeklyGoal) {
-          streak++
-          cursorWeekStart = addDays(cursorWeekStart, -7)
-        } else {
-          break
-        }
       }
+      thisStats.prs = newPRs.size
+      const streak = weekStreak(logs.map(l => l.datum), weeklyGoal)
 
       setData({ thisWeek: thisStats, lastWeek: lastStats, streak })
       setLoading(false)
@@ -185,7 +118,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
             className="num"
             style={{ fontSize: 11, color: 'var(--gold-text)', letterSpacing: '0.06em', textTransform: 'uppercase' }}
           >
-            {streak} {streak === 1 ? 'week' : 'weken'}
+            {streak === 1 ? 'Weekdoel gehaald' : `Weekdoel ${streak}× op rij`}
           </span>
         </div>
       )}

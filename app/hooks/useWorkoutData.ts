@@ -2,6 +2,8 @@ import { useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { LogEntry } from '@/app/types'
 import { nameMatch } from '@/lib/logs'
+import { bestOf, mergeBest, NO_BEST, type Best } from '@/lib/records'
+import { resolveIds } from '@/lib/offline/ids'
 
 export function useWorkoutData(currentUser: string) {
   const [logs, setLogs] = useState<LogEntry[]>([])
@@ -95,31 +97,15 @@ export function useWorkoutData(currentUser: string) {
     }
   }
 
-  const fetchTodayExerciseSets = useCallback(async (exerciseName: string, selectedDate: string) => {
-    const { data } = await supabase
-       .from('logs')
-       .select('sets_data')
-       .ilike('oefening_naam', nameMatch(exerciseName))
-       .eq('username', currentUser)
-       .eq('datum', selectedDate)
-    return data || []
-  }, [currentUser])
-
-  const fetchAllTimeMax = useCallback(async (exerciseName: string): Promise<number> => {
+  /** Je beste tot nu toe op deze oefening; `excludeId` = de log die je nu aanpast. */
+  const fetchBest = useCallback(async (exerciseName: string, excludeId?: string | number): Promise<Best> => {
     const { data } = await supabase
       .from('logs')
-      .select('sets_data')
+      .select('id, sets_data')
       .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
-    if (!data) return 0
-    let max = 0
-    data.forEach(log => {
-      log.sets_data?.forEach((s: { gewicht: number; type?: string; status?: string }) => {
-        // A failed PR attempt never counts toward the all-time max.
-        if (s.type !== 'warmup' && s.type !== 'opwarmset' && s.status !== 'failed' && (s.gewicht || 0) > max) max = s.gewicht
-      })
-    })
-    return max
+    const skip = excludeId === undefined ? null : resolveIds(String(excludeId))
+    return (data ?? []).filter(l => String(l.id) !== skip).reduce((b, l) => mergeBest(b, bestOf(l.sets_data)), NO_BEST)
   }, [currentUser])
 
   const fetchExercises = useCallback(async () => {
@@ -136,8 +122,7 @@ export function useWorkoutData(currentUser: string) {
     fetchGhostRecord,
     fetchRecentSessions,
     saveLog,
-    fetchTodayExerciseSets,
-    fetchAllTimeMax,
+    fetchBest,
     fetchExercises
   }
 }
