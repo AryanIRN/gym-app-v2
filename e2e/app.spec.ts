@@ -251,6 +251,104 @@ test('cardio per apparaat: twee sessies op één dag', async ({ app }) => {
   ])
 })
 
+/** Een War Room-programma met één gewone fase die vandaag loopt. */
+const warRoomConfig = () => {
+  const day = (off: number) => { const x = new Date(); x.setDate(x.getDate() + off); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }
+  return [{
+    id: 1, username: 'Demo',
+    config: {
+      exercise: 'Bench Press', category: 'Borst', goal: 130, baseWeight: 100, targetDate: day(30),
+      phases: [
+        { name: 'Opbouw', kind: 'normal', startDate: day(-5), endDate: day(29), topSingle: 110, workWeight: 100, workSets: 3, workReps: '5-8', focus: '', accessory: 'Triceps Pushdown', accSets: '2 sets x 12 reps', accDesc: '' },
+        { name: 'Boss', kind: 'boss', startDate: day(30), endDate: day(30), topSingle: 130, workWeight: 0, workSets: 0, workReps: '0', focus: '', accessory: '', accSets: '', accDesc: '' },
+      ],
+    },
+  }]
+}
+
+test('War Room: elke set met de juiste reps, extra oefening apart', async ({ app }) => {
+  await app.route('**/rest/v1/war_room_config*', r => {
+    const one = (r.request().headers().accept || '').includes('vnd.pgrst.object')
+    const rows = warRoomConfig()
+    return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(one ? rows[0] : rows) })
+  })
+  await nav(app, 'Profiel')
+  await app.getByText('War Room', { exact: true }).first().click()
+  await expect(app.getByRole('heading', { name: 'Opbouw' })).toBeVisible()
+  const done = app.getByRole('button', { name: 'Stap voltooid' })
+  for (let i = 0; i < 5; i++) await done.click()
+
+  // volume: eerste set liep beter dan gepland
+  await app.getByLabel('Reps set 1').fill('8')
+  await done.click()
+  await done.click()
+  await app.getByRole('button', { name: 'Training opslaan' }).click()
+
+  await expect.poll(async () => (await received(app)).filter(r => r.table === 'logs').length).toBe(2)
+  const logs = (await received(app)).filter(r => r.table === 'logs').flatMap(r => r.rows)
+  const kort = (l: Record<string, unknown>) => (l.sets_data as { gewicht: number; reps: number }[]).map(s => `${s.gewicht}x${s.reps}`)
+  expect(logs.map(l => l.oefening_naam)).toEqual(['Bench Press', 'Triceps Pushdown'])
+  expect(kort(logs[0])).toEqual(['20x20', '50x8', '75x3', '95x1', '110x1', '100x8', '100x5', '100x5'])
+  expect(kort(logs[1])).toHaveLength(2)
+})
+
+test('geleide sessie: oefening wisselen en het schema blijft gelijk', async ({ app }) => {
+  await nav(app, 'Profiel')
+  await app.getByText("Schema's", { exact: true }).first().click()
+  await app.getByText('Push A', { exact: true }).first().click()
+  await app.getByText('Start nu', { exact: true }).first().click()
+  await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
+
+  await app.getByRole('button', { name: /wisselen voor een andere/ }).click()
+  await app.getByLabel('Zoek oefening').fill('dead')
+  await app.locator('.xp-list .list-row').first().click()
+  await expect(app.getByRole('heading', { name: 'Deadlift' })).toBeVisible()
+  await app.getByLabel('Gewicht set 1').fill('140')
+  await app.getByLabel('Reps set 1').fill('5')
+  await app.locator('.gs-top').getByRole('button', { name: 'Klaar' }).click()
+  await app.getByRole('button', { name: 'Opslaan & afronden' }).click()
+  await expect(app.getByRole('heading', { name: 'Workout voltooid' })).toBeVisible()
+
+  const got = await received(app)
+  expect(got.filter(r => r.table === 'logs').flatMap(r => r.rows).map(l => l.oefening_naam)).toEqual(['Deadlift'])
+  expect(got.filter(r => r.table === 'template_oefeningen')).toHaveLength(0)
+})
+
+test('schema bewerken: mislukt opslaan laat het oude schema staan', async ({ app }) => {
+  const deleted: string[] = []
+  await app.route('**/rest/v1/template_oefeningen*', r => {
+    if (r.request().method() === 'DELETE') deleted.push(r.request().url())
+    return r.request().method() === 'POST'
+      ? r.fulfill({ status: 500, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '{"message":"boom"}' })
+      : r.fallback()
+  })
+  await nav(app, 'Profiel')
+  await app.getByText("Schema's", { exact: true }).first().click()
+  await app.getByText('Push A', { exact: true }).first().click()
+  await app.getByRole('button', { name: 'Bewerk' }).click()
+  await app.getByRole('button', { name: /Schema opslaan/ }).click()
+  await expect(app.getByText('Opslaan mislukt. Je oude schema staat er nog')).toBeVisible()
+  expect(deleted).toEqual([])
+})
+
+test('uitloggen zonder internet waarschuwt voor sets die nog niet verstuurd zijn', async ({ app, context }) => {
+  await app.getByText('Zelf loggen', { exact: true }).click()
+  await app.getByLabel('Oefening').fill('Dead')
+  await app.getByRole('button', { name: /Deadlift/ }).first().click()
+  await app.getByLabel('Gewicht set 1').fill('140')
+  await app.getByLabel('Reps set 1').fill('5')
+  await context.setOffline(true)
+  await app.getByRole('button', { name: 'Opslaan', exact: true }).click()
+  await expect(app.getByText('Deadlift opgeslagen')).toBeVisible()
+
+  await app.locator('.avatar').click()
+  await app.locator('.menu-row', { hasText: 'Uitloggen' }).click()
+  await expect(app.getByText('Nog niet alles verstuurd')).toBeVisible()
+  await app.getByRole('button', { name: 'Blijf ingelogd' }).click()
+  await context.setOffline(false)
+  await expect.poll(async () => (await received(app)).filter(r => r.table === 'logs').length).toBe(1)
+})
+
 test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({ page }) => {
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()

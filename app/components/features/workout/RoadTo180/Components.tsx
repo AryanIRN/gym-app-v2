@@ -1,28 +1,23 @@
 'use client'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
+import { fmtRest, useRest } from '@/app/components/features/workout/RestTimer'
+import { extendRest, stopRest } from '@/lib/restTimer'
+import { canTick, currentRow, num, sanitizeDecimal, showDecimal, toggleDone, type EditableSet } from '@/lib/setRows'
+import type { RoadStep, Signal } from '@/lib/warRoom'
 
 /* ============================================================
    ROAD TO 180 — War Room, restyled to TITAN v2
    Presentation only. All data/logic lives in ./index.tsx.
    ============================================================ */
 
-export interface RoadStep {
-  type: 'warmup' | 'main' | 'acc'
-  title: string
-  work: string
-  desc: string
-  objective?: string
-  warning?: string
-  badge?: string
-}
-
 /* ── header: back chip + war-room eyebrow + phase h1 ─────────────── */
 export const TacticalHeader = ({
-  name, dates, daysLeft, isBoss, onBack, onConfig,
+  name, dates, focus, daysLeft, isBoss, onBack, onConfig,
 }: {
-  name: string; dates: string; daysLeft: number; isBoss: boolean; onBack: () => void; onConfig: () => void
+  name: string; dates: string; focus: string; daysLeft: number; isBoss: boolean; onBack: () => void; onConfig: () => void
 }) => (
   <div className="anim-up" style={{ padding: '4px 4px 6px' }}>
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -61,6 +56,7 @@ export const TacticalHeader = ({
       </div>
     </div>
     <p className="sub" style={{ color: 'var(--text-3)', marginTop: 6 }}>{dates}</p>
+    {focus && <p className="sub" style={{ color: 'var(--text-2)', marginTop: 10, lineHeight: 1.5 }}>{focus}</p>}
   </div>
 )
 
@@ -151,196 +147,185 @@ export const ClimbCard = ({
 }
 
 /** Zelfde woorden als de intensiteit elders in de app. */
-const SIGNAL_LABEL: Record<string, string> = { easy: 'Makkelijk', solid: 'Goed', fail: 'Tot falen', failed: 'Mislukt' }
+const SIGNALS: { id: Signal; label: string; icon: string }[] = [
+  { id: 'easy', label: 'Makkelijk', icon: 'check' },
+  { id: 'solid', label: 'Goed', icon: 'zap' },
+  { id: 'fail', label: 'Tot falen', icon: 'flame' },
+  { id: 'failed', label: 'Mislukt', icon: 'x' },
+]
 
-/* ── one objective / step card ───────────────────────────────────── */
+/** Eén set: wat gepland is staat in grijs, afvinken neemt het over. */
+function PlanRow({ set, index, active, onChange, onTick }: {
+  set: EditableSet; index: number; active: boolean
+  onChange: (s: EditableSet) => void; onTick: () => void
+}) {
+  const edit = (patch: Partial<EditableSet>) => {
+    const next = { ...set, ...patch }
+    onChange(next.done && num(next.reps) <= 0 ? { ...next, done: false, before: undefined } : next)
+  }
+  return (
+    <div className={`set-row${set.done ? ' done' : ''}${active ? ' active' : ''}`}>
+      <span className="set-tag" style={{ cursor: 'default', flexShrink: 0 }}>{index + 1}</span>
+      <div className="field">
+        <input
+          type="text" inputMode="decimal" autoComplete="off" className="set-input" aria-label={`Gewicht set ${index + 1}`}
+          placeholder={set.ghost?.gewicht ? showDecimal(set.ghost.gewicht) : '0'} value={showDecimal(set.gewicht)}
+          onFocus={e => e.target.select()} onChange={e => edit({ gewicht: sanitizeDecimal(e.target.value) })}
+        />
+        <span className="field-label">KG</span>
+      </div>
+      <div className="field">
+        <input
+          type="text" inputMode="numeric" autoComplete="off" className="set-input" aria-label={`Reps set ${index + 1}`}
+          placeholder={set.ghost?.reps ? String(set.ghost.reps) : '0'} value={showDecimal(set.reps)}
+          onFocus={e => e.target.select()} onChange={e => edit({ reps: sanitizeDecimal(e.target.value).slice(0, 5) })}
+        />
+        <span className="field-label">REPS</span>
+      </div>
+      <button
+        type="button" className="set-check" aria-pressed={!!set.done} disabled={!canTick(set)} onClick={onTick}
+        aria-label={set.done ? `Afvinken ongedaan maken, set ${index + 1}` : `Afvinken, set ${index + 1}`}
+      >
+        <Icon name="check" size={20} stroke={2.8} />
+      </button>
+    </div>
+  )
+}
+
+/** "3 sets · 100 kg × 8, 8, 6" of "147,5 kg × 1": wat je echt deed. */
+export function doneLabel(rows: EditableSet[]): string {
+  const f = rows.filter(r => r.done || num(r.reps) > 0)
+  if (!f.length) return ''
+  const w = (r: EditableSet) => (r.gewicht === '' ? r.ghost?.gewicht ?? 0 : num(r.gewicht))
+  const r = (x: EditableSet) => (x.reps === '' ? x.ghost?.reps ?? 0 : num(x.reps))
+  const same = f.every(x => w(x) === w(f[0]))
+  if (same) return `${w(f[0]) > 0 ? `${nl(w(f[0]))} kg × ` : ''}${f.map(r).join(', ')}${w(f[0]) > 0 ? '' : ' reps'}`
+  return `${f.map(x => `${nl(w(x))}×${r(x)}`).join(', ')} kg`
+}
+
+/* ── one step: a slim row, or the open card you are working on ───── */
 export const StepCard = ({
-  isActive, isDone, step, isBoss, note, onNoteChange, onComplete, isPR, onIsPRChange,
+  index, isActive, isDone, step, isBoss, rows, adjusting, onAdjust, onRows, onTicked,
+  signal, onSignal, onOpen, onComplete, isPR, onIsPRChange,
 }: {
-  isActive: boolean; isDone: boolean; step: RoadStep; isBoss: boolean
-  note: string | undefined; onNoteChange: (status: string) => void; onComplete: () => void
+  index: number; isActive: boolean; isDone: boolean; step: RoadStep; isBoss: boolean
+  rows: EditableSet[]; adjusting: boolean; onAdjust: () => void
+  onRows: (rows: EditableSet[]) => void; onTicked: (rows: EditableSet[]) => void
+  signal: Signal | undefined; onSignal: (s: Signal | undefined) => void
+  onOpen: () => void; onComplete: () => void
   isPR: boolean; onIsPRChange: (val: boolean) => void
 }) => {
-  const accent = isPR ? 'var(--gold)' : isBoss ? 'var(--gold)' : 'var(--accent)'
+  const gold = isPR || isBoss
   const isWarmup = step.type === 'warmup'
+  const icon = isWarmup ? 'flame' : step.type === 'acc' ? 'dumbbell' : isPR ? 'trophy' : 'zap'
+  const did = doneLabel(rows)
+
+  if (!isActive) {
+    return (
+      <button type="button" className={`card tap road-step${isDone ? ' done' : ''}`} onClick={onOpen} aria-label={`Open stap ${index + 1}: ${step.title}`}>
+        <span className="road-dot">
+          {isDone ? <Icon name="check" size={15} stroke={3} /> : <Icon name={icon} size={15} />}
+        </span>
+        <span className="row-main">
+          <span className="row-title" style={{ display: 'block', fontSize: 14.5 }}>{step.title}</span>
+          <span className="row-meta road-meta">{isDone ? did || 'Gedaan' : did ? `Bezig · ${did}` : [step.type === 'acc' && 'Extra', step.work, step.type === 'main' && step.badge].filter(Boolean).join(' · ')}</span>
+        </span>
+        <Icon name="chevD" size={16} color="var(--text-3)" />
+      </button>
+    )
+  }
+
+  const multi = rows.length > 1
+  const showRows = rows.length > 0 && (multi || adjusting)
+  const cur = currentRow(rows)
+  const noWeight = step.type === 'acc' && rows.some(r => !num(r.gewicht) && !r.ghost?.gewicht)
+  const headline = !multi && rows.length && did ? did : step.work
 
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, scale: 0.97 }}
-      animate={{ opacity: 1, scale: 1 }}
+      initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}
       className={`card ${isPR ? 'pr-card' : ''}`}
-      style={{
-        opacity: isActive ? 1 : isDone ? 0.55 : 0.3,
-        borderColor: isActive ? (isPR ? 'var(--gold-line)' : isBoss ? 'var(--gold-soft)' : 'var(--accent-line)') : 'var(--line)',
-        boxShadow: isActive ? 'var(--shadow-pop)' : 'none',
-        transition: 'opacity .4s var(--ease), border-color .3s, box-shadow .3s',
-      }}
+      style={{ borderColor: gold ? 'var(--gold-line)' : 'var(--accent-line)', boxShadow: 'var(--shadow-pop)' }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
-            <Icon
-              name={isWarmup ? 'flame' : isPR ? 'trophy' : 'zap'}
-              size={14}
-              color={isWarmup ? 'var(--gold-text)' : accent}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
+        <Icon name={icon} size={15} color={isWarmup || gold ? 'var(--gold-text)' : 'var(--accent-text)'} />
+        <h2 className="eyebrow" style={{ color: 'var(--text)' }}>{step.title}{isPR ? ' · PR' : ''}</h2>
+        {step.badge && <span className="road-badge">{step.badge}</span>}
+      </div>
+      <p className={`num ${isPR ? 'gold' : ''}`} style={{ fontSize: headline.length > 16 ? 22 : 32, lineHeight: 1.1, overflowWrap: 'anywhere' }}>{headline}</p>
+      {step.desc && <p className="sub" style={{ color: 'var(--text-2)', marginTop: 8 }}>{step.desc}</p>}
+
+      {step.warning && (
+        <p className="road-warn"><Icon name="zap" size={14} color="var(--red)" /> {step.warning}</p>
+      )}
+
+      {showRows && (
+        <div className="stack" style={{ '--stack': '12px', marginTop: 18 } as React.CSSProperties}>
+          {rows.map((r, i) => (
+            <PlanRow
+              key={r.id} set={r} index={i} active={i === cur}
+              onChange={u => onRows(rows.map(x => (x.id === r.id ? u : x)))}
+              onTick={() => {
+                const next = toggleDone(r)
+                if (next === r) return
+                const all = rows.map(x => (x.id === r.id ? next : x))
+                onRows(all)
+                if (next.done) onTicked(all)
+              }}
             />
-            <span className="eyebrow" style={{ color: isActive ? 'var(--text)' : 'var(--text-3)' }}>
-              {step.title}{isPR ? ' · PR' : ''}
-            </span>
-            {step.badge && (
-              <span
-                className="eyebrow"
-                style={{ fontSize: 8, padding: '3px 8px', borderRadius: 999, background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--text-3)' }}
-              >
-                {step.badge}
-              </span>
-            )}
-          </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <p className={`num ${isPR ? 'gold' : ''}`} style={{ fontSize: 30, color: isPR ? undefined : isActive ? 'var(--text)' : 'var(--text-3)' }}>{step.work}</p>
-            {step.objective && (
-              <span className="eyebrow" style={{ fontSize: 9, color: 'var(--text-3)' }}>{step.objective}</span>
-            )}
+          ))}
+        </div>
+      )}
+      {noWeight && <p className="gs-hint">Vul je gewicht in. Doe je dat niet, dan tellen alleen je reps.</p>}
+      {rows.length === 1 && !adjusting && (
+        <button type="button" className="chip" style={{ marginTop: 14 }} onClick={onAdjust}>
+          <Icon name="pen" size={13} /> Iets anders gedaan
+        </button>
+      )}
+
+      {step.type === 'main' && (
+        <button type="button" onClick={() => onIsPRChange(!isPR)} className="road-toggle" data-on={isPR || undefined} role="switch" aria-checked={isPR}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Icon name="trophy" size={16} color={isPR ? 'var(--gold-text)' : 'var(--text-3)'} /> Officiële PR-poging
+          </span>
+          <span className="road-switch"><i /></span>
+        </button>
+      )}
+
+      {!isWarmup && rows.length > 0 && (
+        <div style={{ marginTop: 18 }}>
+          <p className="stat-label" style={{ marginBottom: 9 }}>Hoe ging het?</p>
+          <div className="road-signals">
+            {SIGNALS.map(s => (
+              <button key={s.id} type="button" data-kind={s.id} aria-pressed={signal === s.id} onClick={() => onSignal(signal === s.id ? undefined : s.id)}>
+                <Icon name={s.icon} size={14} /> {s.label}
+              </button>
+            ))}
           </div>
         </div>
-        {isDone && (
-          <div
-            style={{
-              width: 34, height: 34, borderRadius: 999, flexShrink: 0,
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'var(--green-soft)', border: '1px solid var(--green-line)', color: 'var(--green)',
-            }}
-          >
-            <Icon name="check" size={16} stroke={3} color="var(--green)" />
-          </div>
-        )}
-      </div>
-
-      {isActive && (
-        <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} style={{ overflow: 'hidden', padding: '0 14px 14px', margin: '0 -14px -14px' }}>
-          {/* overflow is nodig voor het uitklappen; de padding (met negatieve marge) geeft de knopschaduw ruimte */}
-          <div style={{ marginTop: 18, display: 'flex', alignItems: 'flex-start', gap: 9 }}>
-            <span style={{ width: 3, alignSelf: 'stretch', minHeight: 16, borderRadius: 99, background: accent, flexShrink: 0 }} />
-            <p className="sub" style={{ color: 'var(--text-2)' }}>{step.desc}</p>
-          </div>
-
-          {/* PR attempt toggle (main steps only) */}
-          {step.type !== 'warmup' && step.type !== 'acc' && (
-            <button
-              onClick={() => onIsPRChange(!isPR)}
-              className="card tap"
-              style={{
-                width: '100%', marginTop: 16, padding: '13px 15px',
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                background: isPR ? 'var(--gold-soft)' : 'var(--surface-2)',
-                borderColor: isPR ? 'var(--gold-line)' : 'var(--line)',
-              }}
-            >
-              <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Icon name="trophy" size={16} color={isPR ? 'var(--gold-text)' : 'var(--text-3)'} />
-                <span className="eyebrow" style={{ color: isPR ? 'var(--gold-text)' : 'var(--text-3)' }}>Officiële PR-poging</span>
-              </span>
-              <span style={{ width: 44, height: 26, borderRadius: 999, background: isPR ? 'var(--gold)' : 'var(--surface-3)', position: 'relative', transition: 'background .2s', flexShrink: 0 }}>
-                <span style={{ position: 'absolute', top: 3, left: isPR ? 21 : 3, width: 20, height: 20, borderRadius: 999, background: '#fff', transition: 'left .2s var(--ease)' }} />
-              </span>
-            </button>
-          )}
-
-          {step.warning && (
-            <div
-              style={{
-                marginTop: 14, padding: '12px 15px', borderRadius: 'var(--r-input)',
-                display: 'flex', alignItems: 'center', gap: 10,
-                background: 'var(--red-soft)', border: '1px solid var(--red-line)',
-              }}
-            >
-              <Icon name="zap" size={14} color="var(--red)" />
-              <span className="eyebrow" style={{ color: 'var(--red)' }}>{step.warning}</span>
-            </div>
-          )}
-
-          {/* performance signal */}
-          <div style={{ marginTop: 18 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 9 }}>
-              <span className="stat-label">Hoe ging het?</span>
-              <span className="stat-label" style={{ color: 'var(--text-2)' }}>{note ? (SIGNAL_LABEL[note] ?? note) : 'Nog niet ingevuld'}</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {([
-                { id: 'easy', label: SIGNAL_LABEL.easy, icon: 'check' },
-                { id: 'solid', label: SIGNAL_LABEL.solid, icon: 'zap' },
-                { id: 'fail', label: SIGNAL_LABEL.fail, icon: 'flame' },
-                { id: 'failed', label: SIGNAL_LABEL.failed, icon: 'x' },
-              ] as const).map(s => {
-                const on = note === s.id
-                const danger = s.id === 'failed'
-                return (
-                  <button
-                    key={s.id}
-                    onClick={() => onNoteChange(s.id)}
-                    style={{
-                      flex: 1, borderRadius: 'var(--r-input)', padding: '13px 4px', cursor: 'pointer',
-                      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
-                      fontFamily: 'var(--font-ui)', fontWeight: 700, fontSize: 9, letterSpacing: '0.08em',
-                      background: on ? (danger ? 'var(--red)' : 'var(--gold)') : 'var(--surface-2)',
-                      color: on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)',
-                      border: `1px solid ${on ? 'transparent' : 'var(--line)'}`,
-                      transition: 'all .18s var(--ease)',
-                    }}
-                  >
-                    <Icon name={s.icon} size={13} color={on ? (danger ? '#fff' : 'var(--on-gold)') : 'var(--text-3)'} />
-                    {s.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          <button
-            onClick={onComplete}
-            className="btn btn-block btn-lg"
-            style={{
-              marginTop: 18,
-              background: isBoss || isPR ? 'var(--gold)' : 'var(--accent)',
-              color: isBoss || isPR ? 'var(--on-gold)' : 'var(--on-accent)',
-            }}
-          >
-            Stap voltooid
-          </button>
-        </motion.div>
       )}
+
+      <button type="button" onClick={onComplete} className="btn btn-block btn-lg" style={{
+        marginTop: 18, background: gold ? 'var(--gold)' : 'var(--accent-fill)', color: gold ? 'var(--on-gold)' : 'var(--on-accent)',
+      }}>
+        {isDone ? 'Klaar' : 'Stap voltooid'}
+      </button>
     </motion.div>
   )
 }
 
-/* ── floating rest timer ─────────────────────────────────────────── */
-export const TimerPill = ({
-  timer, isBoss, formatTime, onCancel,
-}: {
-  timer: number; isBoss: boolean; formatTime: (s: number) => string; onCancel: () => void
-}) => (
-  <motion.div
-    initial={{ y: -50, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -50, opacity: 0 }}
-    style={{ position: 'fixed', top: 24, left: '50%', transform: 'translateX(-50%)', zIndex: 100, width: 200 }}
-  >
-    <div
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '13px 18px', borderRadius: 18,
-        background: 'var(--chrome)', backdropFilter: 'blur(20px) saturate(160%)',
-        WebkitBackdropFilter: 'blur(20px) saturate(160%)',
-        border: `1px solid ${isBoss ? 'var(--gold-line)' : 'var(--line-strong)'}`,
-        boxShadow: 'var(--shadow-pop)',
-      }}
-    >
-      <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Icon name="clock" size={16} color={isBoss ? 'var(--gold-text)' : 'var(--accent)'} />
-        <span className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{formatTime(timer)}</span>
-      </span>
-      <button className="icon-btn" style={{ width: 30, height: 30 }} onClick={onCancel}>
-        <Icon name="x" size={15} />
-      </button>
-    </div>
-  </motion.div>
-)
+/* ── floating rest timer: dezelfde rusttimer als de rest van de app ── */
+export const RestPill = () => {
+  const rest = useRest()
+  if (!rest.active) return null
+  // naar <body>: binnen het geanimeerde scherm zou hij meescrollen
+  return createPortal(
+    <div className="road-rest anim-up" role="timer">
+      <Icon name="timer" size={16} color="var(--accent-text)" />
+      <span className="num" style={{ fontSize: 22, minWidth: 54 }}>{fmtRest(rest.seconds)}</span>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => extendRest(15)} aria-label="15 seconden erbij">+<span className="num">15</span>s</button>
+      <button type="button" className="icon-btn" style={{ width: 36, height: 36 }} onClick={stopRest} aria-label="Rusttimer stoppen"><Icon name="x" size={15} /></button>
+    </div>,
+    document.body,
+  )
+}

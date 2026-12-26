@@ -160,7 +160,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
               style={{
                 flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 7,
                 padding: '8px 0', borderRadius: 12, border: 'none', cursor: 'pointer',
-                background: isSelected ? 'var(--accent)' : 'transparent', transition: 'background .18s',
+                background: isSelected ? 'var(--accent-fill)' : 'transparent', transition: 'background .18s',
               }}
             >
               <span className="stat-label" style={{ fontSize: 9, color: isSelected ? 'var(--on-accent)' : 'var(--text-3)' }}>
