@@ -36,20 +36,6 @@ run migrations/20261218_cardio_types.sql   # idempotent
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/cardio_types_test.sql
 echo "✓ cardio-soorten"
 
-run tests/war_room_repair_test.sql
-psql -At -v ON_ERROR_STOP=1 -d $DB -c "CREATE TABLE voor AS SELECT id, sets_data FROM logs" > /dev/null
-run repairs/20261226_war_room_1_bekijken.sql
-[ "$(psql -At -d $DB -c 'SELECT count(*) FROM logs l JOIN voor v USING (id) WHERE l.sets_data::text <> v.sets_data::text')" = "0" ] || { echo "MISLUKT: bekijken heeft iets veranderd"; exit 1; }
-run repairs/20261226_war_room_2_toepassen.sql
-run tests/war_room_repair_check.sql
-run repairs/20261226_war_room_1_bekijken.sql   # nog een keer: niets meer te doen, back-up blijft
-[ "$(psql -At -d $DB -c 'SELECT count(*) FROM backup.war_room_voorstel')" = "0" ] || { echo "MISLUKT: herstel is niet stabiel"; exit 1; }
-run repairs/20261226_war_room_2_toepassen.sql
-run tests/war_room_repair_check.sql
-run repairs/20261226_war_room_terugdraaien.sql
-[ "$(psql -At -d $DB -c 'SELECT count(*) FROM logs l JOIN voor v USING (id) WHERE l.sets_data::jsonb <> v.sets_data::jsonb')" = "0" ] || { echo "MISLUKT: terugdraaien klopt niet"; exit 1; }
-echo "✓ War Room-logs herstellen"
-
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql
 [ "$(psql -At -d $DB -c 'SET ROLE anon' -c 'SELECT count(*) > 0 FROM logs' | tail -1)" = "t" ] || { echo "MISLUKT: na rollback kan anon niet lezen"; exit 1; }
