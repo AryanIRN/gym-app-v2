@@ -8,6 +8,9 @@
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
+import { toLocalDateString } from '@/lib/date'
+import { cardioLines, dayBest, mergeDay, progressLine, recordLine, setText, weightLine, type DayBest } from '@/lib/aiFormat'
+import type { CardioEntry } from '@/lib/cardio'
 
 interface CtxLog {
   oefening_naam: string
@@ -21,7 +24,8 @@ const DAYS_NL = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijd
 const MONTHS_NL = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec']
 
 const isWarm = (t?: string) => t === 'warmup' || t === 'opwarmset'
-const isFailed = (s?: string) => s === 'failed' || s === 'fail'
+// 'fail' = tot falen gegaan: dat is een gelukte set
+const isFailed = (s?: string) => s === 'failed'
 
 function parseDate(iso: string): Date {
   const [y, m, d] = iso.split('-').map(Number)
@@ -50,12 +54,17 @@ function parseIntensity(note: string | null): string | null {
   return null
 }
 
+const listDays = (days: Map<string, DayBest>) => [...days].map(([date, best]) => ({ date, best }))
+
 export async function buildAiContext(currentUser: string): Promise<string> {
-  const [logs, bioRes, blueprintRes, warRes] = await Promise.all([
+  const since = (days: number) => { const d = new Date(); d.setDate(d.getDate() - days); return toLocalDateString(d) }
+  const [logs, bioRes, blueprintRes, warRes, cardioRes, weightRes] = await Promise.all([
     fetchAllLogs<CtxLog>(currentUser, 'oefening_naam, categorie, datum, notitie, sets_data'),
     supabase.from('user_bio').select('current_weight, weekly_goal').eq('username', currentUser).maybeSingle(),
     supabase.from('recurring_schedule').select('day_of_week, templates(naam)').eq('username', currentUser),
     supabase.from('war_room_config').select('config').eq('username', currentUser).maybeSingle(),
+    supabase.from('cardio_logs').select('datum, soort, duur_min, snelheid, incline, niveau, afstand_km').eq('username', currentUser).gte('datum', since(28)).limit(200),
+    supabase.from('bodyweight_logs').select('datum, gewicht').eq('username', currentUser).gte('datum', since(120)).order('datum', { ascending: true }).limit(200),
   ])
 
   const bio = bioRes.data
@@ -65,7 +74,7 @@ export async function buildAiContext(currentUser: string): Promise<string> {
   // ── per dag verzamelen (werksets, intensiteit) + per oefening + per spiergroep
   interface DaySet { naam: string; cat: string; sets: { w: number; r: number }[]; intensity: string | null }
   const byDate = new Map<string, DaySet[]>()
-  const byExercise = new Map<string, { naam: string; days: Map<string, { top: number; reps: number; e1rm: number }> }>()
+  const byExercise = new Map<string, { naam: string; days: Map<string, DayBest> }>()
   const catLast = new Map<string, string>() // categorie → meest recente datum
   const trainingDays = new Set<string>()
 
@@ -76,15 +85,12 @@ export async function buildAiContext(currentUser: string): Promise<string> {
     if (!catLast.has(cat) || catLast.get(cat)! < log.datum) catLast.set(cat, log.datum)
 
     const work: { w: number; r: number }[] = []
-    let top = 0, topReps = 0, e1rm = 0
     for (const s of log.sets_data) {
       if (isWarm(s.type) || isFailed(s.status)) continue
       const w = Number(s.gewicht) || 0
       const r = Number(s.reps) || 0
       if (w <= 0 && r <= 0) continue
       work.push({ w, r })
-      if (w > top) { top = w; topReps = r }
-      if (w > 0 && r > 0) { const e = Math.round(estimate1RM(w, r)); if (e > e1rm) e1rm = e }
     }
     if (work.length === 0) continue
 
@@ -94,8 +100,7 @@ export async function buildAiContext(currentUser: string): Promise<string> {
     const key = nameKey(log.oefening_naam)
     if (!byExercise.has(key)) byExercise.set(key, { naam: log.oefening_naam, days: new Map() })
     const exDays = byExercise.get(key)!.days
-    const cur = exDays.get(log.datum)
-    if (!cur || top > cur.top) exDays.set(log.datum, { top, reps: topReps, e1rm })
+    exDays.set(log.datum, mergeDay(exDays.get(log.datum), dayBest(work, estimate1RM)))
   }
 
   // ── deze week
@@ -155,7 +160,7 @@ export async function buildAiContext(currentUser: string): Promise<string> {
   if (recentDates.length) {
     const detail = recentDates.map(date => {
       const oefs = byDate.get(date)!.map(e => {
-        const setsStr = e.sets.map(s => `${s.w}×${s.r}`).join(', ')
+        const setsStr = e.sets.map(setText).join(', ')
         return `${e.naam} (${setsStr}${e.intensity ? `, ${e.intensity}` : ''})`
       }).join('; ')
       return `${fmtShort(date)}: ${oefs}`
@@ -169,22 +174,18 @@ export async function buildAiContext(currentUser: string): Promise<string> {
     .slice(0, 8)
     .filter(ex => ex.days.size >= 2)
   if (topLifts.length) {
-    const prog = topLifts.map(ex => {
-      const recent = [...ex.days.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-6)
-      const series = recent.map(([d, t]) => `${t.top}kg×${t.reps} (${fmtShort(d)})`).join(' → ')
-      const e1 = recent[recent.length - 1][1].e1rm
-      return `${ex.naam}: ${series}${e1 ? ` | e1RM ~${e1}kg` : ''}`
-    }).join('\n')
+    const prog = topLifts.map(ex => progressLine(ex.naam, listDays(ex.days), fmtShort)).join('\n')
     lines.push(`\nPROGRESSIE PER HOOFDLIFT:\n${prog}`)
   }
 
   // all-time PR's
-  const prs = [...byExercise.values()].map(ex => {
-    let best = 0, reps = 0, date = ''
-    ex.days.forEach((t, d) => { if (t.top > best) { best = t.top; reps = t.reps; date = d } })
-    return best > 0 ? `${ex.naam}: ${best}kg×${reps} (${fmtShort(date)})` : null
-  }).filter(Boolean)
+  const prs = [...byExercise.values()].map(ex => recordLine(ex.naam, listDays(ex.days), fmtShort)).filter(Boolean)
   if (prs.length) lines.push(`\nALL-TIME PR'S: ${prs.join(', ')}.`)
+
+  const cardio = cardioLines((cardioRes.data ?? []) as (Partial<CardioEntry> & { datum: string })[], fmtShort)
+  if (cardio) lines.push(`\n${cardio}`)
+  const weight = weightLine(weightRes.data ?? [], fmtShort)
+  if (weight) lines.push(`\n${weight}`)
 
   return lines.join('\n')
 }
