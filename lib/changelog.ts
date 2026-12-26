@@ -36,7 +36,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     features: [
       'Je sets staan klaar: bij elke oefening zie je in grijs wat je vorige keer deed. Tik op het vinkje om het over te nemen, of typ iets anders. Je rusttimer start vanzelf als je die in Instellingen hebt aangezet.',
       'In een sessie spring je naar elke oefening. Apparaat bezet? Tik op "Oefening 1 van 5" en doe eerst een andere.',
-      'Trainen staat bovenaan op home, en je weekoverzicht open je met één tik op je weekdoel.',
+      'Je weekoverzicht open je met één tik op je weekdoel.',
       'Records zonder gewicht: bij pull-ups, dips en push-ups tellen nu je reps, met grafiek en reis.',
       'Wachtwoord vergeten? Vraag op het inlogscherm een herstelmail aan.',
     ],
