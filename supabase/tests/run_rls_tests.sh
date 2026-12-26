@@ -36,6 +36,13 @@ run migrations/20261218_cardio_types.sql   # idempotent
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/cardio_types_test.sql
 echo "✓ cardio-soorten"
 
+run migrations/20261226_lock_legacy_tables.sql   # tabellen bestaan niet: doet niets
+run tests/legacy_tables_setup.sql
+run migrations/20261226_lock_legacy_tables.sql
+run migrations/20261226_lock_legacy_tables.sql   # idempotent
+psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/legacy_tables_test.sql
+echo "✓ oude tabellen op slot"
+
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql
 [ "$(psql -At -d $DB -c 'SET ROLE anon' -c 'SELECT count(*) > 0 FROM logs' | tail -1)" = "t" ] || { echo "MISLUKT: na rollback kan anon niet lezen"; exit 1; }
