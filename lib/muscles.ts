@@ -89,6 +89,30 @@ export function musclesFor(naam: string, categorie?: string | null): MuscleHit {
   return BY_CATEGORY[(categorie ?? '').toLowerCase().trim()] ?? { primary: [], secondary: [] }
 }
 
+/** "Chest Press (Machine)" → "chest press": dezelfde beweging, ander apparaat. */
+const movement = (naam: string) => naam.toLowerCase().replace(/\(.*?\)/g, '').trim()
+
+/** Oefeningen voor dezelfde spieren, beste vervanger eerst (dezelfde beweging op iets anders wint). */
+export function alternatives<T extends { naam: string; categorie?: string | null }>(naam: string, categorie: string | null | undefined, list: T[], max = 6): T[] {
+  const mine = musclesFor(naam, categorie)
+  if (!mine.primary.length) return []
+  const own = naam.toLowerCase()
+  return list
+    .filter(o => o.naam.toLowerCase() !== own)
+    .map(o => {
+      const m = musclesFor(o.naam, o.categorie)
+      const shared = m.primary.filter(x => mine.primary.includes(x)).length
+      if (!shared) return { o, score: 0 }
+      const all = new Set([...m.primary, ...mine.primary]).size
+      const helpers = m.secondary.filter(x => mine.secondary.includes(x)).length
+      return { o, score: (shared / all) * 3 + helpers * 0.2 + (movement(o.naam) === movement(naam) ? 4 : 0) }
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.o.naam.localeCompare(b.o.naam))
+    .slice(0, max)
+    .map(x => x.o)
+}
+
 /* ── belasting per spier ──────────────────────────────────────────────── */
 
 export interface MuscleLog { oefening_naam: string; categorie?: string | null; datum: string; sets_data: SetData[] | null }

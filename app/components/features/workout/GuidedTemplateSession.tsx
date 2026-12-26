@@ -17,6 +17,7 @@ import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer, { fmtRest, useRest } from './RestTimer'
 import MachineSetup from './MachineSetup'
+import ExercisePicker from './ExercisePicker'
 import { nl, volume } from '@/lib/format'
 import { shortDate } from '@/lib/date'
 import CountUp from '@/app/components/ui/CountUp'
@@ -25,7 +26,7 @@ import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
 import { newRecord, bestOf } from '@/lib/records'
 import { defaultRest, startRest, stopRest } from '@/lib/restTimer'
 import { clearDraft, saveDraft } from '@/lib/drafts'
-import { sessionEnd, setTotals, workSig, type ActiveSession, type ExerciseWork, type SavedExercise, type SessionDraft, type SessionState } from '@/lib/session'
+import { addExercise, isStarted, removeExercise, sessionEnd, setTotals, swapExercise, workSig, type ActiveSession, type ExerciseWork, type SavedExercise, type SessionDraft, type SessionState } from '@/lib/session'
 
 export type { Template, TemplateExercise } from '@/lib/session'
 
@@ -61,7 +62,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   const confirm = useConfirm()
   const rest = useRest()
 
-  const exercises = useMemo(
+  const planned = useMemo(
     () => [...(template.template_oefeningen || [])].sort((a, b) => (a.volgorde ?? 0) - (b.volgorde ?? 0)),
     [template]
   )
@@ -72,13 +73,16 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     return { currentIndex: 0, work: {}, saved: {}, startedAt: t, lastActive: t, minimized: false }
   })
   const { currentIndex, work, saved, startedAt, lastActive, minimized } = st
+  // gewisseld of toegevoegd? Dan de lijst van vandaag; je schema zelf verandert niet
+  const exercises = st.exercises ?? planned
   const [blank] = useState<EditableSet[]>(() => [emptyRow()])
-  const [previous, setPrevious] = useState<Record<number, Previous | null>>({})
+  const [previous, setPrevious] = useState<Record<string, Previous | null>>({})
   const [isSaving, setIsSaving] = useState(false)
   const [completed, setCompleted] = useState(false)
   const [warmupTarget, setWarmupTarget] = useState<string | null>(null) // null = dicht
   const [showPRCard, setShowPRCard] = useState<SavedExercise['pr']>(null)
   const [sheet, setSheet] = useState<'finish' | 'list' | null>(null)
+  const [picker, setPicker] = useState<'swap' | 'add' | null>(null)
   useBackHandler(sheet !== null, () => setSheet(null))
   const [now, setNow] = useState(nowMs)
 
@@ -98,7 +102,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   const ex = exercises[currentIndex]
   const cur: ExerciseWork = work[currentIndex] ?? { sets: blank, note: '', intensity: null }
   const sets = cur.sets
-  const prev = previous[currentIndex]
+  const prev = ex && previous[ex.oefening_naam]
 
   const edit = (patch: Partial<ExerciseWork>) => setSt(s => ({
     ...s, lastActive: nowMs(),
@@ -109,6 +113,19 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     setSheet(null)
     setWarmupTarget(null)
     setSt(s => ({ ...s, currentIndex: i, lastActive: nowMs() }))
+  }
+
+  const pickExercise = (o: { naam: string; categorie?: string | null }) => {
+    const nieuw = { oefening_naam: o.naam, categorie: o.categorie }
+    const mode = picker
+    const kept = mode === 'swap' && isStarted(st, currentIndex)
+    setPicker(null); setSheet(null); setWarmupTarget(null)
+    setSt(s => ({ ...(mode === 'swap' ? swapExercise(s, exercises, currentIndex, nieuw) : addExercise(s, exercises, exercises.length, nieuw)), lastActive: nowMs() }))
+    if (kept) toast({ message: 'Je eerdere sets blijven staan', duration: 3000 })
+  }
+  const dropCurrent = () => {
+    setPicker(null); setWarmupTarget(null)
+    setSt(s => ({ ...removeExercise(s, exercises, currentIndex), lastActive: nowMs() }))
   }
 
   // Android/browser "terug" tijdens de sessie: minimaliseren in plaats van de
@@ -138,15 +155,17 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     fetchGhostRecord(naam, datum).then(g => {
       if (!live) return
       const rows = ghostRows(g?.sets_data)
-      setPrevious(p => ({ ...p, [i]: g && rows.length ? { sets: rows, datum: g.datum, ...splitNote(g.notitie) } : null }))
+      setPrevious(p => ({ ...p, [naam]: g && rows.length ? { sets: rows, datum: g.datum, ...splitNote(g.notitie) } : null }))
       setSt(s => {
+        // intussen gewisseld of verschoven? Dan hoort dit niet meer op plek i
+        if ((s.exercises ?? planned)[i]?.oefening_naam !== naam) return s
         const w = s.work[i]
         if (!rows.length || (w && (!isPristine(w.sets) || w.sets.some(r => r.ghost)))) return s
         return { ...s, work: { ...s.work, [i]: { note: w?.note ?? '', intensity: w?.intensity ?? null, sets: rowsFromGhost(rows) } } }
       })
     })
     return () => { live = false }
-  }, [currentIndex, naam, datum, fetchGhostRecord])
+  }, [currentIndex, naam, datum, planned, fetchGhostRecord])
 
   const totals = useMemo(() => {
     const all = exercises.map((_, i) => {
@@ -293,7 +312,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
       ? { title: 'Sessie weggooien?', message: 'Er staan sets in die nog niet zijn opgeslagen. Open de sessie en kies Klaar om ze te bewaren.', confirmLabel: 'Weggooien', destructive: true }
       : { title: 'Sessie afsluiten?', message: totals.exercises ? 'Je opgeslagen sets blijven staan.' : 'Je hebt nog niks gelogd.', confirmLabel: 'Afsluiten' })
     if (!ok) return
-    if (Object.keys(saved).length > 0) await closePlan()
+    if (Object.keys(saved).length > 0) await Promise.all([saveSessionTime(sessionEnd(nowMs(), lastActive)), closePlan()])
     clearDraft('session')
     stopRest()
     onExit()
@@ -434,7 +453,12 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
       {/* scroll body */}
       <div className="scroll gs-body" key={currentIndex}>
         <div style={{ marginBottom: 14 }}>
-          <h1 className="h1 title-xl">{ex.oefening_naam}</h1>
+          <div className="gs-title">
+            <h1 className="h1 title-xl">{ex.oefening_naam}</h1>
+            <button type="button" className="chip" onClick={() => setPicker('swap')} aria-label={`${ex.oefening_naam} wisselen voor een andere oefening`}>
+              <Icon name="swap" size={14} /> Wissel
+            </button>
+          </div>
           <p className="sub" style={{ marginTop: 5, color: 'var(--text-3)', minHeight: 20 }}>
             {prev ? prevInfo : prev === null ? 'Eerste keer. Vul in wat je doet.' : ' '}
           </p>
@@ -537,6 +561,25 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
         </div>
       </div>
 
+      {picker && (
+        <ExercisePicker
+          title={picker === 'swap' ? 'Wissel oefening' : 'Oefening toevoegen'}
+          sub={picker === 'swap'
+            ? isStarted(st, currentIndex) ? `Wat je al deed van ${ex.oefening_naam} blijft staan.` : `In plaats van ${ex.oefening_naam}, alleen vandaag.`
+            : 'Komt achteraan, alleen vandaag.'}
+          like={picker === 'swap' ? { naam: ex.oefening_naam, categorie: ex.categorie } : undefined}
+          exclude={exercises.map(e => e.oefening_naam)}
+          currentUser={currentUser}
+          onPick={pickExercise}
+          onClose={() => setPicker(null)}
+          footer={picker === 'swap' && exercises.length > 1 && !isStarted(st, currentIndex) && (
+            <button type="button" className="btn btn-ghost btn-block" style={{ color: 'var(--red-text, var(--red))' }} onClick={dropCurrent}>
+              <Icon name="trash" size={15} /> Vandaag overslaan
+            </button>
+          )}
+        />
+      )}
+
       {showPRCard && (
         <PRCard
           exercise={showPRCard.exercise}
@@ -557,6 +600,9 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
               <>
                 <h2 className="h2" style={{ padding: '2px 0 12px' }}>Oefeningen</h2>
                 <ExerciseList exercises={exercises} totals={totals.each} current={currentIndex} onPick={goTo} />
+                <button type="button" className="btn btn-ghost btn-block" style={{ marginTop: 14 }} onClick={() => setPicker('add')}>
+                  <Icon name="plus" size={16} /> Oefening toevoegen
+                </button>
               </>
             ) : (
               <>
