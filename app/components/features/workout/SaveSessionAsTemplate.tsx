@@ -1,7 +1,7 @@
 'use client'
 import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { supabase } from '@/lib/supabase'
+import { createTemplate } from '@/lib/templates'
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { useToast } from '@/app/components/ui/Toast'
 import { LogEntry } from '@/app/types'
@@ -40,30 +40,10 @@ export default function SaveSessionAsTemplate({ currentUser, logs }: Props) {
     if (!trimmed) { setError('Naam is verplicht'); return }
     setIsSaving(true)
 
-    const { data: tpl, error: tplErr } = await supabase
-      .from('templates')
-      .insert({ naam: trimmed, username: currentUser })
-      .select()
-      .single()
-
-    if (tplErr || !tpl) {
-      setIsSaving(false)
-      setError(tplErr?.code === '23505' ? 'Schema-naam bestaat al' : 'Aanmaken mislukt')
-      return
-    }
-
-    const rows = uniqueExercises.map((log, i) => ({
-      template_id: tpl.id,
-      oefening_naam: log.oefening_naam,
-      categorie: log.categorie,
-      volgorde: i,
-    }))
-
-    const { error: insErr } = await supabase.from('template_oefeningen').insert(rows)
+    const res = await createTemplate(currentUser, trimmed, uniqueExercises.map(l => ({ oefening_naam: l.oefening_naam, categorie: l.categorie })))
     setIsSaving(false)
-
-    if (insErr) {
-      toast({ message: 'Oefeningen koppelen mislukt' })
+    if (!res.ok) {
+      setError(res.duplicate ? 'Je hebt al een schema met deze naam' : 'Opslaan mislukt. Probeer het opnieuw')
       return
     }
 

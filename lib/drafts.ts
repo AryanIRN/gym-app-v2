@@ -5,7 +5,7 @@
  */
 const PREFIX = 'titan_draft_'
 
-export type DraftKind = 'session' | 'form'
+export type DraftKind = 'session' | 'form' | 'warroom'
 
 interface Stored<T> { user: string; at: number; data: T }
 
@@ -24,8 +24,11 @@ export function loadDraft<T>(kind: DraftKind, user: string, maxAge: number): { a
   } catch { return null }
 }
 
+/** Staat er iets open van deze gebruiker, hoe oud ook? */
+export const hasDraft = (kind: DraftKind, user: string) => loadDraft(kind, user, Infinity) !== null
+
 export function clearDraft(kind: DraftKind): void {
   try { localStorage.removeItem(PREFIX + kind) } catch { /* ignore */ }
 }
 
-export function clearDrafts(): void { clearDraft('session'); clearDraft('form') }
+export function clearDrafts(): void { clearDraft('session'); clearDraft('form'); clearDraft('warroom') }
