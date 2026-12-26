@@ -74,6 +74,14 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
 
+      <UnifiedCalendar
+        selectedDate={data.selectedDate}
+        onDateSelect={(d: string) => data.setSelectedDate(d)}
+        refreshTrigger={data.refreshTrigger}
+        weeklyGoal={data.weeklyGoal}
+        currentUser={currentUser}
+      />
+
       <TodayCard
         currentUser={currentUser}
         selectedDate={data.selectedDate}
@@ -81,14 +89,6 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         refreshTrigger={data.refreshTrigger}
         onSessionEnd={data.triggerRefresh}
         onOpenWeek={() => data.setCurrentView('profile-stats')}
-      />
-
-      <UnifiedCalendar
-        selectedDate={data.selectedDate}
-        onDateSelect={(d: string) => data.setSelectedDate(d)}
-        refreshTrigger={data.refreshTrigger}
-        weeklyGoal={data.weeklyGoal}
-        currentUser={currentUser}
       />
 
       {/* per-day choice: follow a planned session vs. log freely */}
