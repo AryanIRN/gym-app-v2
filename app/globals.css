@@ -62,6 +62,7 @@
   --green-text: var(--green);   /* groen als tekst; donkerder in licht */
   --accent-text: var(--accent-2); /* accent als tekst (chips, labels, zachte knoppen) */
   --green-line: rgba(81,224,139,0.26);
+  --red-text:   #FF8585;   /* rode tekst op een (rood) vlak */
   --red-soft:   rgba(251,94,94,0.12);
   --red-line:   rgba(251,94,94,0.26);
   --red-strong: #D23434;   /* vlak achter witte tekst: 4.8:1 */
@@ -118,7 +119,13 @@
 }
 
 /* ── light mode (independent of accent) ──────────────────────────── */
+/* kalender- en tijdicoontjes van de telefoon kleuren mee */
+:root { color-scheme: dark; }
+:root[data-mode="light"], :root[data-theme="clay"], :root[data-theme="olympia"] { color-scheme: light; }
+:root[data-theme="nachtsessie"] { color-scheme: dark; }
+
 [data-mode="light"] {
+  --red-text:  #B92828;
   --bg:        #F3F2EE;
   --bg-2:      #FBFAF8;
   --chrome:    rgba(251,250,248,0.86);
@@ -174,7 +181,7 @@
   --accent-fill: #7050F5; /* witte tekst ≥ 4,5:1 */
   --accent-glow: rgba(124,92,255,0.30); --accent-soft: rgba(124,92,255,0.12); --accent-line: rgba(124,92,255,0.28);
   --gold: #E0A93B; --gold-2: #C98F2A; --gold-soft: rgba(224,169,59,0.14); --gold-glow: rgba(224,169,59,0.28);
-  --green: #4DBE86; --red: #F0697E;
+  --green: #4DBE86; --red: #F0697E; --red-text: #B3264A;
   --green-text: #286245; /* groen als tekst op klei: ≥ 4,6:1 */
   --r-card: 26px; --r-input: 18px; --r-chip: 16px;
 }
@@ -190,7 +197,7 @@
   --accent-fill: var(--accent);
   --accent-glow: rgba(27,58,140,0.22); --accent-soft: rgba(27,58,140,0.09); --accent-line: rgba(27,58,140,0.24);
   --gold: #C9A227; --gold-2: #B08A14; --gold-text: #7E6100; --gold-soft: rgba(201,162,39,0.14); --gold-line: rgba(201,162,39,0.32); --gold-glow: rgba(201,162,39,0.3);
-  --green: #1F9D57; --green-text: #1C7F45; --red: #D23434;
+  --green: #1F9D57; --green-text: #1C7F45; --red: #D23434; --red-text: #B92828;
   --silver: #7D828C; --bronze: #A6602C;
   --shadow-pop: 0 12px 34px rgba(15,30,60,0.14);
   --shadow-nav: 0 10px 40px rgba(15,30,60,0.12);
@@ -211,7 +218,7 @@
   --accent-fill: var(--accent);
   --accent-glow: rgba(92,225,230,0.35); --accent-soft: rgba(92,225,230,0.12); --accent-line: rgba(92,225,230,0.32);
   --gold: #FFC857; --gold-2: #FFD98A; --gold-text: #FFC857; --gold-soft: rgba(255,200,87,0.14); --gold-line: rgba(255,200,87,0.3); --gold-glow: rgba(255,200,87,0.35);
-  --green: #4ADE9B; --green-text: #4ADE9B; --red: #FF6B7A;
+  --green: #4ADE9B; --green-text: #4ADE9B; --red: #FF6B7A; --red-text: #FF8A96;
   --r-card: 20px; --r-input: 14px; --r-chip: 12px;
 }
 /* donker thema: lichte-modus-regels (witte velden, lichte schaduwen) niet toepassen */
@@ -269,7 +276,7 @@
   --accent-fill: var(--accent);
   --accent-glow: rgba(220,20,60,0.26); --accent-soft: rgba(220,20,60,0.10); --accent-line: rgba(220,20,60,0.26);
   --gold: #C08A1E; --gold-2: #A67612; --gold-soft: rgba(192,138,30,0.13); --gold-glow: rgba(192,138,30,0.24);
-  --green: #3E9E63; --red: #DC143C;
+  --green: #3E9E63; --red: #DC143C; --red-text: #B30F30;
   --r-card: 24px; --r-input: 16px; --r-chip: 14px;
   --clay-out: 7px 7px 16px rgba(155,138,128,0.42), -6px -6px 14px rgba(255,255,255,0.95);
   --clay-out-sm: 4px 4px 10px rgba(155,138,128,0.38), -3px -3px 8px rgba(255,255,255,0.9);
@@ -331,7 +338,7 @@
   --accent-fill: var(--accent);
   --accent-glow: rgba(255,45,85,0.38); --accent-soft: rgba(255,45,85,0.12); --accent-line: rgba(255,45,85,0.30);
   --gold: #E0B15A; --gold-2: #EFC97E; --gold-soft: rgba(224,177,90,0.14); --gold-glow: rgba(224,177,90,0.30);
-  --green: #5FD39B; --red: #FF2D55;
+  --green: #5FD39B; --red: #FF2D55; --red-text: #FF6F8C;
   --clay-out: 7px 7px 16px rgba(0,0,0,0.6), -6px -6px 14px rgba(255,255,255,0.04);
   --clay-out-sm: 4px 4px 10px rgba(0,0,0,0.5), -3px -3px 8px rgba(255,255,255,0.035);
   --clay-in: inset 4px 4px 9px rgba(0,0,0,0.55), inset -3px -3px 8px rgba(255,255,255,0.045);
@@ -596,6 +603,8 @@ body {
 .set-row.active::before { background: var(--accent-soft); border-color: var(--accent-line); }
 .set-row.done::before { background: color-mix(in oklab, var(--green) 10%, transparent); }
 .set-row .set-input::placeholder { color: var(--text-3); opacity: .75; }
+/* smalle telefoon: "112,5" mag het label KG niet raken */
+@media (max-width: 375px) { .set-row .set-input { font-size: 17px; padding: 0 2px 0 16px; } }
 .set-check {
   width: 46px; height: 46px; flex-shrink: 0; border-radius: 12px; cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -1576,3 +1585,66 @@ input.input-bare {
 .auth-notice svg { flex-shrink: 0; margin-top: 2px; }
 .auth-notice.ok { background: var(--green-soft); color: var(--green-text); }
 .auth-notice.err { background: var(--red-soft); color: var(--red); }
+
+/* ── War Room: stappen ───────────────────────────────────────────── */
+.road-step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; font-family: var(--font-ui); color: var(--text); cursor: pointer; }
+.road-dot {
+  width: 34px; height: 34px; border-radius: 999px; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--text-3); border: 1px solid var(--line);
+}
+.road-step.done .road-dot { background: var(--green-soft); border-color: var(--green-line); color: var(--green); }
+.road-meta { display: block; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.road-badge {
+  font-family: var(--font-ui); font-weight: 700; font-size: 11px; line-height: 1; padding: 5px 9px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2);
+}
+.road-warn {
+  display: flex; align-items: center; gap: 9px; margin-top: 14px; padding: 11px 14px; border-radius: var(--r-input);
+  background: var(--red-soft); border: 1px solid var(--red-line); color: var(--red); font-size: 13px; font-weight: 600;
+}
+.road-toggle {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin-top: 18px; padding: 0 14px;
+  border-radius: var(--r-input); background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2);
+  font-family: var(--font-ui); font-size: 13.5px; font-weight: 600; cursor: pointer;
+}
+.road-toggle[data-on] { background: var(--gold-soft); border-color: var(--gold-line); color: var(--gold-text); }
+.road-switch { position: relative; width: 44px; height: 26px; border-radius: 999px; background: var(--surface-3); transition: background .2s; flex-shrink: 0; }
+.road-switch i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; transition: left .2s var(--ease); }
+.road-toggle[data-on] .road-switch { background: var(--gold); }
+.road-toggle[data-on] .road-switch i { left: 21px; }
+.road-signals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.road-signals button {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 2px; border-radius: var(--r-input); cursor: pointer;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2);
+  font-family: var(--font-ui); font-weight: 600; font-size: 11.5px; transition: background .18s, color .18s;
+}
+.road-signals button[aria-pressed="true"] { background: var(--gold); border-color: transparent; color: var(--on-gold); }
+.road-signals button[data-kind="failed"][aria-pressed="true"] { background: var(--red-strong); color: #fff; }
+.road-note {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-radius: var(--r-card);
+  background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--gold-text); font-size: 13px; font-weight: 600;
+}
+.road-note .chip { flex-shrink: 0; background: transparent; border-color: var(--gold-line); color: var(--gold-text); }
+/* ruimte onderaan zolang de rusttimer loopt, zodat hij niets blijvend bedekt */
+body:has(.road-rest) [data-roadwar] { padding-bottom: 76px; }
+.road-rest {
+  position: fixed; left: 50%; bottom: calc(118px + env(safe-area-inset-bottom, 0px)); translate: -50% 0; z-index: 35;
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px 9px 16px; border-radius: 18px;
+  background: var(--surface); border: 1px solid var(--accent-line); box-shadow: var(--shadow-pop); color: var(--text);
+}
+
+/* ── oefening kiezen (wisselen, toevoegen, War Room) ─────────────── */
+.xp-scrim { position: fixed; z-index: 150; }
+.xp { position: fixed; z-index: 151; height: 86dvh; display: flex; flex-direction: column; max-width: 560px; margin-inline: auto; }
+.xp > * { flex-shrink: 0; }
+.xp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.xp-head .icon-btn { flex-shrink: 0; margin-top: -4px; }
+.xp > .xp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 10px -4px 0; padding: 4px 4px 16px; }
+.xp-list .eyebrow { margin: 6px 4px 8px; }
+.xp-list .card + .eyebrow { margin-top: 20px; }
+.xp-new { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.xp-foot { padding-top: 12px; border-top: 1px solid var(--line); }
+
+.gs-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.gs-title h1 { min-width: 0; overflow-wrap: anywhere; }
+.gs-title .chip { flex-shrink: 0; margin-top: 2px; }

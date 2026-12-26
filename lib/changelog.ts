@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.21'
+export const CHANGELOG_VERSION = '2.22'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,22 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.22',
+    date: '26 december 2026',
+    features: [
+      'Machine bezet? Tik in je sessie op "Wissel" en kies een oefening voor dezelfde spieren. Toevoegen of overslaan kan ook. Je schema blijft zoals het was.',
+      'War Room vernieuwd: vink elke set af, pas gewicht en reps aan als het anders liep, en stop halverwege zonder iets kwijt te raken.',
+      'Rustalarm met je scherm uit: je telefoon geeft een seintje, ook vergrendeld. Hiervoor heb je de nieuwe Android-app nodig.',
+      'De coach ziet nu ook je cardio, je gewicht en je reps bij oefeningen zonder gewicht.',
+    ],
+    fixes: [
+      'War Room slaat weer de juiste reps op, alle volumesets, en je extra oefening onder zijn eigen naam. Je record telt alleen die ene oefening.',
+      'Een schema kan niet meer leeg raken als opslaan mislukt.',
+      'Uitloggen waarschuwt je als er nog sets op je telefoon staan die niet verstuurd zijn, of als je training nog loopt.',
+      'Sluit je een sessie af waarin al sets zijn opgeslagen, dan telt je trainingstijd mee.',
+    ],
+  },
   {
     version: '2.21',
     date: '25 december 2026',

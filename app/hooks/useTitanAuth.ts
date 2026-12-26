@@ -3,9 +3,10 @@ import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import type { User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import { clearAll } from '@/lib/offline/idb'
+import { clearAll, outboxCount } from '@/lib/offline/idb'
 import { flush } from '@/lib/offline/sync'
-import { clearDrafts } from '@/lib/drafts'
+import { clearDrafts, hasDraft } from '@/lib/drafts'
+import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 
 /** Laatst bekende gebruiker op dit toestel: { uid, name } — voor snel en offline opstarten. */
 const LAST_USER_KEY = 'titan_last_user'
@@ -36,6 +37,7 @@ async function resolveUsername(user: User): Promise<string | null | 'error'> {
 }
 
 export function useTitanAuth() {
+  const confirm = useConfirm()
   const [currentUser, setCurrentUser] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   // ingelogd, maar we weten (nog) niet wie je bent. Nooit een naam raden: onder
@@ -115,7 +117,20 @@ export function useTitanAuth() {
   const logout = async () => {
     // eerst nog openstaande wijzigingen versturen, daarna niets van dit account
     // op het toestel achterlaten (gedeelde telefoon/tablet)
-    try { if (navigator.onLine) await Promise.race([flush(), new Promise(r => setTimeout(r, 4000))]) } catch { /* ignore */ }
+    let waiting = await outboxCount().catch(() => 0)
+    if (waiting && navigator.onLine) {
+      await Promise.race([flush(), new Promise(r => setTimeout(r, 4000))]).catch(() => {})
+      waiting = await outboxCount().catch(() => 0)
+    }
+    const busy = !!currentUser && (hasDraft('session', currentUser) || hasDraft('warroom', currentUser))
+    const lost = [
+      waiting > 0 && (waiting === 1 ? 'Er staat nog 1 wijziging alleen op dit toestel' : `Er staan nog ${waiting} wijzigingen alleen op dit toestel`),
+      busy && 'Je training loopt nog en is niet afgerond',
+    ].filter(Boolean).join('. ')
+    const ok = await confirm(lost
+      ? { title: waiting ? 'Nog niet alles verstuurd' : 'Je training loopt nog', message: `${lost}. Log je nu uit, dan ben je dat kwijt.${waiting ? ' Wacht liever tot je internet hebt.' : ''}`, cancelLabel: 'Blijf ingelogd', confirmLabel: 'Toch uitloggen', destructive: true }
+      : { title: 'Uitloggen uit TITAN?', confirmLabel: 'Uitloggen', destructive: true })
+    if (!ok) return
     writeLastUser(null)
     clearDrafts()
     await clearAll()

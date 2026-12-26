@@ -7,89 +7,105 @@ import {
   DEFAULT_WAR_ROOM_CONFIG, starterWarRoomConfig,
 } from './config'
 import ConfigEditor from './ConfigEditor'
-import { TimerPill, StepCard, ProgressCard, TacticalHeader, ClimbCard, RoadStep } from './Components'
-import { motion, AnimatePresence } from 'framer-motion'
+import { RestPill, StepCard, ProgressCard, TacticalHeader, ClimbCard } from './Components'
 import { Icon, SubBack } from '@/app/components/ui/titan'
-import { todayLocal } from '@/lib/date'
+import { shortDate, todayLocal } from '@/lib/date'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
+import { useToast } from '@/app/components/ui/Toast'
+import { useWorkoutData } from '@/app/hooks/useWorkoutData'
+import PRCard from '@/app/components/features/workout/PRCard'
+import { buildLogs, buildSteps, NO_WORK, planRows, roadRecord, tickAll, type RoadWork } from '@/lib/warRoom'
+import { currentRow, ghostRows, isFilled, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { bestOf, newRecord, type NewRecord } from '@/lib/records'
+import { exerciseKey } from '@/lib/exercises'
+import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts'
+import { getRest, startRest, stopRest } from '@/lib/restTimer'
+import { celebrate } from '@/lib/celebrate'
+import { haptic } from '@/lib/haptics'
 
-interface SetData {
-  gewicht?: string | number
-  reps?: string | number
-  type?: string
-  status?: string
-}
+/** Lopende War Room-training, bewaard op dit toestel. */
+interface RoadDraft { datum: string; key: string; phase: number; step: number; work: RoadWork }
+const DRAFT_MAX_AGE = 7 * 86_400_000
+
+/** Hoort bij precies deze fase: pas je het plan aan, dan begin je opnieuw. */
+const phaseKey = (cfg: WarRoomConfig, i: number) => JSON.stringify([cfg.exercise, cfg.goal, cfg.phases[i]])
 
 export default function RoadTo180({ currentUser, onBack }: { currentUser: string; onBack: () => void }) {
   const [config, setConfig] = useState<WarRoomConfig | null>(null)
   const [configLoaded, setConfigLoaded] = useState(false)
   const [showConfig, setShowConfig] = useState(false)
-  const [currentPR, setCurrentPR] = useState(0)
-  // Auto-select phase based on today's date — manual switch via the phase
-  // pills still overrides for the current session.
+  const [record, setRecord] = useState(0)
+  // Fase volgens de kalender; met de knoppen kies je er een andere.
   const [currentPhase, setCurrentPhase] = useState(0)
   const [activeStep, setActiveStep] = useState(0)
-  const [timer, setTimer] = useState<number | null>(null)
-  const [completedSteps, setCompletedSteps] = useState<number[]>([])
+  const [work, setWork] = useState<RoadWork>(NO_WORK)
+  const [datum, setDatum] = useState(todayLocal)
+  const [adjusting, setAdjusting] = useState<number | null>(null)
+  const [prevAcc, setPrevAcc] = useState<{ naam: string; sets: GhostSet[] } | null>(null)
+  const [exercises, setExercises] = useState<{ naam: string; categorie: string }[]>([])
   const [loading, setLoading] = useState(false)
+  const [closed, setClosed] = useState(false)
+  const [prCard, setPrCard] = useState<(NewRecord & { exercise: string }) | null>(null)
+  const { fetchGhostRecord, fetchExercises, fetchBest, saveLog } = useWorkoutData(currentUser)
   const confirm = useConfirm()
+  const toast = useToast()
 
-  const switchPhase = async (f: number) => {
-    const ok = await confirm({ title: `Switch naar Fase ${f + 1}?`, message: 'Voortgang in deze fase wordt gereset.', confirmLabel: 'Switch' })
-    if (ok) { setCurrentPhase(f); setCompletedSteps([]); setActiveStep(0); setTimer(null) }
+  const reset = (phase: number) => {
+    setCurrentPhase(phase); setWork(NO_WORK); setActiveStep(0); setAdjusting(null); setDatum(todayLocal())
+    clearDraft('warroom')
+    stopRest()
   }
-  const [stepNotes, setStepNotes] = useState<Record<number, string>>({})
-  const [prAttempts, setPrAttempts] = useState<Record<number, boolean>>({})
+  const started = work.done.length > 0 || Object.values(work.rows).some(r => r.some(isFilled))
 
   const autoPhase = useMemo(() => (config ? getPhaseIndexForDate(config) : 0), [config])
 
-  // load config + current PR for the configured lift
+  const switchPhase = async (f: number) => {
+    if (!config || f === currentPhase) return
+    const ok = !started || await confirm({ title: `Naar ${phaseLabel(config.phases[f], f)}?`, message: 'De sets die je nu hebt afgevinkt gaan weg.', confirmLabel: 'Wisselen', destructive: true })
+    if (ok) reset(f)
+  }
+
+  // instellingen, je record op precies deze oefening, en een training die nog openstond
   useEffect(() => {
+    let live = true
     const init = async () => {
       // Geen opgeslagen config: de eigenaar houdt het originele Road to
       // 180-protocol, alle andere gebruikers starten leeg (setup-scherm).
       const cfg = await fetchWarRoomConfig(currentUser)
         ?? (currentUser === 'Aryan' ? DEFAULT_WAR_ROOM_CONFIG : null)
+      if (!live) return
+      if (cfg) {
+        const d = loadDraft<RoadDraft>('warroom', currentUser, DRAFT_MAX_AGE)?.data
+        if (d && cfg.phases[d.phase] && d.key === phaseKey(cfg, d.phase)) {
+          setCurrentPhase(d.phase); setWork(d.work); setActiveStep(d.step); setDatum(d.datum)
+        } else setCurrentPhase(getPhaseIndexForDate(cfg))
+      }
       setConfig(cfg)
       setConfigLoaded(true)
-      if (!cfg) return
-      setCurrentPhase(getPhaseIndexForDate(cfg))
-
-      const { data } = await supabase
-        .from('logs')
-        .select('sets_data, notitie')
-        .eq('username', currentUser)
-        .ilike('oefening_naam', `%${nameMatch(cfg.exercise)}%`)
-
-      if (data) {
-        const allSuccessfulWeights = data.flatMap(log => {
-          const noteLower = (log.notitie || '').toLowerCase();
-          const isNoteFailed = noteLower.includes('[failed]') || noteLower.includes('mislukt');
-          if (isNoteFailed) return [];
-
-          return (log.sets_data || [])
-            .filter((s: SetData) => {
-              const weight = parseFloat(String(s.gewicht))
-              const isRelevant = s.type === 'pr' || weight > cfg.baseWeight
-              const isStatusSuccess = s.status !== 'fail' && s.status !== 'failed'
-              return isRelevant && isStatusSuccess && !isNaN(weight)
-            })
-            .map((s: SetData) => parseFloat(String(s.gewicht)))
-        })
-        const maxWeight = allSuccessfulWeights.length > 0 ? Math.max(...allSuccessfulWeights) : cfg.baseWeight
-        setCurrentPR(maxWeight)
-      }
     }
     init()
+    return () => { live = false }
   }, [currentUser])
 
-  // after saving in the editor: re-apply config and snap back to today's phase
+  const lift = config?.exercise
+  useEffect(() => {
+    if (!lift) return
+    let live = true
+    supabase.from('logs').select('sets_data, notitie').eq('username', currentUser).ilike('oefening_naam', nameMatch(lift))
+      .then(({ data }) => { if (live && data) setRecord(roadRecord(data).weight) })
+    return () => { live = false }
+  }, [currentUser, lift])
+
+  useEffect(() => {
+    let live = true
+    fetchExercises().then(d => { if (live) setExercises(d) })
+    return () => { live = false }
+  }, [fetchExercises])
+
   const handleConfigSaved = (cfg: WarRoomConfig) => {
+    const same = config && phaseKey(cfg, currentPhase) === phaseKey(config, currentPhase)
     setConfig(cfg)
-    setCurrentPhase(getPhaseIndexForDate(cfg))
-    setCompletedSteps([])
-    setActiveStep(0)
-    setTimer(null)
+    if (!same) reset(getPhaseIndexForDate(cfg))
     setShowConfig(false)
   }
 
@@ -104,127 +120,99 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
     return Math.max(0, Math.ceil((target.getTime() - new Date().getTime()) / (1000 * 3600 * 24)))
   }, [config])
 
-  // rust-timer: tikt af en verdwijnt vanzelf na de laatste seconde
-  const timerRunning = timer !== null && timer > 0
+  // extra oefening: de naam zoals hij in de lijst staat, met je gewicht van vorige keer
+  const accTyped = ph?.accessory.trim() ?? ''
+  const accListed = exercises.find(e => exerciseKey(e.naam) === exerciseKey(accTyped))
+  const accName = accListed?.naam ?? accTyped
   useEffect(() => {
-    if (!timerRunning) return
-    const interval = setInterval(() => setTimer(t => (t && t > 1 ? t - 1 : null)), 1000)
-    return () => clearInterval(interval)
-  }, [timerRunning])
+    if (!accName) return
+    let live = true
+    fetchGhostRecord(accName, datum).then(g => { if (live) setPrevAcc({ naam: accName, sets: ghostRows(g?.sets_data) }) })
+    return () => { live = false }
+  }, [accName, datum, fetchGhostRecord])
 
-  const activeSteps = useMemo<RoadStep[]>(() => {
-    if (!config || !ph) return []
-    const steps: RoadStep[] = []
-    const goal = config.goal
+  const goal = config?.goal ?? 0
+  const steps = useMemo(
+    () => (ph ? buildSteps(ph, goal, prevAcc?.naam === accName ? prevAcc.sets : []) : []),
+    [ph, goal, prevAcc, accName],
+  )
+  const planned = useMemo(() => steps.map(planRows), [steps])
+  const rowsOf = (i: number): EditableSet[] => work.rows[i] ?? planned[i]
 
-    if (isDeload) {
-        const pomp = Math.max(20, Math.round((ph.workWeight * 0.75) / 5) * 5)
-        steps.push(
-            { type: 'warmup', title: "Activatie", work: "20 kg × 20", desc: "Bloedtoevoer naar de polsen.", objective: "Mobiliteit" },
-            { type: 'warmup', title: "Lichte pomp", work: `${pomp} kg × 10`, desc: "Focus op techniek.", objective: "Techniek" },
-            { type: 'main', title: "Deload-single", work: `${ph.topSingle} kg × 1`, desc: "Snelheid boven gewicht.", objective: "Snelheid" }
-        )
-    } else {
-        const top = isBossPhase ? goal : ph.topSingle
+  // wat je afvinkt direct bewaren: Android mag de app tijdens een lange rust sluiten
+  useEffect(() => {
+    if (!config || !started || closed) return
+    saveDraft<RoadDraft>('warroom', currentUser, { datum, key: phaseKey(config, currentPhase), phase: currentPhase, step: activeStep, work })
+  }, [config, started, closed, currentUser, datum, currentPhase, activeStep, work])
 
-        // Stap 1: Barbell Only
-        steps.push({ type: 'warmup', title: "Activatie", work: "20 kg × 20", desc: "Polsen losmaken, schouderbladen vastzetten.", objective: "Klaarzetten" })
+  const setRows = (i: number, rows: EditableSet[]) => setWork(w => ({ ...w, rows: { ...w.rows, [i]: rows } }))
+  const openStep = (i: number) => { setActiveStep(i); setAdjusting(null) }
 
-        // Stap 2: 50-60%
-        const w2 = Math.round((top * 0.45) / 5) * 5
-        steps.push({ type: 'warmup', title: "Scherp zetten", work: `${w2} kg × 8`, desc: "Focus op explosiviteit vanaf de borst.", objective: "Explosief" })
-
-        // Stap 3: 75%
-        const w3 = Math.round((top * 0.70) / 5) * 5
-        steps.push({ type: 'warmup', title: "Opbouwen", work: `${w3} kg × 3`, desc: "Zet je schrap. Leg drive activeren.", objective: "Drive" })
-
-        // Stap 4: 90% (The Feeler)
-        const w4 = Math.round((top * 0.88) / 5) * 5
-        steps.push({ type: 'warmup', title: "Voelset", work: `${w4} kg × 1`, desc: "Eén perfecte rep. Voel het gewicht.", objective: "Voelen", warning: "Polsbanden strak" })
-
-        if (isBossPhase) {
-            const gatekeeper = Math.round((goal - 20) / 5) * 5
-            steps.push({ type: 'warmup', title: "Laatste check", work: `${gatekeeper} kg × 1`, desc: "Laatste techniekcheck.", objective: "Bijna", warning: "5 min rust" })
-            steps.push({ type: 'main', title: `De ${goal} kg-poging`, work: `${goal} kg × 1`, desc: "Nu of nooit.", objective: "Eindbaas", badge: "D-day" })
-        } else {
-            steps.push({ type: 'main', title: "Topsingle", work: `${ph.topSingle} kg × 1`, desc: "100% focus. Geen twijfel.", objective: "Uitvoeren" })
-
-            if (ph.workWeight > 0) {
-               steps.push({ type: 'main', title: "Volume", work: `${ph.workWeight} kg × ${ph.workReps}`, desc: `${ph.workSets} sets gepland. Consistentie wint.`, objective: "Volume", badge: `${ph.workSets} sets` })
-            }
-        }
-    }
-
-    // Accessory altijd erbij (mits ingesteld)
-    if (ph.accessory.trim()) {
-      steps.push({ type: 'acc', title: "Extra: " + ph.accessory, work: ph.accSets, desc: ph.accDesc, objective: "Spiergroei" })
-    }
-
-    return steps
-  }, [config, ph, isBossPhase, isDeload])
-
-  const handleStepComplete = (idx: number) => {
-    if (completedSteps.includes(idx)) return
-    setCompletedSteps(prev => [...prev, idx])
-
-    // Dynamische timers op basis van stap type
-    const step = activeSteps[idx]
-    let restTime = 180 // Default 3 min
-
-    if (step.type === 'warmup') {
-        const weight = parseInt(step.work)
-        if (weight <= 60) restTime = 60
-        else if (weight <= 100) restTime = 120
-        else restTime = 180
-    } else {
-        restTime = isBossPhase ? 300 : 180
-    }
-
-    if (idx < activeSteps.length - 1) {
-        setTimer(restTime)
-        setActiveStep(idx + 1)
-    }
+  const nextOpen = (from: number, done: number[]) => {
+    for (let k = 1; k <= steps.length; k++) { const i = (from + k) % steps.length; if (!done.includes(i)) return i }
+    return -1
   }
 
-  const handleFinish = async () => {
-    if (!config || !ph) return
+  const completeStep = (i: number) => {
+    const rows = rowsOf(i)
+    const allTicked = rows.length > 0 && rows.every(r => r.done)
+    const done = work.done.includes(i) ? work.done : [...work.done, i]
+    const first = done !== work.done
+    setWork(w => ({ ...w, done, rows: { ...w.rows, [i]: tickAll(rows) } }))
+    const next = nextOpen(i, done)
+    openStep(next)
+    haptic('success')
+    // vinkte je de laatste set zelf af, dan loopt de rust al
+    if (first && next >= 0 && steps[i].sets.length && !(allTicked && getRest().active)) startRest(steps[i].rest)
+  }
+
+  const openCount = steps.filter((s, i) => s.sets.length > 0 && !work.done.includes(i)).length
+
+  const finish = async () => {
+    if (!config || !ph || loading) return
+    if (openCount > 0) {
+      const ok = await confirm({
+        title: 'Training opslaan?',
+        message: `${openCount === 1 ? 'Er staat nog 1 stap open' : `Er staan nog ${openCount} stappen open`}. Alleen de sets die je hebt afgevinkt worden opgeslagen.`,
+        confirmLabel: 'Opslaan',
+      })
+      if (!ok) return
+    }
     setLoading(true)
-    const today = todayLocal()
+    const logs = buildLogs(steps, work, ph.name)
+    const fail = () => { setLoading(false); toast({ message: 'Niet opgeslagen. Je sets staan er nog' }) }
+    let rec: NewRecord | null = null
 
-    // Verzamel data van alle stappen
-    const finalSets = activeSteps.map((step, idx) => {
-        const isDone = completedSteps.includes(idx)
-        const status = stepNotes[idx] || (isDone ? 'solid' : 'skipped')
+    if (logs.main.length) {
+      const best = await fetchBest(config.exercise, work.mainId)
+      const { error, id } = await saveLog({
+        username: currentUser, datum, oefening_naam: config.exercise, categorie: config.category || 'Overig', sets_data: logs.main, notitie: logs.note,
+      }, work.mainId === undefined ? undefined : String(work.mainId))
+      if (error) return fail()
+      // lukt de extra oefening hierna niet, dan mag deze niet nog een keer
+      setWork(w => ({ ...w, mainId: id ?? w.mainId }))
+      rec = newRecord(best, bestOf(logs.main))
+    }
+    if (logs.acc.length) {
+      const { error, id } = await saveLog({
+        username: currentUser, datum, oefening_naam: accName, categorie: accListed?.categorie || 'Overig', sets_data: logs.acc, notitie: logs.accNote,
+      }, work.accId === undefined ? undefined : String(work.accId))
+      if (error) return fail()
+      setWork(w => ({ ...w, accId: id ?? w.accId }))
+    }
 
-        // Parse "140kg x 1" of "20kg"
-        const weightStr = step.work.split('kg')[0].trim()
-        const repsMatch = step.work.match(/x\s*(\d+)/)
-        const reps = repsMatch ? parseInt(repsMatch[1]) : 1
-
-        return {
-            reps,
-            gewicht: parseFloat(weightStr),
-            type: step.type === 'warmup' ? 'warmup' : (prAttempts[idx] ? 'pr' : 'work'),
-            status: status
-        }
-    }).filter(s => s.status !== 'skipped' && !isNaN(s.gewicht))
-
-    const hasAnyPR = Object.values(prAttempts).some(v => v)
-
-    // We pakken de de status van de eerste PR attempt die we vinden voor de notitie
-    const firstPRIdx = activeSteps.findIndex((s, i) => prAttempts[i])
-    const finalPRStatus = firstPRIdx !== -1 ? (stepNotes[firstPRIdx] || 'solid') : 'solid'
-
-    const noteTag = finalPRStatus === 'failed' ? '[FAILED]' : (hasAnyPR ? '[SUCCESS]' : '[WORK]');
-    const { error } = await supabase.from('logs').insert({
-      username: currentUser, datum: today, oefening_naam: config.exercise, categorie: config.category,
-      sets_data: finalSets,
-      notitie: `${noteTag} ${ph.name}${hasAnyPR ? `. PR Status: ${finalPRStatus.toUpperCase()}` : ''}`,
-      created_at: new Date().toISOString()
-    })
-
-    if (!error) onBack()
-    setLoading(false)
+    setClosed(true)
+    clearDraft('warroom')
+    stopRest()
+    if (rec) {
+      void celebrate(0.7, 150)
+      haptic('pr')
+      setPrCard({ ...rec, exercise: config.exercise })
+      return // blijft op "bezig" staan; de kaart sluit het scherm
+    }
+    haptic('success')
+    toast({ message: 'Training opgeslagen', duration: 2500 })
+    onBack()
   }
 
   // "De klim" — top single per fase, used purely for the bar-chart card.
@@ -297,6 +285,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
       <TacticalHeader
         name={ph.name}
         dates={fmtPhaseDates(ph)}
+        focus={ph.focus}
         daysLeft={daysLeft}
         isBoss={isBossPhase}
         onBack={onBack}
@@ -308,7 +297,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
         {config.phases.map((p, f) => {
           const isCurrent = currentPhase === f
           const isAuto = autoPhase === f
-          const tint = p.kind === 'boss' ? 'var(--gold)' : p.kind === 'deload' ? 'var(--green)' : 'var(--accent)'
+          const tint = p.kind === 'boss' ? 'var(--gold)' : p.kind === 'deload' ? 'var(--green)' : 'var(--accent-fill)'
           return (
             <button
               key={f}
@@ -318,7 +307,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
                 position: 'relative', fontSize: 10, letterSpacing: '0.06em', fontWeight: 800,
                 textTransform: 'uppercase',
                 background: isCurrent ? tint : undefined,
-                color: isCurrent ? (p.kind === 'boss' ? 'var(--on-gold)' : 'var(--on-accent)') : undefined,
+                color: isCurrent ? (p.kind === 'boss' ? 'var(--on-gold)' : p.kind === 'deload' ? '#06130B' : 'var(--on-accent)') : undefined,
               }}
             >
               {phaseLabel(p, f)}
@@ -335,92 +324,77 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
           )
         })}
       </div>
-      {currentPhase !== autoPhase && (
-        <div
-          className="card anim-up"
-          style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-            padding: '11px 14px', background: 'var(--gold-soft)', borderColor: 'var(--gold-line)',
-          }}
-        >
-          <span className="sub" style={{ color: 'var(--gold-text)' }}>
-            Je kijkt naar Fase {currentPhase + 1}, vandaag is Fase {autoPhase + 1}.
-          </span>
-          <button
-            onClick={() => { setCurrentPhase(autoPhase); setCompletedSteps([]); setActiveStep(0); setTimer(null) }}
-            className="chip"
-            style={{ background: 'transparent', color: 'var(--gold-text)', padding: '4px 2px', flexShrink: 0 }}
-          >
-            Spring naar nu <Icon name="arrowR" size={14} color="var(--gold-text)" />
+      {started && datum !== todayLocal() ? (
+        <div className="road-note anim-up">
+          <span>Je training van {shortDate(datum)} staat nog open.</span>
+          <button type="button" className="chip" onClick={async () => {
+            if (await confirm({ title: 'Opnieuw beginnen?', message: `De sets van ${shortDate(datum)} gaan weg.`, confirmLabel: 'Opnieuw', destructive: true })) reset(autoPhase)
+          }}>Opnieuw</button>
+        </div>
+      ) : currentPhase !== autoPhase && (
+        <div className="road-note anim-up">
+          <span>Je bekijkt {phaseLabel(ph, currentPhase)}, vandaag is {phaseLabel(config.phases[autoPhase], autoPhase)}.</span>
+          <button type="button" className="chip" onClick={() => switchPhase(autoPhase)}>
+            Naar nu <Icon name="arrowR" size={14} color="var(--gold-text)" />
           </button>
         </div>
       )}
 
-      <ProgressCard currentPR={currentPR} goal={config.goal} base={config.baseWeight} isBoss={isBossPhase} isDeload={isDeload} />
+      <ProgressCard currentPR={record} goal={config.goal} base={config.baseWeight} isBoss={isBossPhase} isDeload={isDeload} />
+
+      <section className="stack" style={{ '--stack': '10px' } as React.CSSProperties} aria-label="Stappen van vandaag">
+        <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 4px 0' }}>
+          <p className="eyebrow">Training van vandaag</p>
+          <p className="eyebrow num">{work.done.length}/{steps.length}</p>
+        </div>
+        {steps.map((step, i) => (
+          <StepCard
+            key={`${currentPhase}-${i}`}
+            index={i}
+            step={step}
+            isBoss={isBossPhase}
+            isActive={activeStep === i}
+            isDone={work.done.includes(i)}
+            rows={rowsOf(i)}
+            adjusting={adjusting === i}
+            onAdjust={() => setAdjusting(i)}
+            onRows={rows => setRows(i, rows)}
+            onTicked={rows => {
+              haptic('success')
+              if (currentRow(rows) >= 0 || nextOpen(i, [...work.done, i]) >= 0) startRest(step.rest)
+            }}
+            signal={work.signals[i]}
+            onSignal={sig => setWork(w => {
+              const { [i]: _old, ...rest } = w.signals
+              void _old
+              return { ...w, signals: sig ? { ...rest, [i]: sig } : rest }
+            })}
+            isPR={!!work.prs[i]}
+            onIsPRChange={v => setWork(w => ({ ...w, prs: { ...w.prs, [i]: v } }))}
+            onOpen={() => openStep(i)}
+            onComplete={() => completeStep(i)}
+          />
+        ))}
+        {started && (
+          <button type="button" onClick={finish} disabled={loading} className={`btn btn-block btn-lg${openCount > 0 ? ' btn-ghost' : ''}`} style={{
+            marginTop: 16,
+            ...(openCount > 0 ? {} : isBossPhase ? { background: 'var(--gold)', color: 'var(--on-gold)' } : { background: 'var(--accent-fill)', color: 'var(--on-accent)' }),
+          }}>
+            {loading ? 'Opslaan…' : openCount > 0 ? 'Nu al opslaan' : <>Training opslaan <Icon name="check" size={17} stroke={2.4} /></>}
+          </button>
+        )}
+      </section>
 
       <ClimbCard ladder={ladder} goal={config.goal} />
 
-      <div className="stack">
-        <AnimatePresence mode="popLayout">
-          {activeSteps.map((step, idx) => (
-            <StepCard
-              key={idx}
-              isActive={activeStep === idx}
-              isDone={completedSteps.includes(idx)}
-              step={step} isBoss={isBossPhase}
-              note={stepNotes[idx]}
-              isPR={prAttempts[idx] || false}
-              onIsPRChange={(val: boolean) => setPrAttempts({...prAttempts, [idx]: val})}
-              onNoteChange={(status: string) => setStepNotes({...stepNotes, [idx]: status})}
-              onComplete={() => handleStepComplete(idx)}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
-
-      <AnimatePresence>
-        {timer !== null && (
-          <TimerPill
-            timer={timer}
-            isBoss={isBossPhase}
-            formatTime={(s: number) => `${Math.floor(s/60)}:${(s%60).toString().padStart(2,'0')}`}
-            onCancel={() => setTimer(null)}
-          />
-        )}
-      </AnimatePresence>
-
-      {/* --- ACTION BUTTON --- */}
-      {completedSteps.length >= activeSteps.length - 1 && (
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} style={{ paddingTop: 4 }}>
-          <button
-            onClick={handleFinish}
-            disabled={loading}
-            className="btn btn-block btn-lg"
-            style={{
-              minHeight: 60,
-              background: isBossPhase ? 'var(--gold)' : 'var(--accent)',
-              color: isBossPhase ? 'var(--on-gold)' : 'var(--on-accent)',
-              opacity: loading ? 0.7 : 1,
-            }}
-          >
-            {loading ? (
-              <span
-                style={{
-                  width: 20, height: 20, borderRadius: 999,
-                  border: '2.5px solid rgba(0,0,0,0.25)', borderTopColor: 'currentColor',
-                  animation: 'spin 0.7s linear infinite',
-                }}
-              />
-            ) : isBossPhase ? (
-              `Confirm ${config.goal}kg ascension`
-            ) : (
-              'Log session complete'
-            )}
-          </button>
-        </motion.div>
+      <RestPill />
+      {prCard && (
+        <PRCard
+          exercise={prCard.exercise} value={prCard.value} unit={prCard.unit} reps={prCard.reps}
+          date={new Date().toLocaleDateString('nl-NL')}
+          onClose={() => { setPrCard(null); onBack() }}
+        />
       )}
-
-      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </div>
   )
 }

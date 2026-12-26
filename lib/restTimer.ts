@@ -4,6 +4,7 @@
  * en precies één keer, hoeveel schermen hem ook tonen.
  */
 import { haptic } from '@/lib/haptics'
+import { cancelNativeRest, dismissNativeRest, nativeRestArmed, scheduleNativeRest } from '@/lib/nativeRest'
 
 export interface RestState { active: boolean; seconds: number; total: number }
 
@@ -64,12 +65,22 @@ async function notify() {
 
 function finish() {
   const late = Date.now() - end
+  const armed = nativeRestArmed()
+  // scherm uit of andere app: Android laat zelf een melding horen, dus die laten staan
+  if (armed && document.visibilityState === 'hidden') { reset(); return }
   stopRest()
+  // Android ging net al af terwijl je scherm uit was: niet nog een keer piepen
+  if (armed && late > 1000) return
   // kom je pas minuten later terug in de app, dan heeft een alarm geen zin meer
   if (late > 60_000) return
   beep()
   haptic('alarm')
   void notify()
+}
+
+function onVisibility() {
+  if (!state.active && document.visibilityState === 'visible') void dismissNativeRest()
+  tick()
 }
 
 function tick() {
@@ -85,7 +96,7 @@ function run(seconds: number, total: number) {
   interval = setInterval(tick, 250)
   if (!listening) {
     listening = true
-    document.addEventListener('visibilitychange', tick)
+    document.addEventListener('visibilitychange', onVisibility)
   }
 }
 
@@ -96,6 +107,7 @@ export function startRest(seconds: number): void {
   end = Date.now() + seconds * 1000
   try { localStorage.setItem(KEY, String(end)) } catch { /* ignore */ }
   run(seconds, seconds)
+  void scheduleNativeRest(end)
 }
 
 /** Meer tijd erbij, zonder dat de balk opnieuw vol begint. */
@@ -105,12 +117,19 @@ export function extendRest(seconds: number): void {
   try { localStorage.setItem(KEY, String(end)) } catch { /* ignore */ }
   const left = Math.ceil((end - Date.now()) / 1000)
   set({ active: true, seconds: left, total: Math.max(state.total, left) })
+  void scheduleNativeRest(end)
 }
 
-export function stopRest(): void {
+function reset() {
   if (interval) { clearInterval(interval); interval = null }
   try { localStorage.removeItem(KEY) } catch { /* ignore */ }
   set(IDLE)
+}
+
+export function stopRest(): void {
+  const was = state.active
+  reset()
+  if (was) void cancelNativeRest()
 }
 
 /** Bij het opstarten: een timer die nog liep gewoon door laten lopen. */
@@ -120,7 +139,7 @@ export function restoreRest(): void {
     const saved = parseInt(localStorage.getItem(KEY) || '', 10)
     if (!saved) return
     const left = Math.ceil((saved - Date.now()) / 1000)
-    if (left > 0) { end = saved; run(left, left) } else localStorage.removeItem(KEY)
+    if (left > 0) { end = saved; run(left, left); void scheduleNativeRest(end) } else localStorage.removeItem(KEY)
   } catch { /* ignore */ }
 }
 

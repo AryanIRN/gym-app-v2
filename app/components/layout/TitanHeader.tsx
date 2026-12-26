@@ -1,7 +1,6 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { Icon, TitanMark } from '@/app/components/ui/titan'
-import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import SyncStatus from './SyncStatus'
 import { useBackHandler } from '@/app/hooks/useBackHandler'
 
@@ -21,7 +20,6 @@ export default function TitanHeader({ currentUser, onSettings, onLogout, wordmar
   const [open, setOpen] = useState(false)
   useBackHandler(open, () => setOpen(false))
   const menuRef = useRef<HTMLDivElement | null>(null)
-  const confirm = useConfirm()
 
   useEffect(() => {
     if (!open) return
@@ -32,12 +30,8 @@ export default function TitanHeader({ currentUser, onSettings, onLogout, wordmar
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
 
-  const handleLogout = async () => {
-    setOpen(false)
-    if (!onLogout) return
-    const ok = await confirm({ title: 'Uitloggen uit TITAN?', confirmLabel: 'Uitloggen', destructive: true })
-    if (ok) onLogout()
-  }
+  // vragen of je het zeker weet (en of alles verstuurd is) doet useTitanAuth
+  const handleLogout = () => { setOpen(false); onLogout?.() }
 
   return (
     <header className="hdr">

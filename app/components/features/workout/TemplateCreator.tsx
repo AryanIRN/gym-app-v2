@@ -5,6 +5,7 @@ import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion
 import { Icon, Eyebrow, SearchField } from '@/app/components/ui/titan'
 import NewExerciseModal from './NewExerciseModal'
 import ChipScroll from '@/app/components/ui/ChipScroll'
+import { createTemplate, updateTemplate } from '@/lib/templates'
 
 interface OefeningRow {
   id: number
@@ -94,37 +95,13 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
     if (gekozenOefeningen.length === 0) return setFoutmelding(ERR_LIST)
     setFoutmelding(null)
     setIsSaving(true)
-    try {
-      let templateId = initialData?.id
-      if (initialData) {
-        const { error: updErr } = await supabase.from('templates').update({ naam: templateNaam.trim() }).eq('id', initialData.id)
-        if (updErr) throw updErr
-        const { error: delErr } = await supabase.from('template_oefeningen').delete().eq('template_id', initialData.id)
-        if (delErr) throw delErr
-      } else {
-        const { data, error } = await supabase
-          .from('templates')
-          .insert([{ naam: templateNaam.trim(), username: currentUser }])
-          .select().single()
-        if (error) throw error
-        templateId = data.id
-      }
-
-      const oefeningenData = gekozenOefeningen.map((oef, index) => ({
-        template_id: templateId,
-        oefening_naam: oef.naam,
-        categorie: oef.categorie,
-        volgorde: index
-      }))
-
-      const { error: insErr } = await supabase.from('template_oefeningen').insert(oefeningenData)
-      if (insErr) throw insErr
-      onSave()
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setIsSaving(false)
-    }
+    const naam = templateNaam.trim()
+    const lijst = gekozenOefeningen.map(o => ({ oefening_naam: o.naam, categorie: o.categorie }))
+    const bekend = (initialData?.template_oefeningen ?? []).flatMap(o => (o.id === undefined ? [] : [o.id]))
+    const res = initialData ? { ok: await updateTemplate(initialData.id, naam, lijst, bekend), duplicate: false } : await createTemplate(currentUser, naam, lijst)
+    setIsSaving(false)
+    if (res.ok) return onSave()
+    setFoutmelding(res.duplicate ? 'Je hebt al een schema met deze naam' : initialData ? 'Opslaan mislukt. Je oude schema staat er nog' : 'Opslaan mislukt. Probeer het opnieuw')
   }
 
   const naamError = foutmelding === ERR_NAME
@@ -298,7 +275,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
               role="alert"
               style={{
                 padding: '11px 14px', borderRadius: 'var(--r-input)', textAlign: 'center',
-                background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red)',
+                background: 'var(--red-soft)', border: '1px solid var(--red-line)', color: 'var(--red-text, var(--red))',
                 fontSize: 13.5, fontWeight: 600, overflow: 'hidden',
               }}
             >

@@ -7,6 +7,7 @@ import { nl } from '@/lib/format'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { todayLocal } from '@/lib/date'
+import ExercisePicker from '@/app/components/features/workout/ExercisePicker'
 import { useBackHandler } from '@/app/hooks/useBackHandler'
 import {
   WarRoomConfig, WarRoomPhase, PhaseKind,
@@ -19,11 +20,26 @@ const inputStyle: React.CSSProperties = {
   fontFamily: 'var(--font-ui)', outline: 'none',
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, group, children }: { label: string; group?: boolean; children: React.ReactNode }) {
+  // één invoerveld hoort bij zijn label; meerdere knoppen vormen een groep
+  const Tag = group ? 'div' : 'label'
   return (
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <p className="stat-label" style={{ marginBottom: 5 }}>{label}</p>
+    <Tag {...(group ? { role: 'group', 'aria-label': label } : {})} style={{ display: 'block', flex: 1, minWidth: 0 }}>
+      <span className="stat-label" style={{ display: 'block', marginBottom: 5 }}>{label}</span>
       {children}
+    </Tag>
+  )
+}
+
+/** Veld dat de oefeningenlijst opent: zo klopt de naam altijd met je logs. */
+function PickField({ value, placeholder, onClick, onClear }: { value: string; placeholder: string; onClick: () => void; onClear?: () => void }) {
+  return (
+    <div style={{ display: 'flex', gap: 8 }}>
+      <button type="button" onClick={onClick} style={{ ...inputStyle, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, textAlign: 'left', cursor: 'pointer', color: value ? 'var(--text)' : 'var(--text-3)' }}>
+        <span style={{ overflowWrap: 'anywhere' }}>{value || placeholder}</span>
+        <Icon name="chevD" size={15} color="var(--text-3)" style={{ flexShrink: 0 }} />
+      </button>
+      {onClear && value && <button type="button" className="icon-btn" style={{ flexShrink: 0 }} onClick={onClear} aria-label="Leegmaken"><Icon name="x" size={15} /></button>}
     </div>
   )
 }
@@ -63,10 +79,10 @@ interface PlanLog {
 }
 
 function PhaseEditor({
-  phase, index, open, onToggle, onChange, onRemove, canRemove,
+  phase, index, open, onToggle, onChange, onRemove, canRemove, onPickAccessory,
 }: {
   phase: WarRoomPhase; index: number; open: boolean; onToggle: () => void
-  onChange: (p: WarRoomPhase) => void; onRemove: () => void; canRemove: boolean
+  onChange: (p: WarRoomPhase) => void; onRemove: () => void; canRemove: boolean; onPickAccessory: () => void
 }) {
   const set = <K extends keyof WarRoomPhase>(key: K, value: WarRoomPhase[K]) =>
     onChange({ ...phase, [key]: value })
@@ -92,7 +108,7 @@ function PhaseEditor({
               <input style={inputStyle} value={phase.name} onChange={e => set('name', e.target.value)} />
             </Field>
 
-            <Field label="Type fase">
+            <Field label="Type fase" group>
               <div className="seg">
                 {KINDS.map(([kind, label]) => (
                   <button key={kind} className={phase.kind === kind ? 'on' : ''} onClick={() => set('kind', kind)}>
@@ -133,16 +149,14 @@ function PhaseEditor({
               <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 54 }} value={phase.focus} onChange={e => set('focus', e.target.value)} />
             </Field>
 
-            <div style={{ display: 'flex', gap: 10 }}>
-              <Field label="Accessory oefening">
-                <input style={inputStyle} value={phase.accessory} onChange={e => set('accessory', e.target.value)} />
-              </Field>
-              <Field label="Accessory sets">
-                <input style={inputStyle} value={phase.accSets} onChange={e => set('accSets', e.target.value)} />
-              </Field>
-            </div>
+            <Field label="Extra oefening" group>
+              <PickField value={phase.accessory} placeholder="Geen, tik om te kiezen" onClick={onPickAccessory} onClear={() => set('accessory', '')} />
+            </Field>
+            <Field label="Sets van de extra oefening">
+              <input style={inputStyle} value={phase.accSets} onChange={e => set('accSets', e.target.value)} placeholder="Bijv. 3 sets x 8 reps" />
+            </Field>
 
-            <Field label="Accessory omschrijving">
+            <Field label="Uitleg bij de extra oefening">
               <textarea style={{ ...inputStyle, resize: 'vertical', minHeight: 44 }} value={phase.accDesc} onChange={e => set('accDesc', e.target.value)} />
             </Field>
 
@@ -173,6 +187,7 @@ export default function ConfigEditor({
   useBackHandler(true, onClose)
   const [draft, setDraft] = useState<WarRoomConfig>(() => JSON.parse(JSON.stringify(config)))
   const [openPhase, setOpenPhase] = useState<number | null>(null)
+  const [picking, setPicking] = useState<'main' | number | null>(null)
   const [saving, setSaving] = useState(false)
   const [generating, setGenerating] = useState(false)
   const toast = useToast()
@@ -193,12 +208,12 @@ export default function ConfigEditor({
       const key = nameKey(draft.exercise)
       const isWarm = (t?: string) => t === 'warmup' || t === 'opwarmset'
 
-      // zwaarste geslaagde set per dag voor deze oefening (naam-varianten meegenomen)
+      // zwaarste geslaagde set per dag voor deze oefening
       const days = new Map<string, { w: number; r: number }>()
       logs.forEach(log => {
-        if (!nameKey(log.oefening_naam).includes(key)) return
+        if (nameKey(log.oefening_naam) !== key) return
         ;(log.sets_data || []).forEach(s => {
-          if (isWarm(s.type) || s.status === 'failed' || s.status === 'fail') return
+          if (isWarm(s.type) || s.status === 'failed') return
           const w = Number(s.gewicht) || 0
           if (w <= 0) return
           const cur = days.get(log.datum)
@@ -328,14 +343,9 @@ export default function ConfigEditor({
       {/* ── doel ── */}
       <div className="card anim-up d1" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <Eyebrow icon="target" color="var(--gold-text)">Doel</Eyebrow>
-        <div style={{ display: 'flex', gap: 10 }}>
-          <Field label="Oefening">
-            <input style={inputStyle} value={draft.exercise} onChange={e => set('exercise', e.target.value)} />
-          </Field>
-          <Field label="Categorie">
-            <input style={inputStyle} value={draft.category} onChange={e => set('category', e.target.value)} />
-          </Field>
-        </div>
+        <Field label="Oefening" group>
+          <PickField value={draft.exercise} placeholder="Kies je oefening" onClick={() => setPicking('main')} />
+        </Field>
         <div style={{ display: 'flex', gap: 10 }}>
           <Field label="Doelgewicht (kg)">
             <input style={inputStyle} type="number" inputMode="decimal" value={String(draft.goal)} onChange={e => set('goal', Number(e.target.value) || 0)} />
@@ -434,6 +444,7 @@ export default function ConfigEditor({
             onChange={p => setPhase(i, p)}
             onRemove={() => removePhase(i)}
             canRemove={draft.phases.length > 1}
+            onPickAccessory={() => setPicking(i)}
           />
         ))}
         <button
@@ -466,6 +477,21 @@ export default function ConfigEditor({
           {isOwner ? 'Herstel standaardprotocol' : 'Begin opnieuw (leeg)'}
         </button>
       </div>
+      {picking !== null && (
+        <ExercisePicker
+          title={picking === 'main' ? 'Kies je oefening' : 'Extra oefening'}
+          sub={picking === 'main' ? 'Voor je War Room-doel.' : `Voor ${draft.phases[picking]?.name}.`}
+          like={picking === 'main' ? undefined : { naam: draft.exercise, categorie: draft.category }}
+          exclude={picking === 'main' ? [] : [draft.exercise]}
+          currentUser={currentUser}
+          onClose={() => setPicking(null)}
+          onPick={o => {
+            if (picking === 'main') setDraft(d => ({ ...d, exercise: o.naam, category: o.categorie || 'Overig' }))
+            else setPhase(picking, { ...draft.phases[picking], accessory: o.naam })
+            setPicking(null)
+          }}
+        />
+      )}
     </div>
   )
 }

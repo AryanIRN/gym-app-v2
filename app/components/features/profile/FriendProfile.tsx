@@ -44,7 +44,7 @@ export default function FriendProfile({ username, onBack }: { username: string; 
         days.add(log.datum)
         let top = 0, reps = 0
         for (const s of log.sets_data) {
-          if (isWarm(s.type) || s.status === 'failed' || s.status === 'fail') continue
+          if (isWarm(s.type) || s.status === 'failed') continue
           const w = Number(s.gewicht) || 0
           if (w > top) { top = w; reps = Number(s.reps) || 0 }
         }
