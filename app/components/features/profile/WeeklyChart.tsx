@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import { Skeleton } from '@/app/components/ui/Skeleton'
 import { toLocalDateString } from '@/lib/date'
+import { minutesByDay } from '@/lib/trainingTime'
 import { volume } from '@/lib/format'
 
 interface WeeklyChartProps {
@@ -42,7 +43,7 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
       const to = toLocalDateString(sunday)
 
       const [{ data: logs }, { data: sessions }] = await Promise.all([
-        supabase.from('logs').select('datum, sets_data').eq('username', currentUser).gte('datum', from).lte('datum', to),
+        supabase.from('logs').select('datum, created_at, sets_data').eq('username', currentUser).gte('datum', from).lte('datum', to),
         supabase.from('workout_sessions').select('datum, duration_sec').eq('username', currentUser).gte('datum', from).lte('datum', to),
       ])
 
@@ -63,11 +64,8 @@ export default function WeeklyChart({ currentUser, refreshTrigger = 0 }: WeeklyC
         })
       })
 
-      sessions?.forEach((s: { datum: string; duration_sec?: number }) => {
-        const idx = buckets.findIndex(b => b.date === s.datum)
-        if (idx === -1) return
-        buckets[idx].duration += Math.round((s.duration_sec || 0) / 60)
-      })
+      const minutes = minutesByDay(sessions ?? [], logs ?? [])
+      for (const b of buckets) b.duration = minutes.get(b.date) ?? 0
 
       setDays(buckets)
     }

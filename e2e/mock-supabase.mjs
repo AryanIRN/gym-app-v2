@@ -33,10 +33,11 @@ function seed() {
     profiles: [{ username: USER }],
     oefeningen: ['Bench Press:Borst', 'Squat:Benen', 'Deadlift:Rug', 'Triceps Pushdown:Armen', 'Leg Extension (Machine):Benen']
       .map((s, i) => ({ id: i + 1, naam: s.split(':')[0], categorie: s.split(':')[1], username: null })),
-    templates: [{ id: 1, naam: 'Push A', username: USER }],
+    templates: [{ id: 1, naam: 'Push A', username: USER }, { id: 2, naam: 'Benen', username: USER }],
     template_oefeningen: [
       { id: 1, template_id: 1, oefening_naam: 'Bench Press', categorie: 'Borst', volgorde: 0 },
       { id: 2, template_id: 1, oefening_naam: 'Triceps Pushdown', categorie: 'Armen', volgorde: 1 },
+      { id: 3, template_id: 2, oefening_naam: 'Squat', categorie: 'Benen', volgorde: 0 },
     ],
     workout_schedule: [], recurring_schedule: [], workout_sessions: [], cardio_logs: [],
     machine_settings: [],
@@ -123,6 +124,14 @@ http.createServer(async (req, res) => {
     const wantsRows = (req.headers.prefer || '').includes('return=representation')
     const single = (req.headers.accept || '').includes('vnd.pgrst.object')
     return send(201, wantsRows ? (single ? rows[0] : rows) : undefined)
+  }
+  if (req.method === 'PATCH' || req.method === 'DELETE') {
+    const body = await readBody(req)
+    const hit = filterRows(DB[table] || [], u.searchParams)
+    if (req.method === 'PATCH') hit.forEach((r) => Object.assign(r, JSON.parse(body || '{}')))
+    else DB[table] = (DB[table] || []).filter((r) => !hit.includes(r))
+    if (!(req.headers.prefer || '').includes('return=representation')) return send(204)
+    return send(200, (req.headers.accept || '').includes('vnd.pgrst.object') ? hit[0] : hit)
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') { await readBody(req); return send(204) }
 

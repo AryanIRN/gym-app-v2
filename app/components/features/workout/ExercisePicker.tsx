@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '@/lib/supabase'
 import { alternatives } from '@/lib/muscles'
+import { mostUsed, searchExercises } from '@/lib/exerciseSearch'
+import { useExerciseUsage } from '@/app/hooks/useExerciseUsage'
 import { Icon, SearchField } from '@/app/components/ui/titan'
 import ChipScroll from '@/app/components/ui/ChipScroll'
 import { useBackHandler } from '@/app/hooks/useBackHandler'
@@ -29,6 +31,7 @@ export default function ExercisePicker({ title, sub, like, exclude = [], current
   const [search, setSearch] = useState('')
   const [cat, setCat] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const usage = useExerciseUsage(currentUser)
   useBackHandler(true, onClose)
 
   useEffect(() => {
@@ -41,10 +44,10 @@ export default function ExercisePicker({ title, sub, like, exclude = [], current
   const list = (all ?? []).filter(o => !skip.has(o.naam.toLowerCase()))
   const cats = useMemo(() => [...new Set((all ?? []).map(o => o.categorie))].filter(Boolean), [all])
   const q = search.trim().toLowerCase()
-  // "press dumb" vindt ook "Chest Press (Dumbbell)"
-  const words = q.split(/\s+/).filter(Boolean)
-  const found = list.filter(o => (!cat || o.categorie === cat) && words.every(w => o.naam.toLowerCase().includes(w)))
-  const tips = like && !q && !cat ? alternatives(like.naam, like.categorie, list) : []
+  // "press dumb" vindt ook "Chest Press (Dumbbell)"; wat je vaak doet staat bovenaan
+  const inCat = list.filter(o => !cat || o.categorie === cat)
+  const found = q ? searchExercises(inCat, q, usage) : inCat
+  const tips = q || cat ? [] : like ? alternatives(like.naam, like.categorie, list) : mostUsed(list, usage, 6)
 
   const row = (o: PickedExercise) => (
     <button key={o.naam} type="button" className="list-row" onClick={() => onPick(o)}>
@@ -78,7 +81,7 @@ export default function ExercisePicker({ title, sub, like, exclude = [], current
           {all === null && Array.from({ length: 6 }, (_, i) => <div key={i} className="skel" style={{ height: 52, marginBottom: 8 }} />)}
           {tips.length > 0 && (
             <>
-              <p className="eyebrow">Zelfde spieren</p>
+              <p className="eyebrow">{like ? 'Zelfde spieren' : 'Doe je vaak'}</p>
               <div className="card list">{tips.map(row)}</div>
               <p className="eyebrow">Alles</p>
             </>

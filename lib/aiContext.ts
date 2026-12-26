@@ -58,13 +58,14 @@ const listDays = (days: Map<string, DayBest>) => [...days].map(([date, best]) =>
 
 export async function buildAiContext(currentUser: string): Promise<string> {
   const since = (days: number) => { const d = new Date(); d.setDate(d.getDate() - days); return toLocalDateString(d) }
-  const [logs, bioRes, blueprintRes, warRes, cardioRes, weightRes] = await Promise.all([
+  const [logs, bioRes, blueprintRes, warRes, cardioRes, weightRes, exerciseRes] = await Promise.all([
     fetchAllLogs<CtxLog>(currentUser, 'oefening_naam, categorie, datum, notitie, sets_data'),
     supabase.from('user_bio').select('current_weight, weekly_goal').eq('username', currentUser).maybeSingle(),
     supabase.from('recurring_schedule').select('day_of_week, templates(naam)').eq('username', currentUser),
     supabase.from('war_room_config').select('config').eq('username', currentUser).maybeSingle(),
     supabase.from('cardio_logs').select('datum, soort, duur_min, snelheid, incline, niveau, afstand_km').eq('username', currentUser).gte('datum', since(28)).limit(200),
     supabase.from('bodyweight_logs').select('datum, gewicht').eq('username', currentUser).gte('datum', since(120)).order('datum', { ascending: true }).limit(200),
+    supabase.from('oefeningen').select('naam').order('naam').limit(400),
   ])
 
   const bio = bioRes.data
@@ -144,6 +145,9 @@ export async function buildAiContext(currentUser: string): Promise<string> {
   if (cfg?.exercise && cfg.goal) {
     lines.push(`War Room-doel: ${cfg.exercise} naar ${cfg.goal}kg${cfg.targetDate ? ` (streefdatum ${fmtShort(cfg.targetDate)})` : ''}.`)
   }
+
+  const names = (exerciseRes.data ?? []).map(o => o.naam)
+  if (names.length) lines.push(`OEFENINGEN IN DE APP: ${names.join('; ')}.`)
 
   // spiergroep-balans (dagen sinds laatst getraind, oplopend = recent eerst)
   if (catLast.size) {

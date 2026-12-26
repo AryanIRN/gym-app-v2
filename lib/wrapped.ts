@@ -5,6 +5,7 @@
  * De logs komen binnen over de hele geschiedenis t/m het gekozen jaar
  * (chronologisch), zodat PR's in dat jaar tegen alles van daarvoor tellen.
  */
+import { minutesByDay } from '@/lib/trainingTime'
 import { favoriteCardio } from '@/lib/cardio'
 import type { SetData } from '@/app/types'
 import { nameKey } from '@/lib/logs'
@@ -250,8 +251,8 @@ export function computeWrapped(
   const todTotal = tods.reduce((s, [, n]) => s + n, 0)
   const timeOfDay = todTotal > 0 ? tods.reduce((a, b) => (b[1] > a[1] ? b : a))[0] : null
 
-  const yearSessions = sessions.filter(s => inYear(s.datum) && (s.duration_sec ?? 0) > 0)
-  const minutes = yearSessions.length ? Math.round(yearSessions.reduce((s, x) => s + (x.duration_sec ?? 0), 0) / 60) : null
+  const perDay = [...minutesByDay(sessions.filter(s => inYear(s.datum)), logs.filter(l => inYear(l.datum))).values()]
+  const minutes = perDay.length ? perDay.reduce((s, m) => s + m, 0) : null
   const yearCardio = cardio.filter(c => inYear(c.datum))
 
   const sortedDays = [...days].sort()

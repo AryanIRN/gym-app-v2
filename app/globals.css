@@ -866,9 +866,15 @@ html[data-nav] .go main .anim-in { animation: none; }
 }
 .rest-dock > * { margin-bottom: 0 !important; }
 
-.plan-actions { display: flex; align-items: center; gap: 10px; padding: 0 var(--cardpad) var(--cardpad); }
-.plan-actions .btn { flex: 1; }
-.plan-actions .icon-btn { width: 50px; height: 50px; border-radius: 14px; flex-shrink: 0; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 4px; }
+.plan-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; min-width: 0; overflow-wrap: anywhere; }
+.plan-head .btn { flex-shrink: 0; min-width: 116px; }
+.plan-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.plan-foot .chip { flex-shrink: 0; }
+.plan-ex { font-size: 12.5px; line-height: 1.45; color: var(--text-3); min-width: 0; }
+.plan-ex b { color: var(--text-2); font-weight: 600; }
+.plan-list { max-height: 260px; overflow-y: auto; }
+.plan-list button { width: 100%; display: flex; align-items: center; gap: 11px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; text-align: left; color: var(--text); font-family: var(--font-ui); }
 .today-week { width: 100%; gap: var(--s-4); align-items: center; padding: 0; background: none; border: none; text-align: left; color: var(--text); font-family: var(--font-ui); cursor: pointer; }
 
 /* ── geleide sessie ──────────────────────────────────────────────── */
@@ -959,9 +965,11 @@ html[data-nav] .go main .anim-in { animation: none; }
 .hi5.on { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
 
 /* Vandaag-kaart (dashboard) */
-.today-stats { display: flex; margin-top: var(--s-4); padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.today-stats > div { flex: 1; display: flex; flex-direction: column; gap: 6px; }
-.today-stats > div + div { padding-left: var(--s-4); border-left: 1px solid var(--line); }
+.today-stats { display: flex; margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
+.today-stats > * { flex: 1; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.today-stats > button { background: none; border: 0 solid var(--line); padding: 0; color: inherit; font-family: var(--font-ui); cursor: pointer; }
+.today-stats .stat-label { display: flex; align-items: center; gap: 5px; }
+.today-stats > * + * { padding-left: var(--s-4); border-left: 1px solid var(--line); }
 .today-stats .num { font-size: 24px; line-height: 1; color: var(--text); }
 .today-stats small { font-size: 12px; color: var(--text-3); margin-left: 2px; font-family: var(--font-ui); font-weight: 600; }
 .prog-ring { border-radius: 999px; }
@@ -1648,3 +1656,75 @@ body:has(.road-rest) [data-roadwar] { padding-bottom: 76px; }
 .gs-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .gs-title h1 { min-width: 0; overflow-wrap: anywhere; }
 .gs-title .chip { flex-shrink: 0; margin-top: 2px; }
+
+/* klein toestel: iets compacter, zodat Start boven de menubalk staat */
+@media (max-height: 800px) {
+  .today-card { padding-block: 14px; }
+  .today-stats { margin-top: 10px; padding-top: 10px; }
+}
+
+/* ── losse trainingstimer ─────────────────────────────────────────── */
+.session-timer { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-input); background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.session-timer .session-dot { width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; background: var(--accent); animation: pulse-dot 1.2s infinite; }
+.session-timer.paused { background: var(--gold-soft); border-color: var(--gold-line); }
+.session-timer.paused .session-dot { background: var(--gold); animation: none; }
+
+/* ── advies per oefening ──────────────────────────────────────────── */
+.advice { display: flex; align-items: center; gap: 11px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: var(--accent-soft); border: 1px solid var(--accent-line); }
+.advice svg { flex-shrink: 0; }
+.advice-t { font-size: 14px; font-weight: 600; color: var(--text); }
+.advice-t .num { font-size: 15.5px; color: var(--accent-text); }
+.advice-s { font-size: 12px; line-height: 1.35; color: var(--text-2); margin-top: 1px; }
+.advice .chip { flex-shrink: 0; background: var(--accent); color: var(--on-accent); }
+.advice.on .chip { background: transparent; color: var(--accent-text); border-color: var(--accent-line); }
+
+/* ── opwarmen ─────────────────────────────────────────────────────── */
+.card.wu { padding: 12px; margin-bottom: 12px; background: var(--gold-soft); border-color: var(--gold-line); box-shadow: none; }
+.wu-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.wu-target { display: flex; align-items: baseline; gap: 4px; flex: 1; color: var(--text-3); font-size: 12px; font-weight: 600; }
+.wu-target input { width: 68px; background: transparent; border: none; border-bottom: 1.5px solid var(--gold); color: var(--text); font-size: 20px; padding: 0 0 2px; outline: none; text-align: center; }
+.wu-head .icon-btn { width: 32px; height: 32px; }
+.wu-steps { display: flex; gap: 6px; margin-bottom: 10px; }
+.wu-steps button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text-3); font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; cursor: pointer; opacity: .6; }
+.wu-steps button.on { border-color: var(--gold-line); color: var(--text-2); opacity: 1; }
+.wu-steps .num { font-size: 15px; color: inherit; }
+.wu-steps button.on .num { color: var(--gold-text); }
+.wu-pct { font-size: 10px; color: var(--text-3); }
+
+/* ── rust: vanzelf starten ────────────────────────────────────────── */
+.rest-auto { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 10px; padding: 9px 0 0; background: none; border: 0; border-top: 1px solid var(--line); color: var(--text-2); font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.switch.sm { transform: scale(.8); transform-origin: right center; }
+
+/* ── kalender per maand ───────────────────────────────────────────── */
+.cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.cal-head h2 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.cal-head h2::first-letter { text-transform: uppercase; }
+.cal-head .icon-btn { width: 36px; height: 36px; }
+.cal-head .icon-btn:disabled { opacity: .3; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-letter { text-align: center; font-size: 10.5px; font-weight: 600; color: var(--text-3); padding-bottom: 6px; }
+.cal-day { position: relative; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px; background: transparent; color: var(--text-3); font-family: var(--font-num); font-size: 15px; font-weight: 600; padding: 0; }
+button.cal-day { cursor: pointer; color: var(--text); transition: transform .12s var(--ease); }
+button.cal-day:active { transform: scale(.92); }
+.cal-day.l1 { background: color-mix(in oklab, var(--accent) 22%, var(--surface-2)); }
+.cal-day.l2 { background: color-mix(in oklab, var(--accent) 45%, var(--surface-2)); }
+.cal-day.l3 { background: var(--accent); color: var(--on-accent); }
+.cal-day.pr { box-shadow: inset 0 0 0 2px var(--gold); }
+.cal-day.today::after { content: ''; position: absolute; bottom: 4px; width: 4px; height: 4px; border-radius: 9px; background: currentColor; }
+.cal-sum { display: flex; padding: 14px 6px; }
+.cal-sum > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.cal-sum > div + div { border-left: 1px solid var(--line); }
+.cal-sum .num { font-size: 20px; line-height: 1; }
+.cal-sum small { font-size: 11px; color: var(--text-3); margin-left: 2px; }
+.cal-date { width: 34px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cal-date .num { font-size: 18px; line-height: 1; color: var(--text); }
+.cal-pr { display: flex !important; align-items: center; gap: 4px; color: var(--gold-text); }
+
+/* ── stilstand en coachschema ─────────────────────────────────────── */
+.plateau-tip { display: block; margin-top: 5px; font-size: 13px; line-height: 1.4; color: var(--text); }
+.coach-schema { margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.coach-schema .btn { white-space: nowrap; }
+.coach-schema ol { margin: 6px 0 12px; padding-left: 18px; list-style: decimal; color: var(--text-2); font-size: 13.5px; line-height: 1.6; }
+
+/* lange namen mogen over twee regels, zodat varianten te onderscheiden zijn */
+.two-lines { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }

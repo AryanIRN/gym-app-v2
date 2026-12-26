@@ -79,6 +79,64 @@ test('geleide sessie: set invullen, afronden en tijd opslaan', async ({ app }) =
   expect(logs[0].sets_data).toEqual([expect.objectContaining({ gewicht: 100, reps: 5 })])
 })
 
+test('gepland schema wisselen; na afronden komt het niet terug', async ({ app }) => {
+  await app.getByRole('button', { name: 'Inplannen' }).click()
+  await app.locator('.plan-list button', { hasText: 'Push A' }).click()
+  await expect(app.locator('.plan-card h2')).toHaveText('Push A')
+  await app.getByRole('button', { name: 'Ander schema kiezen' }).click()
+  await app.locator('.plan-list button', { hasText: 'Benen' }).click()
+  await expect(app.locator('.plan-card h2')).toHaveText('Benen')
+  // wisselen past de planning aan, hij zet er geen tweede bij
+  expect((await received(app)).filter(r => r.table === 'workout_schedule')).toHaveLength(1)
+
+  await app.getByRole('button', { name: 'Start training' }).click()
+  await app.locator('.set-check').first().click()
+  await app.getByText('Klaar', { exact: true }).first().click()
+  await app.getByText('Opslaan & afronden', { exact: true }).click()
+  await expect(app.getByRole('heading', { name: 'Workout voltooid' })).toBeVisible()
+  await app.reload()
+  await expect(app.getByText('Niets gepland')).toBeVisible()
+})
+
+test('advies overnemen en opwarmsets klaarzetten', async ({ app }) => {
+  await app.getByRole('button', { name: 'Inplannen' }).click()
+  await app.locator('.plan-list button', { hasText: 'Push A' }).click()
+  await app.getByRole('button', { name: 'Start training' }).click()
+  await expect(app.locator('.advice')).toContainText('102,5 kg × 5')
+  await app.getByRole('button', { name: 'Neem over' }).click()
+  await app.getByRole('button', { name: 'Opwarmen' }).click()
+  await app.getByRole('button', { name: /opwarmsets? klaar/ }).click()
+  const rows = await app.locator('.set-check').count()
+  expect(rows).toBeGreaterThan(2)
+  for (let i = 0; i < rows; i++) await app.locator('.set-check').nth(i).click()
+  await app.getByRole('button', { name: /^Volgende:/ }).click()
+
+  await expect.poll(async () => (await received(app)).filter(r => r.table === 'logs').length).toBe(1)
+  const [log] = (await received(app)).find(r => r.table === 'logs')!.rows
+  const sets = log.sets_data as { gewicht: number; type: string }[]
+  expect(sets.filter(s => s.type === 'warmup').length).toBe(rows - 2)
+  expect(sets.filter(s => s.type === 'work').map(s => s.gewicht)).toEqual([102.5, 102.5])
+})
+
+test('een log dichttikken terwijl je hem aanpast bewaart je wijziging', async ({ app }) => {
+  await app.getByText('Zelf loggen', { exact: true }).click()
+  await app.getByLabel('Oefening').fill('Dead')
+  await app.getByRole('button', { name: /Deadlift/ }).first().click()
+  await app.locator('.set-input').nth(0).fill('140')
+  await app.locator('.set-input').nth(1).fill('5')
+  await app.getByRole('button', { name: 'Opslaan', exact: true }).click()
+
+  const card = app.locator('.card', { hasText: 'Deadlift' }).filter({ hasText: 'top' }).last()
+  await expect(card).toContainText('top 140 kg')
+  await card.getByText('Deadlift').first().click()
+  await card.locator('.set-input').first().fill('150')
+  await card.getByText('Deadlift').first().click()
+  await expect(card).toContainText('top 150 kg')
+  await expect(app.locator('.today-stats')).toContainText('750')
+  await app.getByRole('button', { name: 'Ongedaan' }).last().click()
+  await expect(card).toContainText('top 140 kg')
+})
+
 test('geleide sessie: app herstart en terugbladeren kosten je geen sets', async ({ app }) => {
   await nav(app, 'Profiel')
   await app.getByText("Schema's", { exact: true }).first().click()
@@ -353,4 +411,22 @@ test('offline-pagina van de app heeft een knop om opnieuw te proberen', async ({
   await page.goto('file://' + process.cwd() + '/native-shell/offline.html')
   await expect(page.getByRole('heading', { name: 'Geen verbinding' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Opnieuw proberen' })).toBeVisible()
+})
+
+test.describe('met service worker', () => {
+  test.use({ serviceWorkers: 'allow' })
+
+  test('schermen die je nog niet opende werken ook zonder internet', async ({ app, context }) => {
+    // eerst haalt de app alle schermen op de achtergrond op
+    await expect.poll(() => app.evaluate(async () => {
+      let n = 0
+      for (const k of await caches.keys()) if (k.includes('static')) n += (await (await caches.open(k)).keys()).length
+      return n
+    }), { timeout: 20_000 }).toBeGreaterThan(20)
+    await context.setOffline(true)
+    await nav(app, 'Profiel')
+    await app.getByRole('button', { name: /^Kalender/ }).click()
+    await expect(app.getByRole('heading', { name: 'Kalender' })).toBeVisible()
+    await context.setOffline(false)
+  })
 })

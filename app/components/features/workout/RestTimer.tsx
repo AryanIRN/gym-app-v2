@@ -1,7 +1,7 @@
 'use client'
-import { useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { Icon } from '@/app/components/ui/titan'
-import { extendRest, getRest, getServerRest, startRest, stopRest, subscribeRest } from '@/lib/restTimer'
+import { defaultRest, setDefaultRest, extendRest, getRest, getServerRest, startRest, stopRest, subscribeRest } from '@/lib/restTimer'
 
 /** 90 → "1:30" */
 export const fmtRest = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`
@@ -9,7 +9,10 @@ export const fmtRest = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 
 /** De lopende rust; de tijd zelf loopt in lib/restTimer, los van welk scherm open staat. */
 export const useRest = () => useSyncExternalStore(subscribeRest, getRest, getServerRest)
 
+const CHOICES = [60, 90, 120, 180]
+
 export default function RestTimer() {
+  const [auto, setAuto] = useState(defaultRest)
   const { active: isActive, seconds, total } = useRest()
 
   if (!isActive) {
@@ -17,7 +20,7 @@ export default function RestTimer() {
       <div className="rest-row">
         <span className="rest-label"><Icon name="timer" size={14} /> Rust</span>
         <div style={{ display: 'flex', gap: 6, flex: 1 }}>
-          {[60, 90, 120, 180].map((t) => (
+          {CHOICES.map((t) => (
             <button
               key={t}
               type="button"
@@ -36,6 +39,13 @@ export default function RestTimer() {
 
   const remainingPct = total > 0 ? Math.max(0, Math.min(100, (seconds / total) * 100)) : 0
 
+  const toggleAuto = () => {
+    // zelfde tijd als deze rust, ook als je er net 15 seconden bij deed
+    const next = auto ? 0 : CHOICES.reduce((a, b) => (Math.abs(b - total) < Math.abs(a - total) ? b : a))
+    setDefaultRest(next)
+    setAuto(next)
+  }
+
   return (
     <div
       style={{
@@ -46,12 +56,9 @@ export default function RestTimer() {
         border: '1px solid var(--accent-line)',
         borderRadius: 'var(--r-card)',
         padding: '14px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 12,
       }}
     >
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
       {/* thin top progress bar — width tracks remaining% */}
       <div
         style={{
@@ -102,6 +109,11 @@ export default function RestTimer() {
           Klaar
         </button>
       </div>
+      </div>
+      <button type="button" className="rest-auto" role="switch" aria-checked={auto > 0} onClick={toggleAuto}>
+        <span>Vanzelf {auto > 0 ? <><span className="num">{fmtRest(auto)}</span> rust </> : 'rusten '}na elke set</span>
+        <span className={'switch sm' + (auto > 0 ? ' on' : '')} aria-hidden="true" />
+      </button>
     </div>
   )
 }

@@ -143,6 +143,10 @@ export function restoreRest(): void {
   } catch { /* ignore */ }
 }
 
+export function setDefaultRest(seconds: number): void {
+  try { localStorage.setItem('titan_rest_seconds', String(seconds)) } catch { /* ignore */ }
+}
+
 /** Je vaste rusttijd uit Instellingen (0 = niet vanzelf starten). */
 export function defaultRest(): number {
   try { return Math.max(0, parseInt(localStorage.getItem('titan_rest_seconds') || '0', 10) || 0) } catch { return 0 }

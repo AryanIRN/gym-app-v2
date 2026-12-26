@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import { matchesName } from '@/lib/exerciseSearch'
 import { supabase } from '@/lib/supabase'
 import { Reorder, useDragControls, AnimatePresence, motion } from 'framer-motion'
 import { Icon, Eyebrow, SearchField } from '@/app/components/ui/titan'
@@ -78,7 +79,7 @@ export default function TemplateCreator({ onSave, currentUser, initialData }: Te
   const filtered = useMemo(() => {
     return alleOefeningen.filter(o => {
       const matchesCat = selCat ? o.categorie === selCat : true
-      const matchesSearch = o.naam.toLowerCase().includes(search.toLowerCase())
+      const matchesSearch = matchesName(o.naam, search)
       return matchesCat && matchesSearch
     })
   }, [alleOefeningen, selCat, search])

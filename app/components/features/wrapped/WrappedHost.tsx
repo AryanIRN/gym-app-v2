@@ -1,10 +1,11 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
+import { lazy } from '@/lib/lazyViews'
 import dynamic from 'next/dynamic'
 import ErrorBoundary from '@/app/components/ui/ErrorBoundary'
 import { WRAPPED_EVENT, WRAPPED_SEEN_KEY, wrappedYear } from '@/lib/wrapped'
 
-const Wrapped = dynamic(() => import('./Wrapped'), { ssr: false })
+const Wrapped = dynamic(lazy.Wrapped, { ssr: false })
 
 /**
  * Houdt Wrapped klaar op paginaniveau: openen gaat via het

@@ -1,11 +1,12 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { SubBack, Icon, ScreenTitle } from '@/app/components/ui/titan'
 import type { useTitanData } from '@/app/hooks/useTitanData'
 
 // Static imports — used in the workout view (loads on initial render).
+import { lazy, prefetchViews } from '@/lib/lazyViews'
 import WorkoutForm from '@/app/components/features/workout/WorkoutForm'
 import LogList from '@/app/components/features/workout/LogList'
 import ScheduledSession from '@/app/components/features/workout/ScheduledSession'
@@ -15,25 +16,26 @@ import TodayCard from '@/app/components/views/dashboard/TodayCard'
 import WrappedBanner from '@/app/components/features/wrapped/WrappedBanner'
 
 // Dynamic imports for the profile sub-views.
-const ProfileHub = dynamic(() => import('@/app/components/features/profile/ProfileHub'))
-const PRDashboard = dynamic(() => import('@/app/components/features/codex/PRDashboard'))
-const TemplateManager = dynamic(() => import('@/app/components/features/workout/TemplateManager'))
-const Settings = dynamic(() => import('@/app/components/features/settings/Settings'))
-const VisitHistory = dynamic(() => import('@/app/components/features/profile/VisitHistory'))
-const TitanChat = dynamic(() => import('@/app/components/features/chat/TitanChat'))
-const ExerciseCodex = dynamic(() => import('@/app/components/features/codex/ExerciseCodex'))
-const MassVisualizer = dynamic(() => import('@/app/components/features/workout/MassVisualizer'))
-const WeeklyRecap = dynamic(() => import('@/app/components/features/workout/WeeklyRecap'))
-const GlobalLeaderboard = dynamic(() => import('@/app/components/features/profile/GlobalLeaderboard'))
-const RoadTo180 = dynamic(() => import('@/app/components/features/workout/RoadTo180'))
-const ExerciseManager = dynamic(() => import('@/app/components/features/profile/ExerciseManager'))
-const BadgeGallery = dynamic(() => import('@/app/components/features/profile/BadgeGallery'))
-const Friends = dynamic(() => import('@/app/components/features/profile/Friends'))
-const ActivityFeed = dynamic(() => import('@/app/components/features/profile/ActivityFeed'))
-const ExportScreen = dynamic(() => import('@/app/components/features/settings/ExportScreen'))
-const FriendProfile = dynamic(() => import('@/app/components/features/profile/FriendProfile'))
-const BodyWeight = dynamic(() => import('@/app/components/features/profile/BodyWeight'))
-const MuscleMap = dynamic(() => import('@/app/components/features/profile/MuscleMap'))
+const ProfileHub = dynamic(lazy.ProfileHub)
+const PRDashboard = dynamic(lazy.PRDashboard)
+const TemplateManager = dynamic(lazy.TemplateManager)
+const Settings = dynamic(lazy.Settings)
+const VisitHistory = dynamic(lazy.VisitHistory)
+const TitanChat = dynamic(lazy.TitanChat)
+const ExerciseCodex = dynamic(lazy.ExerciseCodex)
+const MassVisualizer = dynamic(lazy.MassVisualizer)
+const WeeklyRecap = dynamic(lazy.WeeklyRecap)
+const PlateauCard = dynamic(lazy.PlateauCard)
+const GlobalLeaderboard = dynamic(lazy.GlobalLeaderboard)
+const RoadTo180 = dynamic(lazy.RoadTo180)
+const ExerciseManager = dynamic(lazy.ExerciseManager)
+const BadgeGallery = dynamic(lazy.BadgeGallery)
+const Friends = dynamic(lazy.Friends)
+const ActivityFeed = dynamic(lazy.ActivityFeed)
+const ExportScreen = dynamic(lazy.ExportScreen)
+const FriendProfile = dynamic(lazy.FriendProfile)
+const BodyWeight = dynamic(lazy.BodyWeight)
+const MuscleMap = dynamic(lazy.MuscleMap)
 
 interface ViewSwitcherProps {
   currentUser: string
@@ -127,6 +129,7 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         autoEditLogs={!!data.pendingLogs}
         onAutoEditStarted={() => data.setPendingLogs(null)}
         currentUser={currentUser}
+        onChanged={data.triggerRefresh}
       />
 
       {/* key remounts the card per day, so its state never leaks across dates */}
@@ -140,6 +143,13 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
 export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitcherProps) {
   const { currentView, setCurrentView } = data
   const goProfile = () => setCurrentView('profile')
+
+  // even wachten: eerst moet home er vlot staan
+  useEffect(() => {
+    const id = setTimeout(prefetchViews, 2500)
+    window.addEventListener('online', prefetchViews)
+    return () => { clearTimeout(id); window.removeEventListener('online', prefetchViews) }
+  }, [])
 
   switch (currentView) {
     // ----- WORKOUT (home hub) -----
@@ -161,6 +171,7 @@ export default function ViewSwitcher({ currentUser, data, onLogout }: ViewSwitch
           <SubBack onBack={data.closeStats} />
           <ScreenTitle eyebrow="Overzicht" title="Jouw week" />
           <WeeklyRecap currentUser={currentUser} weeklyGoal={data.weeklyGoal} refreshTrigger={data.refreshTrigger} />
+          <PlateauCard currentUser={currentUser} onOpen={data.viewExercise} />
           <MassVisualizer currentUser={currentUser} />
         </div>
       )

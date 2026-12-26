@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase, authHeaders } from '@/lib/supabase'
 import { buildAiContext } from '@/lib/aiContext'
+import { splitSchemas } from '@/lib/coachSchema'
+import SchemaCard from './SchemaCard'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { Icon, ScreenTitle, TitanMark } from '@/app/components/ui/titan'
 
@@ -139,7 +141,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       if (!response.ok) {
         // bv. daglimiet bereikt (429) — toon de servertekst als Titan-bericht
         const errText = await response.text().catch(() => '')
-        setMessages(prev => [...prev, { role: 'titan', content: errText || 'ERROR: Verbinding met Titan Core verbroken.' }])
+        setMessages(prev => [...prev, { role: 'titan', content: errText || 'Er ging iets mis bij je coach. Probeer het zo nog eens.' }])
         return
       }
       if (!response.body) throw new Error('Stream failed')
@@ -174,7 +176,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
 
       await saveMessage('titan', fullText)
     } catch {
-      setMessages(prev => [...prev, { role: 'titan', content: 'ERROR: Verbinding met Titan Core verbroken.' }])
+      setMessages(prev => [...prev, { role: 'titan', content: navigator.onLine ? 'De verbinding viel weg. Stuur je bericht nog eens.' : 'Je hebt geen internet. Je coach antwoordt weer zodra je verbinding hebt.' }])
     } finally {
       setLoading(false)
     }
@@ -202,6 +204,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         ) : (
           messages.map((m, i) => {
             const mine = m.role === 'user'
+            const { text, schemas } = mine ? { text: m.content, schemas: [] } : splitSchemas(m.content)
             return (
               <div key={i} className="anim-up" style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start' }}>
                 <div style={{ display: 'flex', alignItems: 'flex-end', gap: 8, maxWidth: '100%', flexDirection: mine ? 'row-reverse' : 'row' }}>
@@ -222,7 +225,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
                     borderBottomLeftRadius: mine ? 18 : 5,
                   }}
                 >
-                  {mine ? m.content : <div>{formatMessage(m.content)}</div>}
+                  {mine ? text : <div>{formatMessage(text)}{schemas.map((s, k) => <SchemaCard key={k} schema={s} currentUser={currentUser} />)}</div>}
                 </div>
                 </div>
                 {/* debug-label (alleen eigenaar): welk spoor/model/key dit antwoord gaf */}
