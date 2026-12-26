@@ -74,6 +74,15 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         <h1 className="h1">{timeGreeting()}, {currentUser}</h1>
       </div>
 
+      <TodayCard
+        currentUser={currentUser}
+        selectedDate={data.selectedDate}
+        weeklyGoal={data.weeklyGoal}
+        refreshTrigger={data.refreshTrigger}
+        onSessionEnd={data.triggerRefresh}
+        onOpenWeek={() => data.setCurrentView('profile-stats')}
+      />
+
       <UnifiedCalendar
         selectedDate={data.selectedDate}
         onDateSelect={(d: string) => data.setSelectedDate(d)}
@@ -118,15 +127,6 @@ function WorkoutHub({ currentUser, data }: { currentUser: string; data: ReturnTy
         autoEditLogs={!!data.pendingLogs}
         onAutoEditStarted={() => data.setPendingLogs(null)}
         currentUser={currentUser}
-      />
-
-      <TodayCard
-        currentUser={currentUser}
-        selectedDate={data.selectedDate}
-        weeklyGoal={data.weeklyGoal}
-        refreshTrigger={data.refreshTrigger}
-        onSessionEnd={data.triggerRefresh}
-        onOpenWeek={() => data.setCurrentView('profile-stats')}
       />
 
       {/* key remounts the card per day, so its state never leaks across dates */}
