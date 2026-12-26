@@ -14,6 +14,10 @@ const config: CapacitorConfig = {
     // geen internet bij het opstarten: nette TITAN-pagina i.p.v. de Android-foutpagina
     errorPath: 'offline.html',
   },
+  plugins: {
+    // rusttimer: het logo als klein icoon in de statusbalk
+    LocalNotifications: { smallIcon: 'ic_stat_titan', iconColor: '#4F7CFF' },
+  },
 };
 
 export default config;
