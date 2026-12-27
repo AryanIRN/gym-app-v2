@@ -175,6 +175,30 @@ test('zelf loggen: wat je invulde staat er nog na een ander tabblad', async ({ a
   await expect(app.getByLabel('Gewicht set 1')).toHaveValue('140')
 })
 
+test('coach: vraag, opzoeken, antwoord met opmaak, en opnieuw proberen na een storing', async ({ app }) => {
+  const asked: Record<string, unknown>[] = []
+  await app.route('**/api/chat', async route => {
+    asked.push(route.request().postDataJSON())
+    const lines = asked.length === 1
+      ? [{ t: 'error', v: 'De coach is nu te druk.' }]
+      : [{ t: 'status', v: 'Zoekt in je logs' }, { t: 'model', tier: 'free', model: 'test' }, { t: 'text', v: 'Pak **100 kg' }, { t: 'text', v: ' × 5**.\n\n1. Bench\n2. Fly' }]
+    await route.fulfill({ contentType: 'application/x-ndjson', body: lines.map(l => JSON.stringify(l) + '\n').join('') })
+  })
+  await nav(app, 'Coach')
+  await expect(app.getByRole('button', { name: 'Analyseer mijn week' })).toBeVisible()
+  await app.getByLabel('Bericht aan je coach').last().fill('Wat pak ik vandaag?')
+  await app.getByRole('button', { name: 'Versturen' }).click()
+  await expect(app.getByText('De coach is nu te druk.')).toBeVisible()
+  await app.getByRole('button', { name: 'Opnieuw proberen' }).click()
+  await expect(app.locator('.chat-text strong')).toHaveText('100 kg × 5')
+  await expect(app.locator('.chat-text ol li')).toHaveText(['Bench', 'Fly'])
+  await expect(app.getByText('De coach is nu te druk.')).toHaveCount(0)
+  expect(asked[1]).toMatchObject({ v: 2, message: 'Wat pak ik vandaag?', history: [] })
+  // vraag en antwoord elk één keer bewaard, de storing niet
+  const saved = (await received(app)).filter(r => r.table === 'chat_messages').flatMap(r => r.rows)
+  expect(saved.map(m => m.role)).toEqual(['user', 'titan'])
+})
+
 test('wachtwoord vergeten: herstelmail aanvragen', async ({ page }) => {
   await page.goto('/login')
   await page.getByLabel('E-mailadres').fill('demo@example.com')

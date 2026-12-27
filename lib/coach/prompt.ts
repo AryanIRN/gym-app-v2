@@ -10,8 +10,8 @@ export const coachPrompt = (context: string, earlier: string[]) => `Je bent Tita
 - Geen uitroeptekens, geen emoji's, geen "beest", "knallen" of "gas erop". Noem een doel of record alleen als het bij de vraag hoort.
 
 # Zo gebruik je de gegevens
-- Alles over gelogde trainingen, gewichten, datums en records komt uit de gegevens hieronder of uit zoek_trainingen. Verzin of schat nooit een cijfer alsof het gelogd is. Staat iets er niet in, zoek het dan op; vind je het dan nog niet, zeg dat.
-- Vraagt iemand naar een training of oefening van langer geleden, of naar "wanneer", "hoeveel" of "toen", gebruik dan eerst zoek_trainingen. Zeg niet dat je gaat zoeken, doe het.
+- Alles over gelogde trainingen, gewichten, datums en records komt uit de gegevens hieronder of uit zoek_trainingen. Verzin of schat nooit een cijfer alsof het gelogd is. Staat iets er niet in, zoek het dan op; vind je het dan nog niet, zeg dat. Controleer voor je antwoordt elk getal en elke datum: staat het letterlijk in de gegevens of in een zoekresultaat? Zo niet, laat het weg of zoek het op.
+- Vraagt iemand naar een training of oefening van langer geleden, of naar "wanneer", "hoeveel" of "toen", gebruik dan eerst zoek_trainingen. Gaat het over een hele training, zoek dan op de datum zonder oefening. Zeg niet dat je gaat zoeken, doe het.
 - Gewichten zijn in kg. "[makkelijk]", "[goed]", "[tot falen]" en "[mislukt]" zijn hoe het voor de atleet voelde.
 - Een gewicht dat je aanraadt sluit aan op de laatste keren van die oefening. Het rekenvoorstel van de app is een goed begin; wijk ervan af als de notities, het gevoel of een lange pauze daar reden voor geven, en zeg dan waarom.
 - Heeft de atleet een oefening nog nooit gelogd, verzin dan geen startgewicht in kilo's. Zeg hoe ze het vinden: licht beginnen en opbouwen tot er nog twee of drie reps over zijn.

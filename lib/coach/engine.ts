@@ -14,9 +14,11 @@ const list = (v: string | undefined, fallback: string[]) => {
   return own.length ? own : fallback
 }
 
-// gemeten in december 2026: 3.8 is het slimst maar op de gratis sleutel vaak vol, 3-flash antwoordt vrijwel altijd
+// Gemeten in december 2026 op de gratis sleutel: 3.8 is het slimst maar vaak vol,
+// 3-flash antwoordt vlot maar mag 20 keer per dag (alle gebruikers samen). De
+// lichte modellen vangen de rest op.
 const FREE = ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
-const PAID = ['gemini-4-neon', 'gemini-helium']
+const PAID = ['gemini-helium', 'gemini-3.8-flash']
 
 /** Welke modellen, in welke volgorde. Pro valt terug op gratis (bijvoorbeeld als het tegoed op is). */
 export function modelChain(tier: Tier, env: Record<string, string | undefined> = process.env): Step[] {
@@ -63,15 +65,17 @@ export interface Ask {
   signal?: AbortSignal
   /** ms zonder teken van leven voordat het volgende model het probeert (standaard: kort voor het eerste gratis model, daarna ruimer) */
   firstByte?: number
+  /** ms wachten voor de tweede kans als alles te druk is */
+  pause?: number
   /** voor tests */
   client?: (key: string) => Pick<GoogleGenAI, 'models'>
 }
 
-const MAX_LOOKUPS = 2
+const MAX_LOOKUPS = 3
 const IDLE = 25_000
 
 /** Modellen die net vastliepen slaan we even over (per server-instantie). */
-const resting = new Map<string, number>()
+const resting = new Map<string, { until: number; why: Failure }>()
 const REST_MS: Record<Failure, number> = { busy: 3 * 60_000, quota: 60_000, credit: 10 * 60_000, setup: 10 * 60_000 }
 const idOf = (s: Step) => `${s.tier}:${s.model}`
 export const clearResting = () => resting.clear()
@@ -134,10 +138,15 @@ async function* attempt(step: Step, ask: Ask): AsyncGenerator<CoachEvent> {
 
 export async function* askCoach(ask: Ask): AsyncGenerator<CoachEvent> {
   if (!ask.chain.length) throw new CoachError('setup')
-  const fresh = ask.chain.filter(s => (resting.get(idOf(s)) ?? 0) < Date.now())
+  const rests = (s: Step) => { const r = resting.get(idOf(s)); return r && r.until > Date.now() ? r.why : undefined }
+  const fresh = ask.chain.filter(s => !rests(s))
   let why: Failure | undefined
-  let skipped: Failure | undefined
-  for (const step of fresh.length ? fresh : ask.chain) {
+  let skipped = rests(ask.chain[0])
+  const order = fresh.length ? fresh : ask.chain
+  // "te druk" duurt vaak maar een tel: de laatste twee krijgen een tweede kans
+  for (const [i, step] of [...order, ...order.slice(-2)].entries()) {
+    if (i >= order.length && why !== 'busy') break
+    if (i === order.length) await new Promise(r => setTimeout(r, ask.pause ?? 1_200))
     let said = false
     try {
       for await (const e of attempt(step, ask)) {
@@ -153,7 +162,7 @@ export async function* askCoach(ask: Ask): AsyncGenerator<CoachEvent> {
       if (said) throw new CoachError(why)
     }
     skipped ??= why
-    resting.set(idOf(step), Date.now() + REST_MS[why ?? 'busy'])
+    resting.set(idOf(step), { until: Date.now() + REST_MS[why], why })
   }
   throw new CoachError(why ?? 'busy')
 }

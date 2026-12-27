@@ -23,7 +23,8 @@ export interface CoachLog {
   notitie: string | null
   sets_data: SetData[] | null
 }
-export interface CoachTemplate { id: number; naam: string; oefeningen: string[] }
+export type Id = string | number
+export interface CoachTemplate { id: Id; naam: string; oefeningen: string[] }
 
 export interface CoachData {
   /** oud → nieuw */
@@ -32,9 +33,9 @@ export interface CoachData {
   weeklyGoal: number | null
   templates: CoachTemplate[]
   /** 1 = maandag … 7 = zondag */
-  week: { day: number; templateId: number }[]
+  week: { day: number; templateId: Id }[]
   /** losse planning en vinkjes vanaf vandaag */
-  planned: { date: string; templateId: number; done: boolean }[]
+  planned: { date: string; templateId: Id; done: boolean }[]
   warRoom: { exercise?: string; goal?: number; targetDate?: string; phases?: { name?: string; startDate?: string; endDate?: string; workWeight?: number; workSets?: number; workReps?: string; topSingle?: number }[] } | null
   cardio: (Partial<CardioEntry> & { datum: string })[]
   weights: { datum: string; gewicht: number | string }[]
@@ -147,7 +148,7 @@ export function buildContext(d: CoachData, username: string, now: Now): string {
     const h = [...(ex.get(nameKey(naam))?.logs ?? [])].filter(l => l.datum < today).reverse()
     if (!h.length) return `- ${naam}: nog nooit gelogd`
     // met pijn geen rekenvoorstel: dat kijkt alleen naar gewicht en reps
-    if (hurts(h[0])) return `- ${logLine(h[0])} (${agoText(h[0].datum, today)}). LET OP: vorige keer een klacht. Raad dit gewicht niet gewoon weer aan; geef eerst een lichtere of andere oefening`
+    if (hurts(h[0])) return `- ${logLine(h[0])} (${agoText(h[0].datum, today)}). LET OP: vorige keer een klacht. Geef hier vandaag een andere oefening voor die minder belast, of een veel lichter gewicht, en zeg waarom`
     const a = adviceFor(h.slice(0, 6).map(past), today)
     return `- ${logLine(h[0])} (${agoText(h[0].datum, today)})${a ? `. Rekenvoorstel van de app: ${a.title} (${a.why.replace(/\.$/, '')})` : ''}`
   }
@@ -171,7 +172,7 @@ export function buildContext(d: CoachData, username: string, now: Now): string {
   }
 
   // ── schema's
-  const dayOf = (id: number) => d.week.filter(w => w.templateId === id).map(w => DAGEN[w.day % 7]).join(' en ')
+  const dayOf = (id: Id) => d.week.filter(w => w.templateId === id).map(w => DAGEN[w.day % 7]).join(' en ')
   add("SCHEMA'S VAN DE ATLEET", d.templates.map(t => `- ${t.naam}${dayOf(t.id) ? ` (vast op ${dayOf(t.id)})` : ''}: ${t.oefeningen.join(', ') || 'leeg'}`).join('\n'))
 
   // ── recente trainingen, volledig
@@ -223,7 +224,14 @@ export function lookup(logs: CoachLog[], q: Lookup, today: string): string {
     if (near.length) return `Niets gevonden voor "${q.oefening}"${from || to ? ' in deze periode' : ''}. Wel in de logs: ${near.slice(0, 12).join(', ')}. Zoek op een van die namen als dat bedoeld kan zijn.`
     return `Niets gevonden. De logs lopen van ${logs[0]?.datum ?? '-'} tot ${logs[logs.length - 1]?.datum ?? '-'}.`
   }
-  const last = hits.slice(-60)
-  return `${hits.length} gevonden${hits.length > last.length ? `, de laatste ${last.length}:` : ':'}\n`
-    + [...groupDays(last)].map(([x, l]) => dayBlock(x, l, today)).join('\n')
+  // De eerste keren zijn net zo vaak de vraag als de laatste; het midden mag weg.
+  const shown = hits.length > 60 ? [...hits.slice(0, 10), ...hits.slice(-50)] : hits
+  const days = [...groupDays(shown).keys()]
+  // Van de eerste en laatste dagen de hele training: anders vult het model de
+  // andere oefeningen van die dag zelf in.
+  const whole = new Set(words.length ? [...days.slice(0, 3), ...days.slice(-3)] : [])
+  const all = groupDays(logs)
+  return `${hits.length} gevonden${hits.length > shown.length ? ', de eerste 10 en laatste 50' : ''}:\n`
+    + [...groupDays(shown)].map(([x, l]) => (whole.has(x) ? `(hele training) ${dayBlock(x, all.get(x)!, today)}` : dayBlock(x, l, today))).join('\n')
+    + (days.length > whole.size && words.length ? `\nBij de dagen zonder "(hele training)" staat alleen "${q.oefening}". Zoek op de datum als je de rest nodig hebt.` : '')
 }
