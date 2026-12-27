@@ -1,14 +1,9 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
 import { NextRequest } from 'next/server'
 import { requireUser, clip } from '@/lib/server-auth'
 import { checkDailyQuota } from '@/lib/chat-quota'
+import { askCoach, modelChain } from '@/lib/coach/engine'
 
-// Iedereen genereert op de gratis key; alleen de eigenaar kan expliciet het
-// betaalde spoor kiezen (tier: 'paid') als GEMINI_API_KEY_PAID bestaat.
-const freeKey = process.env.GEMINI_API_KEY
-const paidKey = process.env.GEMINI_API_KEY_PAID
-const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
-const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
+export const maxDuration = 60
 
 const PROMPT = (
   exercise: string,
@@ -82,32 +77,31 @@ export async function POST(req: NextRequest) {
       return new Response('Daglimiet bereikt. Morgen kun je weer een plan laten maken.', { status: 429 })
     }
 
-    // Het betaalde spoor is alleen voor de eigenaar; iedereen anders (of zonder
-    // betaalde key) draait op de gratis key.
-    const usePaid = tier === 'paid' && me.isOwner && !!paidKey
-    const activeKey = usePaid ? paidKey : freeKey
-    if (!activeKey) {
-      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
+    // Het betaalde spoor is alleen voor de eigenaar; de rest draait op de gratis key.
+    const chain = modelChain(tier === 'paid' && me.isOwner ? 'paid' : 'free')
+    if (!chain.length) return new Response('De planner is nu niet goed ingesteld.', { status: 500 })
+
+    let text = ''
+    let meta: { tier: string; model: string } | null = null
+    for await (const e of askCoach({
+      chain, json: true, signal: req.signal, firstByte: 15_000,
+      system: 'Je maakt trainingsplannen en antwoordt met alleen JSON.',
+      contents: [{ role: 'user', parts: [{ text: PROMPT(
+        clip(exercise, 80),
+        goalNum,
+        String(targetDate),
+        prNum,
+        isDate(today) ? String(today) : new Date().toISOString().slice(0, 10),
+        Array.isArray(history) ? history.slice(-120).map(h => clip(h, 80)) : [],
+      ) }] }],
+    })) {
+      if (e.t === 'model') meta = { tier: e.tier, model: e.model }
+      if (e.t === 'text') text += e.v
     }
-
-    const genAI = new GoogleGenerativeAI(activeKey)
-    const model = genAI.getGenerativeModel({
-      model: usePaid ? paidModel : freeModel,
-      generationConfig: { responseMimeType: 'application/json' },
-    })
-
-    const result = await model.generateContent(PROMPT(
-      clip(exercise, 80),
-      goalNum,
-      String(targetDate),
-      prNum,
-      isDate(today) ? String(today) : new Date().toISOString().slice(0, 10),
-      Array.isArray(history) ? history.slice(-120).map(h => clip(h, 80)) : [],
-    ))
 
     let plan: unknown
     try {
-      plan = JSON.parse(result.response.text())
+      plan = JSON.parse(text)
     } catch {
       return new Response('AI gaf geen geldige JSON terug', { status: 502 })
     }
@@ -118,10 +112,7 @@ export async function POST(req: NextRequest) {
     return Response.json({
       ...(plan as Record<string, unknown>),
       // Debug: welk spoor/model dit plan maakte (geen sleutel-informatie meer)
-      meta: {
-        tier: usePaid ? 'paid' : 'free',
-        model: usePaid ? paidModel : freeModel,
-      },
+      meta,
     })
   } catch (err) {
     console.error('WAR ROOM PLAN ERROR:', err)
