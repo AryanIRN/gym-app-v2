@@ -6,6 +6,7 @@
  * "all" logs in one query and lost everything past row 1000. Always go through
  * fetchAllLogs() for whole-history reads.
  */
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 
 const PAGE_SIZE = 1000
@@ -24,10 +25,12 @@ export async function fetchAllLogs<T = Record<string, unknown>>(
   username: string,
   columns: string,
   modify?: QueryModifier,
+  /** op de server: de client van de aanvrager */
+  db: SupabaseClient = supabase,
 ): Promise<T[]> {
   const all: T[] = []
   for (let from = 0; ; from += PAGE_SIZE) {
-    let query = supabase
+    let query = db
       .from('logs')
       .select(columns)
       .eq('username', username)

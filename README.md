@@ -14,7 +14,7 @@ workouts, and chat with an AI personal trainer ("Titan").
 | Framework    | Next.js 16 (App Router, React 19)                              |
 | Styling      | Tailwind CSS v4, theme tokens in [`lib/theme.ts`](lib/theme.ts)|
 | Backend      | Supabase (Postgres + Auth)                                     |
-| AI           | Google Gemini via `@google/generative-ai`                     |
+| AI           | Google Gemini via `@google/genai`                             |
 | Mobile       | Capacitor 8 (Android), Health Connect via `@capgo/capacitor-health` |
 | Charts / FX  | Recharts, Framer Motion, canvas-confetti                       |
 
@@ -56,9 +56,11 @@ GEMINI_API_KEY=<your-gemini-key>
 # Optioneel: betaalde key voor het Pro-spoor (alleen de eigenaar kan dit kiezen)
 # GEMINI_API_KEY_PAID=<your-paid-gemini-key>
 
-# Optioneel: model-overrides (default: gemini-3.1-flash-lite-preview)
-# GEMINI_MODEL=gemini-3.1-flash-lite-preview
-# GEMINI_MODEL_PAID=gemini-3.1-flash-lite-preview
+# Optioneel: eigen rijtje modellen voor de coach, van slim naar snel, met komma's.
+# Is het eerste vol of te traag, dan neemt het volgende het over. Zonder deze
+# regels geldt het rijtje in lib/coach/engine.ts.
+# COACH_MODELS=gemini-3.8-flash,gemini-3-flash-preview
+# COACH_MODELS_PAID=gemini-helium
 
 # Optioneel: chatberichten per gebruiker per dag (eigenaar onbeperkt; default 15)
 # CHAT_DAILY_LIMIT=15

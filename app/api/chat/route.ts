@@ -1,47 +1,55 @@
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import { Type, type Content } from '@google/genai'
 import { NextRequest } from 'next/server'
-import { requireUser, clip } from '@/lib/server-auth'
+import { requireUser, clip, type AuthedUser } from '@/lib/server-auth'
 import { checkDailyQuota, DAILY_LIMIT } from '@/lib/chat-quota'
+import { loadCoachData } from '@/lib/coach/data'
+import { buildContext, lookup, type CoachLog, type Lookup } from '@/lib/coach/context'
+import { askCoach, CoachError, modelChain, type CoachEvent, type Failure, type Tool } from '@/lib/coach/engine'
+import { coachPrompt } from '@/lib/coach/prompt'
 
-// Twee sporen: een gratis key (iedereen) en optioneel een betaalde key
-// (alleen de eigenaar, via de Gratis/Pro-schakelaar in de chat). De kennis
-// is gedeeld — geschiedenis en context staan in Supabase, niet bij Google.
-const freeKey = process.env.GEMINI_API_KEY
-const paidKey = process.env.GEMINI_API_KEY_PAID
-const freeModel = process.env.GEMINI_MODEL || 'gemini-3.1-flash-lite-preview'
-const paidModel = process.env.GEMINI_MODEL_PAID || freeModel
+export const maxDuration = 60
 
 // Grenzen aan wat een verzoek mag meesturen (kosten en misbruik beperken).
 const MAX_MESSAGE = 4000
-const MAX_CONTEXT = 40000
 const MAX_TURNS = 24
 const MAX_TURN_CHARS = 4000
+/** Zo oud mag een beurt zijn om nog bij dít gesprek te horen (zelfde grens als in de chat). */
+const TALK_MS = 48 * 3600_000
 
-const SYSTEM = (userContext: string) => `Je bent Titan: een expert kracht- en conditiecoach in een fitness-app. Je denkt als een doorgewinterde personal trainer die deze atleet en zijn cijfers door en door kent.
+const SORRY: Record<Failure, string> = {
+  busy: 'De coach is nu te druk om te antwoorden. Probeer het over een minuut nog eens.',
+  quota: 'De coach heeft zijn limiet voor nu bereikt. Probeer het over een minuut nog eens. Blijft dit zo, dan is het morgen weer op te lossen.',
+  credit: 'De coach is nu niet bereikbaar: het tegoed is op.',
+  setup: 'De coach is nu niet goed ingesteld.',
+}
 
-DATA OVER DEZE ATLEET (de enige bron van waarheid over zijn training):
-${userContext}
+const searchTool = (logs: CoachLog[], today: string): Tool => ({
+  declaration: {
+    name: 'zoek_trainingen',
+    description: 'Zoekt in alle gelogde trainingen van de atleet, vanaf de allereerste. Geeft per dag de oefeningen met sets, gevoel en notities. Gebruik dit voor alles wat ouder is dan vier weken, of voor de volledige geschiedenis van een oefening. Geef minstens een oefening of een periode.',
+    parameters: {
+      type: Type.OBJECT,
+      properties: {
+        oefening: { type: Type.STRING, description: '(Deel van) de naam zoals in de logs, bijvoorbeeld "bench press". Leeg = alle oefeningen.' },
+        van: { type: Type.STRING, description: 'Eerste dag, JJJJ-MM-DD' },
+        tot: { type: Type.STRING, description: 'Laatste dag, JJJJ-MM-DD' },
+      },
+    },
+  },
+  status: a => (a.oefening ? `Zoekt ${clip(a.oefening, 40)} op in je logs` : 'Zoekt in je logs'),
+  run: a => lookup(logs, a as Lookup, today),
+})
 
-HOE JE COACHT:
-- Antwoord in het Nederlands, gespierd en motiverend maar nooit loos — elk advies is concreet.
-- Onderbouw met hun echte cijfers: noem specifieke gewichten, reps, e1RM, trends, streak en datums uit de data hierboven.
-- Geef bij trainingsadvies concrete getallen voor progressive overload (bv. "vorige keer 100kg×5 op 'goed' → ga voor 102,5kg×5"). Houd rekening met hun recente intensiteit (makkelijk/goed/tot falen), spiergroep-versheid en hun War Room-doel.
-- Wees scherp op patronen: stagnatie, een verwaarloosde spiergroep, te weinig of juist te veel volume, of een naderend deload-moment.
-- Vraag door als de vraag te vaag is om goed te beantwoorden, in plaats van te gokken.
-- Onthoud wat de atleet in dit gesprek vertelt (blessures, voorkeuren, doelen) en houd daar rekening mee.
-
-HARDE REGELS:
-- Baseer uitspraken over gelogde sessies, datums en PR's UITSLUITEND op de data hierboven. Verzin nooit cijfers. Staat iets er niet in, zeg dat je het niet terugvindt — ontken nooit dat iets bestaat zonder de data te checken.
-- Gewichten in kg.
-- Standaard kort (3-5 zinnen); ga alleen uitgebreid als ze om een schema of uitleg vragen.
-- Gebruik markdown: **bold** voor kerngetallen, ### voor koppen, * voor lijstjes.
-- Geef je een trainingsschema? Leg het kort uit met sets en reps, en sluit af met één blok per trainingsdag in precies deze vorm, zodat de app het kan opslaan:
-\`\`\`schema
-Naam van het schema
-- Oefening
-- Oefening
-\`\`\`
-  Gebruik in dat blok alleen namen uit OEFENINGEN IN DE APP, letterlijk overgenomen, zonder sets, reps of uitleg erachter. Gebruik dit blok nergens anders voor.`
+/** Wat iemand in oudere gesprekken vertelde: blessures, voorkeuren, plannen. */
+async function toldEarlier(me: AuthedUser): Promise<string[]> {
+  const now = Date.now()
+  const { data } = await me.db.from('chat_messages').select('content')
+    .eq('username', me.username).eq('role', 'user')
+    .lt('created_at', new Date(now - TALK_MS).toISOString())
+    .gte('created_at', new Date(now - 60 * 86_400_000).toISOString())
+    .order('created_at', { ascending: false }).limit(15)
+  return ((data ?? []) as { content: string }[]).map(m => clip(m.content, 240).replace(/\s+/g, ' ').trim()).filter(m => m.length > 12)
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,84 +57,71 @@ export async function POST(req: NextRequest) {
     const me = await requireUser(req)
     if (me instanceof Response) return me
 
-    const body = await req.json().catch(() => null)
+    const body = await req.json().catch(() => null) as Record<string, unknown> | null
     if (!body || typeof body !== 'object') return new Response('Ongeldig verzoek', { status: 400 })
-    const { tier, history } = body as Record<string, unknown>
-    const message = clip((body as Record<string, unknown>).message, MAX_MESSAGE).trim()
-    const context = clip((body as Record<string, unknown>).context, MAX_CONTEXT)
+    const message = clip(body.message, MAX_MESSAGE).trim()
     if (!message) return new Response('message vereist', { status: 400 })
+    // "vandaag" komt van de telefoon: de server staat in een andere tijdzone
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(String(body.today)) ? String(body.today) : new Date().toISOString().slice(0, 10)
+    const time = /^\d{2}:\d{2}$/.test(String(body.time)) ? String(body.time) : undefined
 
     // Iedereen mag chatten, maar niet-eigenaren hebben een daglimiet zodat de
     // (gratis) API-quota niet door één gebruiker leeggetrokken wordt. De teller
     // staat in de database en kan niet gewist worden.
     if (!me.isOwner && !(await checkDailyQuota(me))) {
-      return new Response(
-        `Daglimiet bereikt (${DAILY_LIMIT} berichten per dag). Morgen staat Titan weer voor je klaar! 💪`,
-        { status: 429 }
-      )
+      return new Response(`Je hebt je ${DAILY_LIMIT} berichten van vandaag gebruikt. Morgen kun je weer verder.`, { status: 429 })
     }
 
-    // Pro is owner-only en vereist een geconfigureerde betaalde key;
-    // anders stil terugvallen op het gratis spoor.
-    const usePaid = tier === 'paid' && me.isOwner && !!paidKey
-    const activeKey = usePaid ? paidKey : freeKey
-    if (!activeKey) {
-      return new Response('GEMINI_API_KEY ontbreekt', { status: 500 })
-    }
-    const activeModel = usePaid ? paidModel : freeModel
+    // Pro is alleen voor de eigenaar; anders het gratis spoor.
+    const chain = modelChain(body.tier === 'paid' && me.isOwner ? 'paid' : 'free')
+    if (!chain.length) return new Response(SORRY.setup, { status: 500 })
 
-    const genAI = new GoogleGenerativeAI(activeKey)
-    const model = genAI.getGenerativeModel({
-      model: activeModel,
-      systemInstruction: SYSTEM(context)
-    })
+    const [data, earlier] = await Promise.all([loadCoachData(me.db, me.username, today), toldEarlier(me)])
 
-    // Gespreksgeschiedenis als echte beurten doorgeven (i.p.v. platte tekst in
-    // de prompt) zodat vervolgvragen context behouden. Gemini eist dat de
-    // history met een 'user'-beurt begint en netjes alterneert.
-    const turns: { role?: unknown; content?: unknown }[] = Array.isArray(history) ? history.slice(-MAX_TURNS) : []
-    const chatHistory: { role: 'user' | 'model'; parts: { text: string }[] }[] = []
-    for (const t of turns) {
+    // Gemini wil dat het gesprek met de gebruiker begint en netjes om en om gaat.
+    const contents: Content[] = []
+    const turns: { role?: unknown; content?: unknown }[] = Array.isArray(body.history) ? body.history.slice(-MAX_TURNS) : []
+    for (const t of [...turns, { role: 'user', content: message }]) {
       const role = t?.role === 'model' ? 'model' : 'user'
       const text = clip(t?.content, MAX_TURN_CHARS).trim()
-      if (!text) continue
-      if (chatHistory.length === 0 && role !== 'user') continue // moet met user beginnen
-      const last = chatHistory[chatHistory.length - 1]
-      if (last && last.role === role) { last.parts[0].text += '\n' + text; continue } // zelfde rol samenvoegen
-      chatHistory.push({ role, parts: [{ text }] })
+      if (!text || (!contents.length && role !== 'user')) continue
+      const last = contents[contents.length - 1]
+      if (last?.role === role) last.parts!.push({ text })
+      else contents.push({ role, parts: [{ text }] })
     }
 
-    const chat = model.startChat({ history: chatHistory })
-    const result = await chat.sendMessageStream(message)
+    const events = askCoach({
+      chain, contents, signal: req.signal,
+      system: coachPrompt(buildContext(data, me.username, { date: today, time }), earlier),
+      tools: [searchTool(data.logs, today)],
+    })
 
+    // Een app die nog openstond van vóór deze versie verwacht kale tekst.
+    const plain = body.v !== 2
+    const encoder = new TextEncoder()
+    const line = (e: CoachEvent | { t: 'error'; v: string }) =>
+      encoder.encode(plain ? (e.t === 'text' || e.t === 'error' ? e.v : '') : JSON.stringify(e) + '\n')
     const stream = new ReadableStream({
       async start(controller) {
-        const encoder = new TextEncoder()
         try {
-          for await (const chunk of result.stream) {
-            const text = chunk.text()
-            if (text) controller.enqueue(encoder.encode(text))
-          }
-          controller.close()
+          for await (const e of events) controller.enqueue(line(e))
         } catch (err) {
-          console.error('STREAM ERROR:', err)
-          controller.error(err)
+          if (!(err instanceof CoachError)) console.error('CHAT STREAM ERROR:', err)
+          if (!req.signal.aborted) controller.enqueue(line({ t: 'error', v: SORRY[err instanceof CoachError ? err.reason : 'busy'] }))
         }
-      }
+        try { controller.close() } catch { /* de gebruiker was al weg */ }
+      },
     })
 
     return new Response(stream, {
       headers: {
-        'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-cache',
+        'Content-Type': plain ? 'text/plain; charset=utf-8' : 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-cache, no-transform',
         'X-Accel-Buffering': 'no',
-        // Debug: welk spoor/model dit antwoord gaf (geen sleutel-informatie)
-        'X-Titan-Tier': usePaid ? 'paid' : 'free',
-        'X-Titan-Model': activeModel,
-      }
+      },
     })
   } catch (err) {
     console.error('CHAT ROUTE ERROR:', err)
-    return new Response('Interne fout', { status: 500 })
+    return new Response('Er ging iets mis bij je coach. Probeer het zo nog eens.', { status: 500 })
   }
 }

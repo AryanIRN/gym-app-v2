@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.23'
+export const CHANGELOG_VERSION = '2.24'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,22 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.24',
+    date: '27 december 2026',
+    features: [
+      'Je coach is opnieuw gebouwd. Hij leest nu ook je notities, en houdt rekening met een pijnlijke pols of rug.',
+      'Hij kent je schema van vandaag, en geeft gewichten die passen bij je laatste keren.',
+      'Vraag gerust naar vroeger: hij zoekt in al je trainingen, vanaf je allereerste.',
+      'Begin je een nieuw gesprek, dan staan er vragen klaar die passen bij je training en je klachten.',
+      'Een antwoord stoppen kan, en opnieuw proberen ook.',
+    ],
+    fixes: [
+      'De coach praat gewoon: kort als je iets korts vraagt, zonder peptalk.',
+      'Een gesprek van weken geleden loopt niet meer door je nieuwe vraag heen.',
+      'Is het AI-model te druk, dan neemt een ander het over in plaats van een foutmelding.',
+    ],
+  },
   {
     version: '2.23',
     date: '27 december 2026',
