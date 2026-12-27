@@ -42,13 +42,13 @@ describe('schema van de coach', () => {
   const msg = 'Dit is je dag.\n\n```schema\nPush A\n- Bench Press\n- Dips\n- Bench Press\n```\nSucces!'
   it('haalt het blok uit de tekst', () => {
     const r = splitSchemas(msg)
-    expect(r.schemas).toEqual([{ naam: 'Push A', oefeningen: ['Bench Press', 'Dips'] }])
+    expect(r.schemas).toEqual([{ naam: 'Push A', items: [{ naam: 'Bench Press' }, { naam: 'Dips' }] }])
     expect(r.text).not.toContain('```')
     expect(matchSchema(r.schemas[0], [{ naam: 'bench press', categorie: 'Borst' }])).toEqual({ found: [{ naam: 'bench press', categorie: 'Borst' }], missing: ['Dips'] })
   })
   it('half binnen of geen schema', () => {
-    expect(splitSchemas('Hier komt hij:\n```schema\nPush A\n- Ben')).toEqual({ text: 'Hier komt hij:', schemas: [] })
-    expect(splitSchemas('Gewoon tekst')).toEqual({ text: 'Gewoon tekst', schemas: [] })
+    expect(splitSchemas('Hier komt hij:\n```schema\nPush A\n- Ben')).toEqual({ text: 'Hier komt hij:', schemas: [], weeks: [] })
+    expect(splitSchemas('Gewoon tekst')).toEqual({ text: 'Gewoon tekst', schemas: [], weeks: [] })
   })
 })
 

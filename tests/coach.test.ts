@@ -9,7 +9,7 @@ const log = (datum: string, oefening_naam: string, sets: [number, number, string
   ({ datum, oefening_naam, categorie, notitie, sets_data: sets.map(([gewicht, reps, type, status]) => ({ gewicht, reps, ...(type ? { type } : {}), ...(status ? { status } : {}) })) as CoachLog['sets_data'] })
 const base: CoachData = {
   logs: [], bodyweight: 80, weeklyGoal: 4, week: [{ day: 1, templateId: 1 }, { day: 3, templateId: 2 }], planned: [], warRoom: null, cardio: [], weights: [],
-  templates: [{ id: 1, naam: 'Borst', oefeningen: ['Bench Press', 'Cable Fly'] }, { id: 2, naam: 'Benen', oefeningen: ['Squat'] }], exercises: ['Bench Press', 'Squat'],
+  templates: [{ id: 1, naam: 'Borst', oefeningen: ['Bench Press', 'Cable Fly'] }, { id: 2, naam: 'Benen', oefeningen: ['Squat'] }], exercises: [{ naam: 'Bench Press', categorie: 'Chest' }, { naam: 'Squat', categorie: 'Legs' }],
 }
 const MA = '2026-12-28' // maandag
 const ctx = (d: Partial<CoachData>, date = MA) => buildContext({ ...base, ...d }, 'Sam', { date, time: '17:40' })
@@ -100,10 +100,10 @@ describe('modellen', () => {
 
   it('Pro valt terug op gratis, gratis gebruikt nooit de betaalde sleutel', () => {
     const env = { GEMINI_API_KEY: 'g', GEMINI_API_KEY_PAID: 'p', COACH_MODELS: 'a, b', COACH_MODELS_PAID: 'c' }
-    expect(modelChain('paid', env).map(s => [s.key, s.model])).toEqual([['p', 'c'], ['g', 'a'], ['g', 'b']])
-    expect(modelChain('free', env).every(s => s.key === 'g')).toBe(true)
-    expect(modelChain('paid', { GEMINI_API_KEY: 'g' }).every(s => s.tier === 'free')).toBe(true)
-    expect(modelChain('free', {})).toEqual([])
+    expect(modelChain('paid', false, env).map(s => [s.key, s.model])).toEqual([['p', 'c'], ['g', 'a'], ['g', 'b']])
+    expect(modelChain('free', false, env).every(s => s.key === 'g')).toBe(true)
+    expect(modelChain('paid', false, { GEMINI_API_KEY: 'g' }).every(s => s.tier === 'free')).toBe(true)
+    expect(modelChain('free', false, {})).toEqual([])
   })
   it('gedachten gaan niet naar de gebruiker', async () => {
     const { client } = fake({ a: [[say({ text: 'hmm', thought: true }), say({ text: 'Hoi' }), say({ text: ' Sam' })]] })

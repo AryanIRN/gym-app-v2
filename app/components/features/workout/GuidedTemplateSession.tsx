@@ -22,9 +22,10 @@ import ExercisePicker from './ExercisePicker'
 import { nl, volume } from '@/lib/format'
 import { shortDate } from '@/lib/date'
 import CountUp from '@/app/components/ui/CountUp'
-import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isFilled, isPristine, plateTarget, rowsFromGhost, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isFilled, isPristine, plateTarget, rowsFromGhost, padRows, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
 import { adviceFor, type Advice } from '@/lib/advice'
+import { targetSets } from '@/lib/coachSchema'
 import { newRecord, bestOf, strongerSet } from '@/lib/records'
 import { defaultRest, startRest, stopRest } from '@/lib/restTimer'
 import { clearDraft, saveDraft } from '@/lib/drafts'
@@ -150,6 +151,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
 
   // Vorige keer ophalen en de rijen klaarzetten. Heb je al iets ingevuld, dan blijft dat staan.
   const naam = ex?.oefening_naam
+  const goalSets = targetSets(ex?.doel)
   useEffect(() => {
     if (!naam) return
     let live = true
@@ -166,12 +168,12 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
         // intussen gewisseld of verschoven? Dan hoort dit niet meer op plek i
         if ((s.exercises ?? planned)[i]?.oefening_naam !== naam) return s
         const w = s.work[i]
-        if (!rows.length || (w && (!isPristine(w.sets) || w.sets.some(r => r.ghost)))) return s
-        return { ...s, work: { ...s.work, [i]: { note: w?.note ?? '', intensity: w?.intensity ?? null, sets: rowsFromGhost(rows) } } }
+        if ((!rows.length && !goalSets) || (w && (!isPristine(w.sets) || w.sets.length > 1 || w.sets.some(r => r.ghost)))) return s
+        return { ...s, work: { ...s.work, [i]: { note: w?.note ?? '', intensity: w?.intensity ?? null, sets: padRows(rowsFromGhost(rows), goalSets) } } }
       })
     })
     return () => { live = false }
-  }, [currentIndex, naam, datum, planned, fetchHistory])
+  }, [currentIndex, naam, goalSets, datum, planned, fetchHistory])
 
   const totals = useMemo(() => {
     const all = exercises.map((_, i) => {
@@ -478,6 +480,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
           <p className="sub" style={{ marginTop: 5, color: 'var(--text-3)', minHeight: 20 }}>
             {prev ? prevInfo : prev === null ? 'Eerste keer. Vul in wat je doet.' : ' '}
           </p>
+          {ex.doel && <p className="gs-goal"><Icon name="target" size={14} /> Doel: {ex.doel}</p>}
           {prev?.note && <p className="sub gs-note">&ldquo;{prev.note}&rdquo;</p>}
         </div>
 

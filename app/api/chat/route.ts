@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Pro is alleen voor de eigenaar; anders het gratis spoor.
-    const chain = modelChain(body.tier === 'paid' && me.isOwner ? 'paid' : 'free')
+    const chain = modelChain(body.tier === 'paid' && me.isOwner ? 'paid' : 'free', /schema|\bsplit\b|\bmaak\b.*\bweek/i.test(message))
     if (!chain.length) return new Response(SORRY.setup, { status: 500 })
 
     const [data, earlier] = await Promise.all([loadCoachData(me.db, me.username, today), toldEarlier(me)])

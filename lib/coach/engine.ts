@@ -21,11 +21,12 @@ const FREE = ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-li
 const PAID = ['gemini-helium', 'gemini-3.8-flash']
 
 /** Welke modellen, in welke volgorde. Pro valt terug op gratis (bijvoorbeeld als het tegoed op is). */
-export function modelChain(tier: Tier, env: Record<string, string | undefined> = process.env): Step[] {
+/** `deep`: iets waar goed over nagedacht moet worden, zoals een week maken. */
+export function modelChain(tier: Tier, deep = false, env: Record<string, string | undefined> = process.env): Step[] {
   const steps = (t: Tier, key: string | undefined, models: string[]): Step[] => key ? models.map(model => ({
     tier: t, key, model,
     // het lichte model denkt standaard nauwelijks na; dat merk je aan het antwoord
-    thinking: model.includes('lite') ? ThinkingLevel.HIGH : t === 'free' ? ThinkingLevel.LOW : ThinkingLevel.MEDIUM,
+    thinking: model.includes('lite') ? ThinkingLevel.HIGH : t === 'free' && !deep ? ThinkingLevel.LOW : ThinkingLevel.MEDIUM,
   })) : []
   const free = steps('free', env.GEMINI_API_KEY, list(env.COACH_MODELS, FREE))
   return tier === 'paid' ? [...steps('paid', env.GEMINI_API_KEY_PAID, list(env.COACH_MODELS_PAID, PAID)), ...free] : free

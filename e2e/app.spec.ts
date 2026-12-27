@@ -7,6 +7,8 @@ test.afterEach(async ({ errors }) => {
   expect(errors, 'geen JavaScript-fouten in de pagina').toEqual([])
 })
 
+const DAGEN = ['Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag', 'Zondag']
+
 test('beginscherm laadt met de Vandaag-kaart', async ({ app }) => {
   await expect(app.getByRole('heading', { name: /Goede(morgen|middag|navond), Demo/ })).toBeVisible()
   await expect(app.locator('.today-stats')).toContainText('Sets')
@@ -197,6 +199,52 @@ test('coach: vraag, opzoeken, antwoord met opmaak, en opnieuw proberen na een st
   // vraag en antwoord elk één keer bewaard, de storing niet
   const saved = (await received(app)).filter(r => r.table === 'chat_messages').flatMap(r => r.rows)
   expect(saved.map(m => m.role)).toEqual(['user', 'titan'])
+})
+
+test('coach maakt je week: vragenlijstje, in je app zetten en trainen', async ({ app }) => {
+  let vraag = ''
+  await app.route('**/api/chat', async route => {
+    vraag = route.request().postDataJSON().message
+    const week = DAGEN.map(d => `${d}: Coachdag\n- Bench Press | 4x6-8\n- Squat | 3x10`).join('\n')
+    await route.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify({ t: 'text', v: `Zo dan.\n\n\`\`\`week\n${week}\n\`\`\`` }) + '\n' })
+  })
+  await nav(app, 'Coach')
+  await app.getByRole('button', { name: /^Maak mijn week/ }).click()
+  const form = app.getByRole('dialog', { name: 'Weekschema maken' })
+  for (const d of DAGEN) {
+    const knop = form.getByRole('button', { name: d.toLowerCase(), exact: true })
+    if (await knop.getAttribute('aria-pressed') === 'false') await knop.click()
+  }
+  await form.getByRole('radio', { name: 'Meer spier' }).click()
+  await form.getByRole('radio', { name: '45' }).click()
+  await form.getByRole('button', { name: 'Maak mijn week' }).click()
+
+  await app.getByRole('button', { name: 'Zet in mijn week' }).click()
+  await expect(app.getByText('Dit is je week')).toBeVisible()
+  expect(vraag).toBe('Maak een weekschema voor me op maandag, dinsdag, woensdag, donderdag, vrijdag, zaterdag en zondag. Doel: meer spiermassa. Hooguit 45 minuten per training.')
+  const rows = async (t: string) => (await received(app)).filter(r => r.table === t).flatMap(r => r.rows)
+  // zeven keer dezelfde training is één schema
+  expect(await rows('templates')).toHaveLength(1)
+  expect((await rows('template_oefeningen')).map(r => [r.oefening_naam, r.doel])).toEqual([['Bench Press', '4 × 6-8'], ['Squat', '3 × 10']])
+  expect((await rows('recurring_schedule')).map(r => r.day_of_week)).toEqual([1, 2, 3, 4, 5, 6, 7])
+
+  // meteen op het startscherm, met de sets en reps in de training
+  await app.locator('nav button').nth(1).click()
+  await app.getByRole('button', { name: 'Start training' }).click()
+  await expect(app.getByRole('heading', { name: 'Coachdag' })).toBeVisible()
+  await expect(app.getByText('Doel: 4 × 6-8')).toBeVisible()
+  await expect(app.getByLabel(/^Gewicht set/)).toHaveCount(4)
+})
+
+test('coachweek ongedaan maken zet je oude week terug', async ({ app }) => {
+  await app.route('**/api/chat', route => route.fulfill({ contentType: 'application/x-ndjson', body: JSON.stringify({ t: 'text', v: '```week\nMaandag: Coachdag\n- Squat | 3x10\n```' }) + '\n' }))
+  await nav(app, 'Coach')
+  await app.getByLabel('Bericht aan je coach').last().fill('Maak een week')
+  await app.getByRole('button', { name: 'Versturen' }).click()
+  await app.getByRole('button', { name: 'Zet in mijn week' }).click()
+  await app.getByRole('button', { name: 'Maak ongedaan' }).click()
+  await expect(app.getByText('Je oude week staat er weer')).toBeVisible()
+  await expect(app.getByRole('button', { name: 'Zet in mijn week' })).toBeEnabled()
 })
 
 test('wachtwoord vergeten: herstelmail aanvragen', async ({ page }) => {

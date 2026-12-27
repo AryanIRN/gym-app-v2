@@ -67,6 +67,16 @@ export function addRow(sets: EditableSet[]): EditableSet[] {
   return [...sets, emptyRow(last.type === 'pr' ? 'work' : last.type, g.reps > 0 ? g : undefined)]
 }
 
+/** Minstens zoveel werksets als het doel van het schema; meer of andere rijen blijven staan. */
+export function padRows(sets: EditableSet[], goal: number): EditableSet[] {
+  let out = sets
+  for (let n = sets.filter(s => !isWarm(s.type)).length; n < Math.min(goal, 10); n++) {
+    const last = out[out.length - 1]
+    out = last?.ghost ? [...out, emptyRow('work', { gewicht: last.ghost.gewicht, reps: last.ghost.reps })] : [...out, emptyRow()]
+  }
+  return out
+}
+
 /** Opwarmsets vooraan klaarzetten; opwarmsets die je nog niet deed worden vervangen. */
 export function withWarmup(sets: EditableSet[], steps: { weight: number; reps: number }[]): EditableSet[] {
   const isOpenWarm = (s: EditableSet) => isWarm(s.type) && !s.done && s.gewicht === '' && s.reps === ''

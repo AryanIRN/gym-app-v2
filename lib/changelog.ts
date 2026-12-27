@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.24'
+export const CHANGELOG_VERSION = '2.25'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,20 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.25',
+    date: '27 december 2026',
+    features: [
+      'Je coach maakt nu een hele week voor je. Kies je dagen, je doel en je tijd, en hij kijkt zelf naar je logs en je pijntjes.',
+      'Met één knop staan die schema\'s in je app, op de goede dagen. Niet blij? Maak het ongedaan en je oude week is terug.',
+      'Je ziet per spier hoeveel sets je die week doet.',
+      'Iets anders? Zeg gewoon "woensdag kan ik niet" en je krijgt een nieuwe week.',
+      'De sets en reps van je coach staan klaar als je begint met trainen.',
+    ],
+    fixes: [
+      'Een schema van je coach bewaren met een naam die je al had, geeft nu een eigen naam in plaats van twee dezelfde.',
+    ],
+  },
   {
     version: '2.24',
     date: '27 december 2026',

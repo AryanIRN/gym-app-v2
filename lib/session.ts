@@ -79,7 +79,7 @@ export function removeExercise(s: SessionState, list: TemplateExercise[], i: num
   }
 }
 
-export interface TemplateExercise { id?: number; oefening_naam: string; categorie?: string | null; volgorde?: number }
+export interface TemplateExercise { id?: number; oefening_naam: string; categorie?: string | null; volgorde?: number; /** "4 × 6-8", van de coach */ doel?: string | null }
 export interface Template { id?: number; naam: string; template_oefeningen?: TemplateExercise[] }
 
 /** De regel in je planning waar deze sessie bij hoort (los ingepland of wekelijks). */
