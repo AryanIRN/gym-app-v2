@@ -2,6 +2,25 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import { todayLocal, toLocalDateString } from '@/lib/date'
+import { nameKey } from '@/lib/logs'
+import { bestOf, mergeBest, newRecord, NO_BEST, type Best } from '@/lib/records'
+import type { SetData } from '@/app/types'
+
+type WeekLog = { datum: string; oefening_naam: string; sets_data: SetData[] | null }
+
+/** Dagen met een echt record: beter dan alles wat je daarvoor op die oefening deed. */
+function recordDays(before: WeekLog[], week: WeekLog[]): string[] {
+  const best = new Map<string, Best>()
+  const add = (l: WeekLog) => {
+    const key = nameKey(l.oefening_naam)
+    const prev = best.get(key) ?? NO_BEST
+    const now = bestOf(l.sets_data)
+    best.set(key, mergeBest(prev, now))
+    return newRecord(prev, now)
+  }
+  before.forEach(add)
+  return [...new Set(week.filter(l => add(l)).map(l => l.datum))]
+}
 import { Icon, Eyebrow } from '@/app/components/ui/titan'
 
 interface UnifiedCalendarProps {
@@ -24,6 +43,7 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
   const todayStr = todayLocal()
 
   useEffect(() => {
+    let live = true
     const fetch = async () => {
       const curr = new Date(viewDate)
       const day = curr.getDay()
@@ -37,33 +57,36 @@ export default function UnifiedCalendar({ selectedDate, onDateSelect, refreshTri
 
       const { data: logs, error } = await supabase
         .from('logs')
-        .select('datum, sets_data')
+        .select('datum, oefening_naam, sets_data')
         .eq('username', currentUser)
         .gte('datum', first)
         .lte('datum', last)
+        .order('datum', { ascending: true })
+        .order('created_at', { ascending: true })
 
       if (error) {
         console.error("Fout bij ophalen kalender logs:", error)
         return
       }
 
-      if (logs) {
+      if (logs && live) {
         const uniqueActiveDays = Array.from(new Set(logs.map(d => d.datum)))
         setActiveDays(uniqueActiveDays)
 
-        const prDates = logs
-            .filter(log => {
-                if (Array.isArray(log.sets_data)) {
-                    return log.sets_data.some((set: { type?: string; status?: string }) => set.type === 'pr' && set.status !== 'failed')
-                }
-                return false
-            })
-            .map(log => log.datum)
-
-        setPrDays(Array.from(new Set(prDates)))
+        if (!logs.length) { setPrDays([]); return }
+        const { data: before } = await supabase
+          .from('logs')
+          .select('datum, oefening_naam, sets_data')
+          .eq('username', currentUser)
+          .in('oefening_naam', [...new Set(logs.map(l => l.oefening_naam))])
+          .lt('datum', first)
+          .order('datum', { ascending: false })
+          .limit(1000)
+        if (live && before) setPrDays(recordDays(before as WeekLog[], logs as WeekLog[]))
       }
     }
     fetch()
+    return () => { live = false }
   }, [viewDate, refreshTrigger, currentUser, selectedDate])
 
   const changeWeek = (days: number) => {

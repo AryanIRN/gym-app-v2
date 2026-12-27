@@ -1,9 +1,11 @@
 import { useState, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { LogEntry } from '@/app/types'
+import { LogEntry, SetData } from '@/app/types'
 import { nameMatch } from '@/lib/logs'
 import { bestOf, mergeBest, NO_BEST, type Best } from '@/lib/records'
 import { resolveIds } from '@/lib/offline/ids'
+
+export interface HistoryRow { sets_data: SetData[]; notitie: string | null; datum: string }
 
 export function useWorkoutData(currentUser: string) {
   const [logs, setLogs] = useState<LogEntry[]>([])
@@ -50,40 +52,31 @@ export function useWorkoutData(currentUser: string) {
 
   /** Re-insert a previously deleted log (for undo). Returns true on success. */
   const restoreLog = async (log: LogEntry, date: string): Promise<boolean> => {
-    // Strip server-managed fields (id/created_at) before re-inserting; they're regenerated.
+    // het id komt opnieuw; het tijdstip blijft, want daaruit volgt je trainingstijd
     const rest: Partial<LogEntry> = { ...log }
     delete rest.id
-    delete rest.created_at
     const { data, error } = await supabase.from('logs').insert([rest]).select('*').single()
     if (error || !data) return false
     if (log.datum === date) setLogs(curr => [data, ...curr])
     return true
   }
 
-  const fetchGhostRecord = useCallback(async (exerciseName: string, selectedDate: string) => {
+  /** Je laatste keren vóór deze dag, nieuw → oud. Log je iets van vorige week, dan telt wat er daarna kwam niet. */
+  const fetchHistory = useCallback(async (exerciseName: string, before: string, limit = 6): Promise<HistoryRow[]> => {
     const { data } = await supabase
       .from('logs')
       .select('sets_data, notitie, datum')
       .ilike('oefening_naam', nameMatch(exerciseName))
       .eq('username', currentUser)
-      .neq('datum', selectedDate)
-      .order('datum', { ascending: false })
-      .limit(1)
-
-    return data?.[0] || null
-  }, [currentUser])
-
-  const fetchRecentSessions = useCallback(async (exerciseName: string, selectedDate: string, limit = 5) => {
-    const { data } = await supabase
-      .from('logs')
-      .select('sets_data, datum')
-      .ilike('oefening_naam', nameMatch(exerciseName))
-      .eq('username', currentUser)
-      .neq('datum', selectedDate)
+      .lt('datum', before)
       .order('datum', { ascending: false })
       .limit(limit)
-    return data || []
+    return (data as HistoryRow[] | null) ?? []
   }, [currentUser])
+
+  const fetchGhostRecord = useCallback(async (exerciseName: string, selectedDate: string) => {
+    return (await fetchHistory(exerciseName, selectedDate, 1))[0] ?? null
+  }, [fetchHistory])
 
   const saveLog = async (payload: Omit<Partial<LogEntry>, 'categorie'> & { categorie?: string | null }, initialLogId?: string) => {
     if (initialLogId) {
@@ -120,7 +113,7 @@ export function useWorkoutData(currentUser: string) {
     removeLog,
     restoreLog,
     fetchGhostRecord,
-    fetchRecentSessions,
+    fetchHistory,
     saveLog,
     fetchBest,
     fetchExercises

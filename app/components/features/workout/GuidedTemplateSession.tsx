@@ -13,6 +13,7 @@ import { Icon } from '@/app/components/ui/titan'
 import { SetRow, workSetNumber } from './SetRow'
 import { IntensitySelector } from './IntensitySelector'
 import WarmupWizard from './wizard/WarmupWizard'
+import AdviceRow from './AdviceRow'
 import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer, { fmtRest, useRest } from './RestTimer'
@@ -21,9 +22,10 @@ import ExercisePicker from './ExercisePicker'
 import { nl, volume } from '@/lib/format'
 import { shortDate } from '@/lib/date'
 import CountUp from '@/app/components/ui/CountUp'
-import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isFilled, isPristine, num, plateTarget, rowsFromGhost, sanitizeDecimal, showDecimal, toggleDone, topGhost, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isFilled, isPristine, plateTarget, rowsFromGhost, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
-import { newRecord, bestOf } from '@/lib/records'
+import { adviceFor, type Advice } from '@/lib/advice'
+import { newRecord, bestOf, strongerSet } from '@/lib/records'
 import { defaultRest, startRest, stopRest } from '@/lib/restTimer'
 import { clearDraft, saveDraft } from '@/lib/drafts'
 import { addExercise, isStarted, removeExercise, sessionEnd, setTotals, swapExercise, workSig, type ActiveSession, type ExerciseWork, type SavedExercise, type SessionDraft, type SessionState } from '@/lib/session'
@@ -42,7 +44,7 @@ interface Props {
 /** Huidige tijd; buiten het component zodat de React-linter het niet als render-werk ziet. */
 const nowMs = () => Date.now()
 
-interface Previous { sets: GhostSet[]; datum: string; note: string; intensity: Intensity | null }
+interface Previous { sets: GhostSet[]; datum: string; note: string; intensity: Intensity | null; advice: Advice | null }
 
 const FEEL: Record<Intensity, string> = { easy: 'makkelijk', solid: 'goed', fail: 'tot falen', failed: 'mislukt' }
 
@@ -57,7 +59,7 @@ const totalsLabel = (t: { sets: number; volume: number; reps: number }) =>
 
 export default function GuidedTemplateSession({ session, currentUser, openSignal, onExit, onLogSaved }: Props) {
   const { template, datum, plan } = session
-  const { fetchGhostRecord, saveLog, fetchBest } = useWorkoutData(currentUser)
+  const { fetchHistory, saveLog, fetchBest } = useWorkoutData(currentUser)
   const toast = useToast()
   const confirm = useConfirm()
   const rest = useRest()
@@ -79,7 +81,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   const [previous, setPrevious] = useState<Record<string, Previous | null>>({})
   const [isSaving, setIsSaving] = useState(false)
   const [completed, setCompleted] = useState(false)
-  const [warmupTarget, setWarmupTarget] = useState<string | null>(null) // null = dicht
+  const [warmup, setWarmup] = useState(false)
   const [showPRCard, setShowPRCard] = useState<SavedExercise['pr']>(null)
   const [sheet, setSheet] = useState<'finish' | 'list' | null>(null)
   const [picker, setPicker] = useState<'swap' | 'add' | null>(null)
@@ -111,7 +113,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   const setSets = (next: EditableSet[]) => edit({ sets: next })
   const goTo = (i: number) => {
     setSheet(null)
-    setWarmupTarget(null)
+    setWarmup(false)
     setSt(s => ({ ...s, currentIndex: i, lastActive: nowMs() }))
   }
 
@@ -119,12 +121,12 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     const nieuw = { oefening_naam: o.naam, categorie: o.categorie }
     const mode = picker
     const kept = mode === 'swap' && isStarted(st, currentIndex)
-    setPicker(null); setSheet(null); setWarmupTarget(null)
+    setPicker(null); setSheet(null); setWarmup(false)
     setSt(s => ({ ...(mode === 'swap' ? swapExercise(s, exercises, currentIndex, nieuw) : addExercise(s, exercises, exercises.length, nieuw)), lastActive: nowMs() }))
     if (kept) toast({ message: 'Je eerdere sets blijven staan', duration: 3000 })
   }
   const dropCurrent = () => {
-    setPicker(null); setWarmupTarget(null)
+    setPicker(null); setWarmup(false)
     setSt(s => ({ ...removeExercise(s, exercises, currentIndex), lastActive: nowMs() }))
   }
 
@@ -152,10 +154,14 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     if (!naam) return
     let live = true
     const i = currentIndex
-    fetchGhostRecord(naam, datum).then(g => {
+    fetchHistory(naam, datum).then(list => {
       if (!live) return
+      const g = list[0]
       const rows = ghostRows(g?.sets_data)
-      setPrevious(p => ({ ...p, [naam]: g && rows.length ? { sets: rows, datum: g.datum, ...splitNote(g.notitie) } : null }))
+      setPrevious(p => ({ ...p, [naam]: g && rows.length ? {
+        sets: rows, datum: g.datum, ...splitNote(g.notitie),
+        advice: adviceFor(list.map(h => ({ datum: h.datum, sets_data: h.sets_data, intensity: splitNote(h.notitie).intensity })), datum),
+      } : null }))
       setSt(s => {
         // intussen gewisseld of verschoven? Dan hoort dit niet meer op plek i
         if ((s.exercises ?? planned)[i]?.oefening_naam !== naam) return s
@@ -165,7 +171,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
       })
     })
     return () => { live = false }
-  }, [currentIndex, naam, datum, planned, fetchGhostRecord])
+  }, [currentIndex, naam, datum, planned, fetchHistory])
 
   const totals = useMemo(() => {
     const all = exercises.map((_, i) => {
@@ -220,13 +226,17 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     }
     const rec = w.intensity === 'failed' ? null : newRecord(best, bestOf(clean))
     const pr = rec ? { ...rec, exercise: name } : null
-    const entry: SavedExercise = { id: id ?? before?.id, sig, ...setTotals(clean), pr }
+    const strong = w.intensity === 'failed' ? null : strongerSet(best, bestOf(clean))
+    const entry: SavedExercise = { id: id ?? before?.id, sig, ...setTotals(clean), pr, strong }
     setSt(s => ({ ...s, saved: { ...s.saved, [i]: entry } }))
     onLogSaved?.()
     if (pr && pr.value !== before?.pr?.value) {
       void celebrate(0.7, 150)
       haptic('pr')
       if (!quiet) setShowPRCard(pr)
+    } else if (strong && strong.e1rm !== before?.strong?.e1rm) {
+      haptic('pr')
+      if (!quiet) toast({ message: `Sterkste set ooit: ${nl(strong.weight)} kg × ${strong.reps}`, duration: 3500 })
     } else if (!quiet) haptic('success')
     return entry
   }
@@ -252,7 +262,13 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
 
   /** De planning pas afvinken als er echt getraind is. */
   const closePlan = async () => {
-    if (!plan) return
+    if (!plan) {
+      // zelf een schema gestart: dan is je weekschema voor die dag ook klaar
+      if (!template.id) return
+      const { error } = await supabase.from('workout_schedule').insert({ username: currentUser, template_id: template.id, scheduled_date: datum, is_completed: true })
+      if (error) console.error('Planning afvinken mislukt:', error)
+      return
+    }
     const { error } = plan.recurring
       ? await supabase.from('workout_schedule').insert({ username: currentUser, template_id: plan.template_id, scheduled_date: datum, is_completed: true })
       : await supabase.from('workout_schedule').update({ is_completed: true }).eq('id', plan.id)
@@ -387,7 +403,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
                       <p className="row-title" style={{ fontSize: 14.5, color: done ? 'var(--text)' : 'var(--text-3)' }}>{e.oefening_naam}</p>
                       <p className="row-meta">{done ? totalsLabel(done) : 'Overgeslagen'}</p>
                     </div>
-                    {saved[i]?.pr && <Icon name="trophy" size={16} color="var(--gold-text)" />}
+                    {saved[i]?.pr ? <Icon name="trophy" size={16} color="var(--gold-text)" /> : saved[i]?.strong && <span className="tag accent">Sterker</span>}
                   </div>
                 )
               })}
@@ -475,13 +491,22 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
             <p className="eyebrow">Sets <span className="num" style={{ marginLeft: 4, color: 'var(--text)' }}>{filled}/{sets.length}</span></p>
             <button
               type="button"
-              onClick={() => setWarmupTarget(warmupTarget === null ? showDecimal(topGhost(prev?.sets ?? []) || '') : null)}
-              className={'chip' + (warmupTarget !== null ? ' on' : '')}
-              aria-pressed={warmupTarget !== null}
+              onClick={() => setWarmup(!warmup)}
+              className={'chip' + (warmup ? ' on' : '')}
+              aria-pressed={warmup}
             >
               <Icon name="flame" size={13} /> Opwarmen
             </button>
           </div>
+          {warmup && (
+            <WarmupWizard
+              start={sets.find(s => s.ghost?.was)?.ghost?.gewicht ?? topGhost(prev?.sets ?? [])}
+              barbell={isBarbellExercise(ex.oefening_naam)}
+              onAdd={steps => setSets(withWarmup(sets, steps))}
+              onClose={() => setWarmup(false)}
+            />
+          )}
+          {prev?.advice && <AdviceRow advice={prev.advice} sets={sets} onSets={setSets} />}
           <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ '--stack': '12px' } as React.CSSProperties}>
             {sets.map((s, i) => (
               <SetRow
@@ -504,27 +529,6 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
             <p className="gs-hint">Grijs is wat je vorige keer deed. Tik op het vinkje om het over te nemen, of typ iets anders.</p>
           )}
         </div>
-
-        {warmupTarget !== null && (
-          <div className="card anim-up">
-            <label className="eyebrow" style={{ color: 'var(--gold-text)', display: 'block' }}>
-              Werkgewicht (kg)
-              <input
-                type="text"
-                inputMode="decimal"
-                value={warmupTarget}
-                onChange={e => setWarmupTarget(showDecimal(sanitizeDecimal(e.target.value)))}
-                placeholder="100"
-                className="num input-bare"
-                style={{
-                  background: 'transparent', border: 'none', borderBottom: '2px solid var(--gold)', marginTop: 8,
-                  fontSize: 26, color: 'var(--text)', outline: 'none', width: '100%', paddingBottom: 4,
-                }}
-              />
-            </label>
-            {num(warmupTarget) > 20 && <div style={{ marginTop: 14 }}><WarmupWizard targetWeight={num(warmupTarget)} onClose={() => setWarmupTarget(null)} /></div>}
-          </div>
-        )}
 
         {isBarbellExercise(ex.oefening_naam) && <PlateCalculator targetWeight={plateTarget(sets)} />}
 

@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import { matchesName } from '@/lib/exerciseSearch'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { SetData } from '@/app/types'
 import { estimate1RM } from '@/lib/stats'
@@ -124,7 +125,7 @@ export default function PRDashboard({ currentUser, onSelectExercise, onBack }: P
     return prs
       .filter(pr => {
         const matchesCat = selectedCategory === 'Alles' || pr.categorie === selectedCategory;
-        const matchesSearch = !ql || pr.oefening.toLowerCase().includes(ql);
+        const matchesSearch = !ql || matchesName(pr.oefening, ql);
         return matchesCat && matchesSearch;
       })
       .sort((a, b) => b.e1rm - a.e1rm || b.gewicht - a.gewicht);
@@ -243,7 +244,7 @@ function PRRow({ p, onSelect }: { p: PRRecord; onSelect?: (name: string) => void
       <IconBadge icon={p.fresh ? 'trophy' : 'dumbbell'} tone={p.fresh ? 'gold' : 'neutral'} />
       <div className="row-main">
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0 }}>
-          <span className="row-title" style={{ fontSize: 14.5 }}>{p.oefening}</span>
+          <span className="row-title two-lines" style={{ fontSize: 14.5, whiteSpace: 'normal' }}>{p.oefening}</span>
           {p.fresh && <span className="tag gold">Nieuw</span>}
         </div>
         <p className="row-meta">

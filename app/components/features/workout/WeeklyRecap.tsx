@@ -64,6 +64,8 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
       const thisMonday = mondayOf(new Date())
       const thisWeekStr = toLocalDateString(thisMonday)
       const lastWeekStr = toLocalDateString(addDays(thisMonday, -7))
+      // eerlijk vergelijken: vorige week tot en met dezelfde dag
+      const sameDay = toLocalDateString(addDays(new Date(), -7))
       const logs = await fetchAllLogs<{ datum: string; oefening_naam: string; sets_data: SetData[] | null }>(currentUser, 'datum, oefening_naam, sets_data')
 
       const thisStats: WeekStats = { sets: 0, volume: 0, prs: 0 }
@@ -76,7 +78,7 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
         const now = bestOf(log.sets_data)
         if (log.datum >= thisWeekStr && newRecord(prev, now)) newPRs.add(key)
         best.set(key, mergeBest(prev, now))
-        if (log.datum < lastWeekStr) continue
+        if (log.datum < lastWeekStr || (log.datum < thisWeekStr && log.datum > sameDay)) continue
         const stats = log.datum >= thisWeekStr ? thisStats : lastStats
         stats.volume += logVolume(log.sets_data)
         stats.sets += workSetCount(log.sets_data)
@@ -166,6 +168,9 @@ export default function WeeklyRecap({ currentUser, weeklyGoal, refreshTrigger }:
           </p>
         </div>
       </div>
+      <p className="sub" style={{ marginTop: 14, fontSize: 12, color: 'var(--text-3)' }}>
+        Vergeleken met vorige week{new Date().getDay() === 0 ? '' : ` tot en met ${new Date().toLocaleDateString('nl-NL', { weekday: 'long' })}`}
+      </p>
     </div>
   )
 }

@@ -45,6 +45,8 @@ const TITAN_RANKS: TitanRank[] = [
   { threshold: 100000, title: "PLANETEN MOVER 🌍", color: "var(--accent)", glow: true } // gloeiend
 ]
 
+const EMOJI = /[\p{Extended_Pictographic}\u200d\ufe0f]+/gu
+
 export default function MassVisualizer({ currentUser }: { currentUser: string }) {
   const [totalVolume, setTotalVolume] = useState(0)
   const [displayVolume, setDisplayVolume] = useState(0)
@@ -99,8 +101,9 @@ export default function MassVisualizer({ currentUser }: { currentUser: string })
 
   const { name, count } = getComparison()
   const rank = getRank()
-  const emoji = name.match(/[\p{Emoji}‍]+/gu)?.[0] || '🏗️'
-  const objectLabel = name.replace(/[\p{Emoji}‍]+/gu, '').trim()
+  // Extended_Pictographic: \p{Emoji} pakt ook gewone cijfers (de 16 van F-16)
+  const emoji = name.match(EMOJI)?.[0] || '🏗️'
+  const objectLabel = name.replace(EMOJI, '').trim()
   const pct = Math.min((totalVolume / 100000) * 100, 100)
 
   if (loading) return <div className="skel" style={{ height: 132 }} />

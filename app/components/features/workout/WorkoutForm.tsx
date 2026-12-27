@@ -12,14 +12,19 @@ import RestTimer from './RestTimer'
 import PRCard from './PRCard'
 import { SetRow, workSetNumber } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
+import AdviceRow from './AdviceRow'
 import PlateCalculator from './PlateCalculator'
 import NewExerciseModal from './NewExerciseModal'
 import MachineSetup from './MachineSetup'
 
 import { isBarbellExercise } from '@/lib/exercises'
-import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isPristine, newSetId, num, plateTarget, rowsFromGhost, sanitizeDecimal, showDecimal, toggleDone, topGhost, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isPristine, newSetId, plateTarget, rowsFromGhost, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
-import { bestOf, newRecord, type NewRecord } from '@/lib/records'
+import { bestOf, newRecord, strongerSet, type NewRecord } from '@/lib/records'
+import { adviceFor, type Advice } from '@/lib/advice'
+import { mostUsed, searchExercises } from '@/lib/exerciseSearch'
+import { nl } from '@/lib/format'
+import { useExerciseUsage } from '@/app/hooks/useExerciseUsage'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts'
 import { defaultRest, startRest } from '@/lib/restTimer'
 import { shortDate } from '@/lib/date'
@@ -40,7 +45,7 @@ interface FormDraft { naam: string; sets: EditableSet[]; notitie: string; intens
 const DRAFT_MAX_AGE = 24 * 3600_000
 
 export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCancelEdit, currentUser }: WorkoutFormProps) {
-  const { fetchGhostRecord, saveLog, fetchBest, fetchExercises } = useWorkoutData(currentUser)
+  const { fetchHistory, saveLog, fetchBest, fetchExercises } = useWorkoutData(currentUser)
   const toast = useToast()
   const [draft] = useState(() => (initialLog ? null : loadDraft<FormDraft>('form', currentUser, DRAFT_MAX_AGE)?.data ?? null))
   const [naam, setNaam] = useState(draft?.naam ?? '')
@@ -49,13 +54,13 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [intensity, setIntensity] = useState<Intensity | null>(draft?.intensity ?? null)
   const [isSaving, setIsSaving] = useState(false)
   // "vorige keer": resultaat onthouden mét de vraag (naam + datum) waar het bij hoort
-  const [ghostRes, setGhostRes] = useState<{ key: string; sets: GhostSet[]; datum: string; note: string } | null>(null)
+  const [ghostRes, setGhostRes] = useState<{ key: string; sets: GhostSet[]; datum: string; note: string; advice: Advice | null } | null>(null)
   const [alleOefeningen, setAlleOefeningen] = useState<{naam: string, categorie: string}[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(draft?.selCat ?? null)
   const [showPRCard, setShowPRCard] = useState<(NewRecord & { exercise: string }) | null>(null)
   const [showWarmupWizard, setShowWarmupWizard] = useState(false)
-  const [warmupTarget, setWarmupTarget] = useState<string>('')
+  const usage = useExerciseUsage(currentUser)
 
   // NEW: State voor de custom dropdown
   const [isDropdownOpen, setIsDropdownOpen] = useState(false)
@@ -117,15 +122,16 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     if (!ghostWanted) return
     // live: bij doortypen telt alleen het antwoord op de laatste naam
     let live = true
-    fetchGhostRecord(naam, selectedDate).then(rec => {
+    fetchHistory(naam, selectedDate).then(list => {
       if (!live) return
+      const rec = list[0]
       const rows = ghostRows(rec?.sets_data)
-      setGhostRes({ key: ghostKey, sets: rows, datum: rec?.datum ?? '', note: splitNote(rec?.notitie).note })
+      setGhostRes({ key: ghostKey, sets: rows, datum: rec?.datum ?? '', note: splitNote(rec?.notitie).note, advice: adviceFor(list.map(h => ({ datum: h.datum, sets_data: h.sets_data, intensity: splitNote(h.notitie).intensity })), selectedDate) })
       // niets ingevuld: rijen van vorige keer klaarzetten. Wel iets ingevuld: alleen het grijs bijwerken.
       setSets(cur => (isPristine(cur) ? (rows.length || cur.some(s => s.ghost) ? rowsFromGhost(rows) : cur) : cur.map((s, i) => ({ ...s, ghost: rows[i] }))))
     })
     return () => { live = false }
-  }, [ghostWanted, ghostKey, naam, selectedDate, fetchGhostRecord])
+  }, [ghostWanted, ghostKey, naam, selectedDate, fetchHistory])
 
   const updateSet = (u: EditableSet) => setSets(sets.map(s => (s.id === u.id ? u : s)))
   const removeSet = (id: string) => setSets(sets.length > 1 ? sets.filter(s => s.id !== id) : [emptyRow()])
@@ -167,10 +173,11 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
     } else {
       clearDraft('form')
       fill(null)
-      setWarmupTarget('')
       setShowWarmupWizard(false)
-      toast({ message: `${name} opgeslagen`, duration: 2500 })
       const rec = intensity === 'failed' ? null : newRecord(best, bestOf(clean))
+      const strong = intensity === 'failed' ? null : strongerSet(best, bestOf(clean))
+      toast({ message: strong ? `Sterkste set ooit: ${nl(strong.weight)} kg × ${strong.reps}` : `${name} opgeslagen`, duration: strong ? 3500 : 2500 })
+      if (strong) haptic('pr')
       if (rec) {
         void celebrate(0.7, 150)
         haptic('pr')
@@ -183,11 +190,12 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const showPlateCalc = isBarbellExercise(naam)
 
   // Filter logica voor de custom dropdown
-  const filteredOefeningen = useMemo(() => alleOefeningen.filter(o => {
-    const matchesSearch = o.naam.toLowerCase().includes(naam.toLowerCase());
-    const matchesCat = selCat ? o.categorie === selCat : true;
-    return matchesSearch && matchesCat;
-  }), [alleOefeningen, naam, selCat]);
+  const filteredOefeningen = useMemo(() => {
+    const inCat = selCat ? alleOefeningen.filter(o => o.categorie === selCat) : alleOefeningen
+    // nog niets getypt: je vaste oefeningen; bij een nieuwe gebruiker gewoon alles
+    if (!naam.trim()) { const top = mostUsed(inCat, usage); return top.length ? top : searchExercises(inCat, '', usage) }
+    return searchExercises(inCat, naam, usage)
+  }, [alleOefeningen, naam, selCat, usage]);
 
   const formValid = naam.trim().length > 0 && cleanSets(sets).length > 0
   const canSave = formValid && !isSaving
@@ -216,7 +224,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
             {!initialLog && naam.length > 2 && (
               <button
                 type="button"
-                onClick={() => { if (!showWarmupWizard && !warmupTarget) setWarmupTarget(showDecimal(topGhost(ghost?.sets ?? []) || '')); setShowWarmupWizard(!showWarmupWizard) }}
+                onClick={() => setShowWarmupWizard(!showWarmupWizard)}
                 className={'chip' + (showWarmupWizard ? ' on' : '')}
                 aria-pressed={showWarmupWizard}
               ><Icon name="flame" size={13} /> Opwarmen</button>
@@ -256,7 +264,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
             )}
           </div>
 
-          {isDropdownOpen && naam.length > 0 && (
+          {isDropdownOpen && (naam.trim().length > 0 || filteredOefeningen.length > 0) && (
             <div
               className="anim-pop no-scrollbar"
               style={{
@@ -266,6 +274,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
                 boxShadow: 'var(--shadow-pop)',
               }}
             >
+              {!naam.trim() && usage.size > 0 && <p className="eyebrow" style={{ padding: '12px 14px 4px' }}>Doe je vaak</p>}
               {filteredOefeningen.map((o, i) => (
                 <button
                   key={i}
@@ -325,34 +334,14 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
 
         {/* Conditional helpers — self-contained, full width */}
         {showWarmupWizard && (
-          <div
-            className="anim-up"
-            style={{
-              background: 'var(--surface-2)', border: '1px solid var(--line)', borderRadius: 'var(--r-input)',
-              padding: 14, marginTop: 'var(--s-4)',
-            }}
-          >
-            <p className="form-label" style={{ marginTop: 0 }}>Werkgewicht (kg)</p>
-            <input
-              type="text"
-              inputMode="decimal"
-              aria-label="Werkgewicht (kg)"
-              autoFocus
-              value={warmupTarget}
-              onChange={e => setWarmupTarget(showDecimal(sanitizeDecimal(e.target.value)))}
-              placeholder="100"
-              className="num input-bare"
-              style={{
-                width: '100%', background: 'transparent', border: 'none',
-                borderBottom: '2px solid var(--gold)', color: 'var(--text)',
-                fontSize: 24, padding: '0 0 6px', outline: 'none',
-              }}
+          <div style={{ marginTop: 'var(--s-4)' }}>
+            <WarmupWizard
+              key={ghost?.datum ?? ''}
+              start={sets.find(s => s.ghost?.was)?.ghost?.gewicht ?? topGhost(ghost?.sets ?? [])}
+              barbell={isBarbellExercise(naam)}
+              onAdd={steps => setSets(withWarmup(sets, steps))}
+              onClose={() => setShowWarmupWizard(false)}
             />
-            {num(warmupTarget) > 20 && (
-              <div style={{ marginTop: 14 }}>
-                <WarmupWizard targetWeight={num(warmupTarget)} onClose={() => setShowWarmupWizard(false)} />
-              </div>
-            )}
           </div>
         )}
 
@@ -362,6 +351,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           {ghost && <span className="sub" style={{ fontSize: 12, color: 'var(--text-3)' }}>Vorige keer {shortDate(ghost.datum)}</span>}
         </div>
         {ghost?.note && <p className="sub gs-note" style={{ marginBottom: 10 }}>&ldquo;{ghost.note}&rdquo;</p>}
+        {!initialLog && ghost?.advice && <AdviceRow advice={ghost.advice} sets={sets} onSets={setSets} />}
         <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ ['--stack' as string]: '12px' }}>
           {sets.map((s, i) => (
             <SetRow key={s.id} index={i} number={workSetNumber(sets, i)} set={s} active={!!ghost && i === currentRow(sets)} onToggle={() => tick(s)} onChange={updateSet} onRemove={() => removeSet(s.id)} showRemove={sets.length > 1} />

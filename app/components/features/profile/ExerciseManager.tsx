@@ -1,5 +1,6 @@
 'use client'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { matchesName } from '@/lib/exerciseSearch'
 import { supabase } from '@/lib/supabase'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { useToast } from '@/app/components/ui/Toast'
@@ -54,7 +55,7 @@ export default function ExerciseManager({ currentUser, onBack }: Props) {
   }, [load, apply])
 
   const filtered = useMemo(() => {
-    return exercises.filter(o => o.naam.toLowerCase().includes(search.toLowerCase()))
+    return exercises.filter(o => matchesName(o.naam, search))
   }, [exercises, search])
 
   const startEdit = (o: Exercise) => {

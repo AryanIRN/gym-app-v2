@@ -1,10 +1,10 @@
 import { isFilled, isWarm, num, type CleanSet, type EditableSet } from '@/lib/setRows'
 import type { Intensity } from '@/lib/intensity'
-import type { NewRecord } from '@/lib/records'
+import type { NewRecord, StrongSet } from '@/lib/records'
 
 /** Een lopende geleide sessie, zoals hij op het toestel bewaard wordt. */
 export interface ExerciseWork { sets: EditableSet[]; note: string; intensity: Intensity | null }
-export interface SavedExercise { id?: string | number; sig: string; sets: number; volume: number; reps: number; pr: (NewRecord & { exercise: string }) | null }
+export interface SavedExercise { id?: string | number; sig: string; sets: number; volume: number; reps: number; pr: (NewRecord & { exercise: string }) | null; strong?: StrongSet | null }
 export interface SessionState {
   currentIndex: number
   /** de oefeningen van vandaag, als je iets wisselde of toevoegde; anders die van het schema */

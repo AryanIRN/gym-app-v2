@@ -3,6 +3,7 @@
  * workout_sessions, cardio_logs) — geen aparte tabel nodig, en badges
  * gelden dus met terugwerkende kracht voor de hele trainingsgeschiedenis.
  */
+import { saneSeconds } from '@/lib/trainingTime'
 import { nameKey } from '@/lib/logs'
 
 export interface BadgeLog {
@@ -122,7 +123,7 @@ export function computeBadgeStats(
 
   let marathon = 0, speedrun = 0
   for (const s of sessions) {
-    const sec = s.duration_sec || 0
+    const sec = saneSeconds(s.duration_sec) // vergeten timers tellen niet
     if (sec >= 7200) marathon = 1
     if (sec > 0 && sec <= 1800) speedrun = 1
   }

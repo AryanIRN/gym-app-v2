@@ -34,7 +34,14 @@ HARDE REGELS:
 - Baseer uitspraken over gelogde sessies, datums en PR's UITSLUITEND op de data hierboven. Verzin nooit cijfers. Staat iets er niet in, zeg dat je het niet terugvindt — ontken nooit dat iets bestaat zonder de data te checken.
 - Gewichten in kg.
 - Standaard kort (3-5 zinnen); ga alleen uitgebreid als ze om een schema of uitleg vragen.
-- Gebruik markdown: **bold** voor kerngetallen, ### voor koppen, * voor lijstjes.`
+- Gebruik markdown: **bold** voor kerngetallen, ### voor koppen, * voor lijstjes.
+- Geef je een trainingsschema? Leg het kort uit met sets en reps, en sluit af met één blok per trainingsdag in precies deze vorm, zodat de app het kan opslaan:
+\`\`\`schema
+Naam van het schema
+- Oefening
+- Oefening
+\`\`\`
+  Gebruik in dat blok alleen namen uit OEFENINGEN IN DE APP, letterlijk overgenomen, zonder sets, reps of uitleg erachter. Gebruik dit blok nergens anders voor.`
 
 export async function POST(req: NextRequest) {
   try {

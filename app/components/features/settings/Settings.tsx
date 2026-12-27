@@ -396,8 +396,8 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
 
       {/* rest timer preference */}
       <div className="card anim-up d4">
-        <Eyebrow icon="timer">Rust tussen oefeningen</Eyebrow>
-        <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Auto-start in geleide sessie</p>
+        <Eyebrow icon="timer">Rust na elke set</Eyebrow>
+        <p className="sub" style={{ color: 'var(--text-3)', marginTop: 4 }}>Start vanzelf als je een set afvinkt</p>
         <div className="seg" role="tablist" aria-label="Rusttijd" style={{ marginTop: 14 }}>
           {REST_OPTIONS.map(opt => {
             const on = restSeconds === opt.val
@@ -414,11 +414,6 @@ export default function Settings({ weeklyGoal, onGoalChange, currentUser, trigge
             )
           })}
         </div>
-        {restSeconds > 0 && (
-          <p className="sub" style={{ color: 'var(--text-3)', marginTop: 12 }}>
-            Vink je een set af, dan start de rust vanzelf: <span className="num">{restSeconds}</span>s.
-          </p>
-        )}
       </div>
 
       {canVibrate && (

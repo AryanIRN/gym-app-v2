@@ -3,7 +3,13 @@
  * oude waarden in grijs (`ghost`); afvinken neemt ze over. Alleen ingevulde
  * rijen worden opgeslagen, dus een rij die je overslaat telt niet mee.
  */
-export interface GhostSet { gewicht: number; reps: number; type?: string }
+export interface GhostSet {
+  gewicht: number
+  reps: number
+  type?: string
+  /** wat er stond voordat je het advies overnam */
+  was?: GhostSet
+}
 
 export interface EditableSet {
   id: string
@@ -59,6 +65,27 @@ export function addRow(sets: EditableSet[]): EditableSet[] {
   if (!last) return [emptyRow()]
   const g = { gewicht: last.gewicht === '' ? last.ghost?.gewicht ?? 0 : num(last.gewicht), reps: last.reps === '' ? last.ghost?.reps ?? 0 : num(last.reps) }
   return [...sets, emptyRow(last.type === 'pr' ? 'work' : last.type, g.reps > 0 ? g : undefined)]
+}
+
+/** Opwarmsets vooraan klaarzetten; opwarmsets die je nog niet deed worden vervangen. */
+export function withWarmup(sets: EditableSet[], steps: { weight: number; reps: number }[]): EditableSet[] {
+  const isOpenWarm = (s: EditableSet) => isWarm(s.type) && !s.done && s.gewicht === '' && s.reps === ''
+  const done = sets.filter(s => isWarm(s.type) && !isOpenWarm(s))
+  const rest = sets.filter(s => !isWarm(s.type))
+  return [...done, ...steps.map(s => emptyRow('warmup', { gewicht: s.weight, reps: s.reps, type: 'warmup' })), ...(rest.length ? rest : [emptyRow()])]
+}
+
+/** Opwarmschema: van licht naar zwaar. `on` = standaard aangevinkt; een lege stang alleen als er een stang is. */
+export function warmupSteps(target: number, barbell: boolean): { weight: number; reps: number; pct: number; on: boolean }[] {
+  const at = (pct: number) => Math.round((target * pct) / 2.5) * 2.5
+  const all = [
+    ...(barbell ? [{ weight: 20, reps: 15, pct: 0, on: true }] : []),
+    { weight: at(0.4), reps: 10, pct: 40, on: !barbell },
+    { weight: at(0.6), reps: 5, pct: 60, on: true },
+    { weight: at(0.8), reps: 3, pct: 80, on: true },
+    { weight: at(0.9), reps: 1, pct: 90, on: false },
+  ].filter(s => s.weight > 0 && s.weight < target && (!barbell || s.weight >= 20))
+  return all.filter((s, i) => i === all.findIndex(t => t.weight === s.weight))
 }
 
 /** Heeft deze rij genoeg om af te vinken (zelf ingevuld of van vorige keer)? */

@@ -52,8 +52,10 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     console.error(`[${this.props.where}]`, error, info.componentStack)
-    rememberError(error, this.props.where)
-    if (isChunkError(error)) {
+    // geen internet is geen fout van de app, en herladen helpt dan niet
+    const offline = isChunkError(error) && !navigator.onLine
+    if (!offline) rememberError(error, this.props.where)
+    if (isChunkError(error) && !offline) {
       // maar één keer per minuut, anders blijft hij herladen als de server echt weg is
       try {
         const last = Number(sessionStorage.getItem(RELOAD_KEY) || 0)
@@ -70,6 +72,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.error === null) return this.props.children
     const chunk = isChunkError(this.state.error)
+    const offline = chunk && typeof navigator !== 'undefined' && !navigator.onLine
     return (
       <div
         className="page"
@@ -78,16 +81,18 @@ export default class ErrorBoundary extends Component<Props, State> {
       >
         <EmptyState
           icon={chunk ? 'refresh' : 'zap'}
-          title={chunk ? 'Er is een nieuwe versie' : 'Dit scherm liep vast'}
-          text={chunk
+          title={offline ? 'Geen internet' : chunk ? 'Er is een nieuwe versie' : 'Dit scherm liep vast'}
+          text={offline
+            ? 'Dit scherm staat nog niet op je telefoon. Loggen werkt gewoon door.'
+            : chunk
             ? 'Herlaad de app om verder te gaan. Je gelogde sets zijn veilig.'
             : 'Je data is veilig. Probeer het opnieuw — blijft het misgaan, ga dan even terug naar Training.'}
           action={
             <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 14 }}>
               <button className="btn btn-primary btn-sm" onClick={chunk ? () => window.location.reload() : this.reset}>
-                {chunk ? 'Herladen' : 'Opnieuw proberen'}
+                {chunk && !offline ? 'Herladen' : 'Opnieuw proberen'}
               </button>
-              {!chunk && this.props.onHome && (
+              {(!chunk || offline) && this.props.onHome && (
                 <button className="btn btn-ghost btn-sm" onClick={() => { this.reset(); this.props.onHome?.() }}>
                   {this.props.homeLabel ?? 'Naar Training'}
                 </button>

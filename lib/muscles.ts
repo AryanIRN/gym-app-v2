@@ -160,7 +160,7 @@ export function muscleLoad(logs: MuscleLog[], today: string, windowDays = 7): Re
     const ago = diffDays(log.datum, today)
     if (ago < 0) continue
     const work = (Array.isArray(log.sets_data) ? log.sets_data : [])
-      .filter(s => !isWarmupSet(s) && s.status !== 'failed' && s.status !== 'fail' && toNumber(s.reps) > 0)
+      .filter(s => !isWarmupSet(s) && s.status !== 'failed' && toNumber(s.reps) > 0)
     if (!work.length) continue
     const hit = musclesFor(log.oefening_naam, log.categorie)
     const vol = work.reduce((sum, s) => sum + toNumber(s.gewicht) * toNumber(s.reps), 0)

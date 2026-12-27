@@ -1,5 +1,6 @@
 'use client'
 import { useState, useEffect, useMemo } from 'react'
+import { matchesName } from '@/lib/exerciseSearch'
 import { supabase } from '@/lib/supabase'
 import { fetchAllLogs, nameKey } from '@/lib/logs'
 import { estimate1RM } from '@/lib/stats'
@@ -373,7 +374,7 @@ function ExerciseDetail({ ex, onBack }: { ex: CodexEntry; onBack: () => void }) 
       </div>
 
       <div className="card anim-up d2">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <Eyebrow icon="trendUp">Progressie</Eyebrow>
             {deltaPct !== null && <Delta value={deltaPct} suffix="%" />}
@@ -569,7 +570,7 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
     const matchesCat = cat === 'Alles' || ex.categorie === cat
     const q = search.toLowerCase()
     const matchesSearch =
-      ex.naam.toLowerCase().includes(q) ||
+      matchesName(ex.naam, q) ||
       ex.categorie.toLowerCase().includes(q) ||
       (ex.spiergroep ? ex.spiergroep.toLowerCase().includes(q) : false)
     return matchesCat && matchesSearch
@@ -628,11 +629,11 @@ export default function ExerciseCodex({ currentUser, initialExerciseName, onBack
               </div>
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{ex.naam}</p>
+              <p className="two-lines" style={{ fontWeight: 600, fontSize: 15 }}>{ex.naam}</p>
               <p className="sub" style={{ color: 'var(--text-3)', marginTop: 2 }}>
                 {ex.categorie} · {ex.timesPerformed} {ex.timesPerformed === 1 ? 'sessie' : 'sessies'}
                 {delta !== null && delta !== 0 && (
-                  <span style={{ color: delta > 0 ? 'var(--green-text)' : 'var(--text-3)', fontWeight: 600 }}> · {delta > 0 ? '+' : ''}{delta}% {ex.unit === 'reps' ? 'reps' : 'e1RM'}</span>
+                  <span style={{ color: delta > 0 ? 'var(--green-text)' : 'var(--text-3)', fontWeight: 600 }}> · {delta > 0 ? '+' : ''}{delta}%</span>
                 )}
               </p>
             </div>

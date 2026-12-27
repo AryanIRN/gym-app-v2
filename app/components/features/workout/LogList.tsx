@@ -1,15 +1,15 @@
 'use client'
-import { useState, useEffect, useEffectEvent, useMemo } from 'react'
+import { useState, useEffect, useEffectEvent, useMemo, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
-import { nameMatch } from '@/lib/logs'
+import { nameKey, nameMatch } from '@/lib/logs'
 import { Reorder } from 'framer-motion'
 import { useToast } from '@/app/components/ui/Toast'
-import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { SetRow, workSetNumber } from './SetRow'
 import { emptyRow, isWarm, newSetId, num, type EditableSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
-import { bestOf, mergeBest, newRecord, NO_BEST } from '@/lib/records'
+import { bestOf, mergeBest, newRecord, NO_BEST, strongerSet } from '@/lib/records'
+import { logVolume } from '@/lib/stats'
 import SaveSessionAsTemplate from './SaveSessionAsTemplate'
 import { Icon, IconBadge, SectionHead, EmptyState } from '@/app/components/ui/titan'
 
@@ -24,7 +24,11 @@ interface LogListProps {
   autoEditLogs: boolean;
   onAutoEditStarted: () => void;
   currentUser: string;
+  /** een log is aangepast, verwijderd of teruggezet: ververs de rest van het scherm */
+  onChanged: () => void;
 }
+
+type LogPatch = Pick<LogEntry, 'oefening_naam' | 'sets_data'> & { notitie: string }
 
 // Intensity → semantic label + token color (Dutch). Mirrors parseNote output.
 const INTENSITY_META: Record<string, { label: string; color: string }> = {
@@ -35,7 +39,7 @@ const INTENSITY_META: Record<string, { label: string; color: string }> = {
   work: { label: 'Work', color: 'var(--text-3)' },
 }
 
-export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, onAutoEditStarted, currentUser }: LogListProps) {
+export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, onAutoEditStarted, currentUser, onChanged }: LogListProps) {
   const { logs, fetchSessionLogs, removeLog, restoreLog } = useWorkoutData(currentUser)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -44,25 +48,32 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   const [editNaam, setEditNaam] = useState('')
   const [editIntensity, setEditIntensity] = useState<Intensity | null>(null)
   const [isSavingEdit, setIsSavingEdit] = useState(false)
+  const [editStart, setEditStart] = useState('') // hoe de log was toen je hem opende
   const [prLogIds, setPrLogIds] = useState<Set<string>>(new Set())
+  const [strongIds, setStrongIds] = useState<Set<string>>(new Set())
   const toast = useToast()
-  const confirm = useConfirm()
 
   const startInlineEdit = (log: LogEntry) => {
     const id = String(log.id)
     setExpandedId(id)
     setEditingId(id)
     setEditNaam(log.oefening_naam)
-    setEditSets((log.sets_data || []).map((s: SetData) => ({
+    const rows = (log.sets_data || []).map((s: SetData) => ({
       id: newSetId(),
       gewicht: s.gewicht,
       reps: s.reps,
       type: s.type || 'work',
       status: s.status,
-    })))
+    }))
+    setEditSets(rows)
     const { intensity, note } = splitNote(log.notitie)
     setEditIntensity(intensity)
     setEditNote(note)
+    setEditStart(JSON.stringify({
+      oefening_naam: log.oefening_naam.trim(),
+      sets_data: rows.map(s => ({ gewicht: num(s.gewicht), reps: num(s.reps), type: s.type, ...(s.status ? { status: s.status } : {}) })).filter(s => s.gewicht > 0 || s.reps > 0),
+      notitie: joinNote(intensity, note),
+    } satisfies LogPatch))
   }
 
   const cancelInlineEdit = () => {
@@ -85,40 +96,74 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     setEditSets(editSets.filter(s => s.id !== id))
   }
 
-  const saveInlineEdit = async (log: LogEntry) => {
-    if (isSavingEdit) return
-    setIsSavingEdit(true)
-    const cleaned = editSets
+  const editValid = editNaam.trim().length > 0 && editSets.some(s => num(s.gewicht) > 0 || num(s.reps) > 0)
+  const editPatch: LogPatch = {
+    oefening_naam: editNaam.trim(),
+    sets_data: editSets
       .map(s => ({ gewicht: num(s.gewicht), reps: num(s.reps), type: s.type || 'work', ...(s.status ? { status: s.status } : {}) }))
-      .filter(s => s.gewicht > 0 || s.reps > 0)
+      .filter(s => s.gewicht > 0 || s.reps > 0),
+    notitie: joinNote(editIntensity, editNote),
+  }
+  const editingLog = editingId ? logs.find(l => String(l.id) === editingId) : undefined
+  const isDirty = !!editingLog && JSON.stringify(editPatch) !== editStart
 
-    const { error } = await supabase.from('logs').update({
-      oefening_naam: editNaam.trim() || log.oefening_naam,
-      sets_data: cleaned,
-      notitie: joinNote(editIntensity, editNote),
-    }).eq('id', log.id)
-    setIsSavingEdit(false)
-
+  /** Schrijft een wijziging weg; `log` is hoe het ervoor was. */
+  const writeEdit = async (log: LogEntry, patch: LogPatch): Promise<boolean> => {
+    let categorie: string | undefined
+    if (nameKey(patch.oefening_naam) !== nameKey(log.oefening_naam)) {
+      const { data } = await supabase.from('oefeningen').select('naam, categorie').ilike('naam', nameMatch(patch.oefening_naam)).limit(1)
+      categorie = data?.[0]?.categorie ?? undefined
+    }
+    const { error } = await supabase.from('logs').update({ ...patch, ...(categorie ? { categorie } : {}) }).eq('id', log.id)
     if (error) {
       toast({ message: 'Opslaan mislukt. Probeer opnieuw' })
-      return
+      return false
     }
-    cancelInlineEdit()
-    fetchSessionLogs(selectedDate)
+    toast({
+      message: `${patch.oefening_naam} aangepast`,
+      onUndo: async () => {
+        await supabase.from('logs').update({ oefening_naam: log.oefening_naam, sets_data: log.sets_data, notitie: log.notitie, categorie: log.categorie }).eq('id', log.id)
+        onChanged()
+      },
+    })
+    onChanged()
+    return true
   }
 
-  const toggleExpand = (id: string | number | undefined) => {
+  /** Klaar met bewerken. Wat je veranderde wordt altijd bewaard; false = nog niet compleet. */
+  const finishEdit = async (): Promise<boolean> => {
+    if (isSavingEdit) return false
+    if (!editingLog || !isDirty) { cancelInlineEdit(); return true }
+    if (!editValid) {
+      toast({ message: 'Vul minstens één set in' })
+      return false
+    }
+    setIsSavingEdit(true)
+    const ok = await writeEdit(editingLog, editPatch)
+    setIsSavingEdit(false)
+    if (ok) cancelInlineEdit()
+    return ok
+  }
+
+  // Ga je tijdens het bewerken naar een andere dag of een ander scherm, dan
+  // wordt je wijziging alsnog bewaard.
+  const openEdit = useRef<{ log: LogEntry; patch: LogPatch } | null>(null)
+  const leave = useEffectEvent(() => {
+    const e = openEdit.current
+    openEdit.current = null
+    if (e) void writeEdit(e.log, e.patch)
+  })
+  useEffect(() => () => leave(), [selectedDate])
+  useEffect(() => { openEdit.current = editingLog && isDirty && editValid && !isSavingEdit ? { log: editingLog, patch: editPatch } : null })
+
+  const toggleExpand = async (id: string | number | undefined) => {
     if (!id) return;
     const strId = String(id);
-    if (expandedId === strId) {
-      // collapsing — also drop edit mode for this row
-      if (editingId === strId) cancelInlineEdit()
-      setExpandedId(null)
-    } else {
-      // opening a row enters inline edit (TITAN tap-to-unfold editor)
-      const target = logs.find(l => String(l.id) === strId)
-      if (target) startInlineEdit(target)
-    }
+    if (!(await finishEdit())) return
+    if (expandedId === strId) { setExpandedId(null); return }
+    // opening a row enters inline edit (TITAN tap-to-unfold editor)
+    const target = logs.find(l => String(l.id) === strId)
+    if (target) startInlineEdit(target)
   }
 
   const parseNote = (note: string | undefined | null) => {
@@ -163,16 +208,15 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
   }
 
   const getStats = (sets: SetData[]) => {
-    let vol = 0, max = 0, reps = 0;
+    let max = 0, reps = 0;
     sets?.forEach(s => {
       if (s.pending) return; // Suggestion from template, not actually logged
       const g = parseFloat(String(s.gewicht)) || 0;
-      vol += g * (parseFloat(String(s.reps)) || 0);
       if (isWarm(s.type) || s.status === 'failed') return;
       if (g > max) max = g;
       reps = Math.max(reps, num(s.reps));
     });
-    return { vol, max, reps };
+    return { vol: logVolume({ sets_data: (sets ?? []).filter(s => !s.pending) }), max, reps };
   }
 
   // Short human summary of a log's sets, e.g. "100×5, 100×5, 102.5×4 kg".
@@ -201,6 +245,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     const computePRs = async () => {
       const uniqueNames = Array.from(new Set(logs.map(l => l.oefening_naam)))
       const ids = new Set<string>()
+      const strong = new Set<string>()
       for (const name of uniqueNames) {
         const { data } = await supabase
           .from('logs')
@@ -216,10 +261,11 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
         for (const l of data) {
           const now = bestOf(l.sets_data as SetData[])
           if (newRecord(best, now)) ids.add(String(l.id))
+          else if (strongerSet(best, now)) strong.add(String(l.id))
           best = mergeBest(best, now)
         }
       }
-      if (!cancelled) setPrLogIds(ids)
+      if (!cancelled) { setPrLogIds(ids); setStrongIds(strong) }
     }
     computePRs()
     return () => { cancelled = true }
@@ -227,18 +273,14 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
 
   const handleDelete = async (id: string | number | undefined, name: string) => {
     if (!id) return
-    const ok = await confirm({
-      title: `${name} verwijderen?`,
-      message: 'Je kunt dit nog ongedaan maken via de balk onderin.',
-      destructive: true,
-      confirmLabel: 'Verwijder'
-    })
-    if (!ok) return
+    cancelInlineEdit()
+    setExpandedId(null)
     const deleted = await removeLog(String(id))
     if (deleted) {
+      onChanged()
       toast({
         message: `${name} verwijderd`,
-        onUndo: async () => { await restoreLog(deleted, selectedDate) }
+        onUndo: async () => { await restoreLog(deleted, selectedDate); onChanged() }
       })
     }
   }
@@ -258,7 +300,6 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
     });
   }, [logs]);
 
-  const editValid = editNaam.trim().length > 0 && editSets.some(s => (parseFloat(String(s.gewicht)) || 0) > 0 || (parseFloat(String(s.reps)) || 0) > 0)
   const isToday = selectedDate === todayLocal()
 
   return (
@@ -311,6 +352,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--s-2)', minWidth: 0 }}>
                           <span className="row-title">{log.oefening_naam}</span>
                           {isPR && <span className="tag gold" title="Persoonlijk record toen gezet">PR</span>}
+                          {strongIds.has(strId) && <span className="tag accent" title="Hoogste geschatte 1RM tot dan toe">Sterker</span>}
                           {isWarRoom && phaseName && <span className="tag accent">{phaseName}</span>}
                         </div>
                         {setCount > 0 && (
@@ -429,7 +471,7 @@ export default function LogList({ selectedDate, refreshTrigger, autoEditLogs, on
                               className="btn btn-primary"
                               style={{ flex: 1, opacity: (editValid && !isSavingEdit) ? 1 : 0.4 }}
                               disabled={!editValid || isSavingEdit}
-                              onClick={() => saveInlineEdit(log)}
+                              onClick={async () => { if (await finishEdit()) setExpandedId(null) }}
                             >
                               <Icon name="check" size={17} stroke={2.4} color="var(--on-accent)" /> {isSavingEdit ? 'Opslaan…' : 'Opslaan'}
                             </button>

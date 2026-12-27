@@ -4,7 +4,7 @@
  * gebruiker lokaal als "gezien" heeft opgeslagen. Bump CHANGELOG_VERSION en
  * voeg een entry toe bij elke release.
  */
-export const CHANGELOG_VERSION = '2.22'
+export const CHANGELOG_VERSION = '2.23'
 
 export interface ChangelogEntry {
   version: string
@@ -14,6 +14,29 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '2.23',
+    date: '27 december 2026',
+    features: [
+      'Advies per oefening: "Probeer 102,5 kg × 5", op basis van je vorige keer en hoe die voelde. Met één tik staat het in je sets.',
+      'Sterker zonder zwaarder gewicht? Doe je meer reps dan ooit met hetzelfde gewicht, dan zie je "Sterker" bij je training.',
+      'Hier zit nog winst: Jouw week laat zien welke oefeningen al weken stilstaan, met een idee om verder te komen.',
+      'Ander schema doen? Tik bij je geplande training op "Wissel". Overslaan kan daar ook.',
+      'Opwarmsets zet je in één tik klaar boven je werksets.',
+      'De kalender toont nu een maand tegelijk, met wat je trainde, hoe lang en welke records.',
+      'Je trainingstijd komt vanzelf uit je gelogde sets. Een timer starten hoeft niet meer.',
+      'Maakt de coach een schema, dan bewaar je het met één knop.',
+    ],
+    fixes: [
+      'Een vergeten timer telt geen dagen meer mee, ook niet in Wrapped.',
+      'Een training die je al gedaan hebt, komt niet meer terug als gepland.',
+      'Tik je een log dicht terwijl je hem aanpast, dan wordt je wijziging bewaard.',
+      'Alle schermen openen nu ook zonder internet.',
+      'De confetti bij een record was niet te zien. Nu wel.',
+      'Na verwijderen of aanpassen kloppen de cijfers bovenaan meteen.',
+      'Oefeningen zoeken gaat op losse woorden ("bench barbell") en wat je vaak doet staat bovenaan.',
+    ],
+  },
   {
     version: '2.22',
     date: '26 december 2026',
