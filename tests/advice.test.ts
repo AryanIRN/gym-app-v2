@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { adviceFor, adviceState, applyAdvice, plateauOf, undoAdvice, weightStep, type PastSession } from '@/lib/advice'
-import { cleanSets, rowsFromGhost, toggleDone, warmupSteps, withWarmup } from '@/lib/setRows'
+import { adviceFor, plateauOf, weightStep, type PastSession } from '@/lib/advice'
+import { warmupSteps } from '@/lib/setRows'
 import type { Intensity } from '@/lib/intensity'
 
 const past = (datum: string, sets: [number, number, string?][], intensity: Intensity | null = null): PastSession =>
@@ -9,7 +9,7 @@ const T = '2026-12-26'
 const one = (w: number, r: number, i: Intensity | null, before: PastSession[] = [past('2026-12-10', [[w - 2.5, r]])]) => adviceFor([past('2026-12-19', [[60, 10, 'warmup'], [w, r], [w, r]], i), ...before], T)!
 
 describe('advies', () => {
-  it('makkelijk: gewicht erbij', () => expect(one(100, 5, 'easy')).toMatchObject({ from: 100, weight: 102.5, reps: 5 }))
+  it('makkelijk: gewicht erbij', () => expect(one(100, 5, 'easy')).toMatchObject({ weight: 102.5, reps: 5 }))
   it('goed en vol: gewicht erbij, bij hogere reps iets inleveren', () => {
     expect(one(100, 5, 'solid')).toMatchObject({ weight: 102.5, reps: 5 })
     expect(one(100, 8, 'solid')).toMatchObject({ weight: 102.5, reps: 6 })
@@ -35,34 +35,11 @@ describe('advies', () => {
   })
 })
 
-describe('advies in je sets', () => {
-  const rows = () => rowsFromGhost([{ gewicht: 60, reps: 10, type: 'warmup' }, { gewicht: 100, reps: 5, type: 'work' }, { gewicht: 100, reps: 5, type: 'work' }, { gewicht: 90, reps: 8, type: 'backoff' }])
-  const a = one(100, 5, 'easy')
-  it('alleen je topsets, en terug kan', () => {
-    const s = applyAdvice(rows(), a)
-    expect(s.map(x => x.ghost!.gewicht)).toEqual([60, 102.5, 102.5, 90])
-    expect(adviceState(s, a)).toBe('applied')
-    expect(undoAdvice(s).map(x => x.ghost!.gewicht)).toEqual([60, 100, 100, 90])
-  })
-  it('wat je al afvinkte blijft staan; afvinken neemt het voorstel over', () => {
-    const r = rows()
-    const s = applyAdvice([r[0], toggleDone(r[1]), r[2], r[3]], a)
-    expect(cleanSets(s.map((x, i) => (i === 2 ? toggleDone(x) : x)))).toEqual([
-      { gewicht: 100, reps: 5, type: 'work' }, { gewicht: 102.5, reps: 5, type: 'work' },
-    ])
-  })
-})
-
 describe('opwarmen', () => {
   it('met en zonder stang', () => {
     expect(warmupSteps(100, true).map(s => s.weight)).toEqual([20, 40, 60, 80, 90])
     expect(warmupSteps(50, false).map(s => s.weight)).toEqual([20, 30, 40, 45])
     expect(warmupSteps(20, true)).toEqual([])
-  })
-  it('vervangt open opwarmsets, gedane blijven', () => {
-    const [w, k] = rowsFromGhost([{ gewicht: 60, reps: 10, type: 'warmup' }, { gewicht: 100, reps: 5, type: 'work' }])
-    expect(withWarmup([w, k], [{ weight: 40, reps: 10 }]).map(s => s.ghost!.gewicht)).toEqual([40, 100])
-    expect(withWarmup([toggleDone(w), k], [{ weight: 80, reps: 3 }]).map(s => s.ghost!.gewicht)).toEqual([60, 80, 100])
   })
 })
 

@@ -16,13 +16,15 @@ export interface ChangelogEntry {
 export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '2.25',
-    date: '27 december 2026',
+    date: '29 december 2026',
     features: [
+      'Loggen is weer simpel: geen vinkjes en geen rijen die al klaarstaan. Je typt wat je doet, en dat wordt opgeslagen.',
+      'Wat je vorige keer deed zie je in één oogopslag boven je sets, met een tip voor vandaag. Typ je alleen je reps, dan vult je vorige gewicht zich in.',
       'Je coach maakt nu een hele week voor je. Kies je dagen, je doel en je tijd, en hij kijkt zelf naar je logs en je pijntjes.',
       'Met één knop staan die schema\'s in je app, op de goede dagen. Niet blij? Maak het ongedaan en je oude week is terug.',
       'Je ziet per spier hoeveel sets je die week doet.',
       'Iets anders? Zeg gewoon "woensdag kan ik niet" en je krijgt een nieuwe week.',
-      'De sets en reps van je coach staan klaar als je begint met trainen.',
+      'De sets en reps van je coach zie je bij elke oefening tijdens je training.',
     ],
     fixes: [
       'Een schema van je coach bewaren met een naam die je al had, geeft nu een eigen naam in plaats van twee dezelfde.',

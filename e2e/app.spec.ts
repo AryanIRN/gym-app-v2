@@ -65,9 +65,14 @@ test('geleide sessie: set invullen, afronden en tijd opslaan', async ({ app }) =
   await app.getByLabel('Hervat sessie').click()
   await expect(app.getByRole('heading', { name: 'Bench Press' })).toBeVisible()
 
-  // je sets van vorige keer staan klaar: één tik op het vinkje neemt ze over
-  await expect(app.locator('.set-row')).toHaveCount(2)
-  await app.locator('.set-check').first().click()
+  // één lege rij, vorige keer in grijs; alleen reps typen neemt dat gewicht over
+  await expect(app.locator('.last-time')).toContainText('100×5')
+  await expect(app.locator('.set-row')).toHaveCount(1)
+  await expect(app.getByLabel('Gewicht set 1')).toHaveAttribute('placeholder', '100')
+  await app.getByLabel('Reps set 1').fill('5')
+  await expect(app.getByLabel('Gewicht set 1')).toHaveValue('100')
+  // een lege rij die je niet gebruikt telt niet mee
+  await app.getByRole('button', { name: 'Set toevoegen' }).click()
   await app.clock.fastForward('02:00')
   await app.getByText('Klaar', { exact: true }).first().click()
   await app.getByText('Opslaan & afronden', { exact: true }).click()
@@ -92,7 +97,8 @@ test('gepland schema wisselen; na afronden komt het niet terug', async ({ app })
   expect((await received(app)).filter(r => r.table === 'workout_schedule')).toHaveLength(1)
 
   await app.getByRole('button', { name: 'Start training' }).click()
-  await app.locator('.set-check').first().click()
+  await app.getByLabel('Gewicht set 1').fill('130')
+  await app.getByLabel('Reps set 1').fill('5')
   await app.getByText('Klaar', { exact: true }).first().click()
   await app.getByText('Opslaan & afronden', { exact: true }).click()
   await expect(app.getByRole('heading', { name: 'Workout voltooid' })).toBeVisible()
@@ -100,24 +106,29 @@ test('gepland schema wisselen; na afronden komt het niet terug', async ({ app })
   await expect(app.getByText('Niets gepland')).toBeVisible()
 })
 
-test('advies overnemen en opwarmsets klaarzetten', async ({ app }) => {
+test('sets loggen: tip van vandaag, opwarmhulp, set erbij en eruit', async ({ app }) => {
   await app.getByRole('button', { name: 'Inplannen' }).click()
   await app.locator('.plan-list button', { hasText: 'Push A' }).click()
   await app.getByRole('button', { name: 'Start training' }).click()
-  await expect(app.locator('.advice')).toContainText('102,5 kg × 5')
-  await app.getByRole('button', { name: 'Neem over' }).click()
-  await app.getByRole('button', { name: 'Opwarmen' }).click()
-  await app.getByRole('button', { name: /opwarmsets? klaar/ }).click()
-  const rows = await app.locator('.set-check').count()
-  expect(rows).toBeGreaterThan(2)
-  for (let i = 0; i < rows; i++) await app.locator('.set-check').nth(i).click()
+  await expect(app.locator('.last-tip')).toContainText('102,5 kg × 5')
+  await app.getByRole('button', { name: 'Opwarmen', exact: true }).click()
+  await expect(app.locator('.wu-steps')).toContainText('60')
+  await expect(app.locator('.set-row')).toHaveCount(1) // de opwarmhulp zet niets in je sets
+
+  await app.getByLabel('Gewicht set 1').fill('102,5')
+  await app.getByLabel('Reps set 1').fill('5')
+  const erbij = app.getByRole('button', { name: 'Set toevoegen' })
+  await erbij.click()
+  await app.getByLabel('Gewicht set 2').fill('90')
+  await app.getByLabel('Reps set 2').fill('9')
+  await erbij.click()
+  await app.getByLabel('Gewicht set 3').fill('50')
+  await app.getByRole('button', { name: 'Verwijder set 3' }).click()
   await app.getByRole('button', { name: /^Volgende:/ }).click()
 
   await expect.poll(async () => (await received(app)).filter(r => r.table === 'logs').length).toBe(1)
   const [log] = (await received(app)).find(r => r.table === 'logs')!.rows
-  const sets = log.sets_data as { gewicht: number; type: string }[]
-  expect(sets.filter(s => s.type === 'warmup').length).toBe(rows - 2)
-  expect(sets.filter(s => s.type === 'work').map(s => s.gewicht)).toEqual([102.5, 102.5])
+  expect(log.sets_data).toEqual([{ gewicht: 102.5, reps: 5, type: 'work' }, { gewicht: 90, reps: 9, type: 'work' }])
 })
 
 test('een log dichttikken terwijl je hem aanpast bewaart je wijziging', async ({ app }) => {
@@ -233,7 +244,7 @@ test('coach maakt je week: vragenlijstje, in je app zetten en trainen', async ({
   await app.getByRole('button', { name: 'Start training' }).click()
   await expect(app.getByRole('heading', { name: 'Coachdag' })).toBeVisible()
   await expect(app.getByText('Doel: 4 × 6-8')).toBeVisible()
-  await expect(app.getByLabel(/^Gewicht set/)).toHaveCount(4)
+  await expect(app.getByLabel(/^Gewicht set/)).toHaveCount(1)
 })
 
 test('coachweek ongedaan maken zet je oude week terug', async ({ app }) => {

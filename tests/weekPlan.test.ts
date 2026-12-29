@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanTarget, findExercise, splitSchemas, targetSets, weekSets } from '@/lib/coachSchema'
 import { freeName } from '@/lib/templates'
 import { usualDays, weekQuestion } from '@/lib/coach/weekQuestion'
-import { emptyRow, padRows, rowsFromGhost } from '@/lib/setRows'
 
 /* ── mini-database ────────────────────────────────────────────────────── */
 type Row = Record<string, unknown>
@@ -175,7 +174,7 @@ describe('week in de app zetten', () => {
   })
 })
 
-describe('vragenlijstje en rijen', () => {
+describe('vragenlijstje', () => {
   it('maakt er een gewone vraag van', () => {
     expect(weekQuestion({ days: [5, 1, 2], goal: 'allebei', minutes: 60, extra: '  geen\nsquats ' })).toBe('Maak een weekschema voor me op maandag, dinsdag en vrijdag. Doel: sterker worden en meer spiermassa. Hooguit 60 minuten per training. Let op: geen squats')
     expect(usualDays([], ['2026-12-28', '2026-12-27', '2026-12-21'])).toEqual([1, 7])
@@ -184,11 +183,5 @@ describe('vragenlijstje en rijen', () => {
   it('vrije naam voor een schema', () => {
     expect(freeName('Push', ['push', 'Push 2'])).toBe('Push 3')
     expect(freeName(' Rug ', [])).toBe('Rug')
-  })
-  it('zet genoeg werksets klaar, opwarmen telt niet', () => {
-    expect(padRows([emptyRow()], 4)).toHaveLength(4)
-    const rows = padRows(rowsFromGhost([{ gewicht: 40, reps: 5, type: 'warmup' }, { gewicht: 80, reps: 8, type: 'work' }]), 3)
-    expect(rows.map(r => r.ghost?.gewicht)).toEqual([40, 80, 80, 80])
-    expect(padRows(rowsFromGhost([{ gewicht: 80, reps: 8 }, { gewicht: 80, reps: 8 }]), 0)).toHaveLength(2)
   })
 })

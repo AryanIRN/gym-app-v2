@@ -3,7 +3,7 @@
  * De sets staan als getallen klaar (geen tekst waar later weer cijfers uit
  * gehaald moeten worden), dus wat je ziet is wat er wordt opgeslagen.
  */
-import { cleanSets, emptyRow, isFilled, isWarm, toggleDone, type CleanSet, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { acceptPlan, cleanSets, emptyRow, isWarm, type CleanSet, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { bestOf, mergeBest, NO_BEST, type Best } from '@/lib/records'
 import type { SetData } from '@/app/types'
 import type { WarRoomPhase } from '@/app/components/features/workout/RoadTo180/config'
@@ -132,7 +132,7 @@ export function buildSteps(ph: WarRoomPhase, goal: number, previousAcc: GhostSet
 export const planRows = (step: RoadStep): EditableSet[] => step.sets.map(s => emptyRow(s.type, s))
 
 /** "Stap voltooid": alles wat nog openstaat telt zoals gepland. */
-export const tickAll = (rows: EditableSet[]): EditableSet[] => rows.map(r => (r.done || isFilled(r) ? { ...r, done: true } : toggleDone(r)))
+export const tickAll = (rows: EditableSet[]): EditableSet[] => rows.map(acceptPlan)
 
 /** Sets van één stap zoals ze opgeslagen worden, met "hoe ging het" en PR-poging erin. */
 function stepSets(step: RoadStep, rows: EditableSet[], signal: Signal | undefined, pr: boolean): CleanSet[] {

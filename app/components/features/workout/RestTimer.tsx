@@ -26,7 +26,7 @@ export default function RestTimer() {
               type="button"
               onClick={() => startRest(t)}
               className="chip"
-              style={{ flex: 1, justifyContent: 'center' }}
+              style={{ flex: 1, minWidth: 0, paddingInline: 6, justifyContent: 'center' }}
               aria-label={`Start rusttimer van ${t} seconden`}
             >
               <span className="num">{fmtRest(t)}</span>

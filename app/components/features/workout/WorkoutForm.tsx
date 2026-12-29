@@ -12,13 +12,13 @@ import RestTimer from './RestTimer'
 import PRCard from './PRCard'
 import { SetRow, workSetNumber } from './SetRow'
 import WarmupWizard from './wizard/WarmupWizard'
-import AdviceRow from './AdviceRow'
+import LastTime from './LastTime'
 import PlateCalculator from './PlateCalculator'
 import NewExerciseModal from './NewExerciseModal'
 import MachineSetup from './MachineSetup'
 
 import { isBarbellExercise } from '@/lib/exercises'
-import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isPristine, newSetId, plateTarget, rowsFromGhost, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { addRow, cleanSets, emptyRow, ghostFor, ghostRows, isPristine, newSetId, num, plateTarget, topGhost, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
 import { bestOf, newRecord, strongerSet, type NewRecord } from '@/lib/records'
 import { adviceFor, type Advice } from '@/lib/advice'
@@ -27,7 +27,6 @@ import { nl } from '@/lib/format'
 import { useExerciseUsage } from '@/app/hooks/useExerciseUsage'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts'
 import { defaultRest, startRest } from '@/lib/restTimer'
-import { shortDate } from '@/lib/date'
 import { useToast } from '@/app/components/ui/Toast'
 import { LogEntry } from '@/app/types'
 import ChipScroll from '@/app/components/ui/ChipScroll'
@@ -54,7 +53,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
   const [intensity, setIntensity] = useState<Intensity | null>(draft?.intensity ?? null)
   const [isSaving, setIsSaving] = useState(false)
   // "vorige keer": resultaat onthouden mét de vraag (naam + datum) waar het bij hoort
-  const [ghostRes, setGhostRes] = useState<{ key: string; sets: GhostSet[]; datum: string; note: string; advice: Advice | null } | null>(null)
+  const [ghostRes, setGhostRes] = useState<{ key: string; sets: GhostSet[]; datum: string; note: string; intensity: Intensity | null; advice: Advice | null } | null>(null)
   const [alleOefeningen, setAlleOefeningen] = useState<{naam: string, categorie: string}[]>([])
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [selCat, setSelCat] = useState<string | null>(draft?.selCat ?? null)
@@ -91,7 +90,7 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       const { intensity, note } = splitNote(initialLog.notitie)
       fill({
         naam: initialLog.oefening_naam,
-        sets: initialLog.sets_data.length ? initialLog.sets_data.map(s => ({ id: newSetId(), gewicht: s.gewicht, reps: s.reps, type: s.type, status: s.status, done: true })) : [emptyRow()],
+        sets: initialLog.sets_data.length ? initialLog.sets_data.map(s => ({ id: newSetId(), gewicht: s.gewicht, reps: s.reps, type: s.type, status: s.status })) : [emptyRow()],
         notitie: note, intensity, selCat: initialLog.categorie || null,
       })
     } else fill(loadDraft<FormDraft>('form', currentUser, DRAFT_MAX_AGE)?.data ?? null)
@@ -126,22 +125,17 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
       if (!live) return
       const rec = list[0]
       const rows = ghostRows(rec?.sets_data)
-      setGhostRes({ key: ghostKey, sets: rows, datum: rec?.datum ?? '', note: splitNote(rec?.notitie).note, advice: adviceFor(list.map(h => ({ datum: h.datum, sets_data: h.sets_data, intensity: splitNote(h.notitie).intensity })), selectedDate) })
-      // niets ingevuld: rijen van vorige keer klaarzetten. Wel iets ingevuld: alleen het grijs bijwerken.
-      setSets(cur => (isPristine(cur) ? (rows.length || cur.some(s => s.ghost) ? rowsFromGhost(rows) : cur) : cur.map((s, i) => ({ ...s, ghost: rows[i] }))))
+      setGhostRes({ key: ghostKey, sets: rows, datum: rec?.datum ?? '', ...splitNote(rec?.notitie), advice: adviceFor(list.map(h => ({ datum: h.datum, sets_data: h.sets_data, intensity: splitNote(h.notitie).intensity })), selectedDate) })
     })
     return () => { live = false }
   }, [ghostWanted, ghostKey, naam, selectedDate, fetchHistory])
 
   const updateSet = (u: EditableSet) => setSets(sets.map(s => (s.id === u.id ? u : s)))
   const removeSet = (id: string) => setSets(sets.length > 1 ? sets.filter(s => s.id !== id) : [emptyRow()])
-  const tick = (s: EditableSet) => {
-    const next = toggleDone(s)
-    if (next === s) return
-    updateSet(next)
-    if (!next.done) return
-    haptic('success')
-    if (!initialLog && defaultRest() > 0) startRest(defaultRest())
+  const addSet = () => {
+    // je vorige set zit erop: rusten, als je dat in Instellingen aan hebt staan
+    if (!initialLog && defaultRest() > 0 && num(sets[sets.length - 1]?.reps) > 0) startRest(defaultRest())
+    setSets(addRow(sets))
   }
 
   const save = async (e: React.FormEvent) => {
@@ -337,43 +331,35 @@ export default function WorkoutForm({ selectedDate, onSaved, initialLog, onCance
           <div style={{ marginTop: 'var(--s-4)' }}>
             <WarmupWizard
               key={ghost?.datum ?? ''}
-              start={sets.find(s => s.ghost?.was)?.ghost?.gewicht ?? topGhost(ghost?.sets ?? [])}
+              start={topGhost(ghost?.sets ?? [])}
               barbell={isBarbellExercise(naam)}
-              onAdd={steps => setSets(withWarmup(sets, steps))}
               onClose={() => setShowWarmupWizard(false)}
             />
           </div>
         )}
 
         {/* SETS */}
-        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <p className="form-label">Sets</p>
-          {ghost && <span className="sub" style={{ fontSize: 12, color: 'var(--text-3)' }}>Vorige keer {shortDate(ghost.datum)}</span>}
-        </div>
-        {ghost?.note && <p className="sub gs-note" style={{ marginBottom: 10 }}>&ldquo;{ghost.note}&rdquo;</p>}
-        {!initialLog && ghost?.advice && <AdviceRow advice={ghost.advice} sets={sets} onSets={setSets} />}
+        {ghost && <div style={{ marginTop: 'var(--s-4)' }}><LastTime {...ghost} /></div>}
+        <p className="form-label">Sets</p>
         <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ ['--stack' as string]: '12px' }}>
           {sets.map((s, i) => (
-            <SetRow key={s.id} index={i} number={workSetNumber(sets, i)} set={s} active={!!ghost && i === currentRow(sets)} onToggle={() => tick(s)} onChange={updateSet} onRemove={() => removeSet(s.id)} showRemove={sets.length > 1} />
+            <SetRow key={s.id} index={i} number={workSetNumber(sets, i)} set={s} ghost={ghostFor(sets, ghost?.sets ?? [], i)} onChange={updateSet} onRemove={() => removeSet(s.id)} showRemove={sets.length > 1} />
           ))}
         </Reorder.Group>
         <button
           type="button"
-          onClick={() => setSets(addRow(sets))}
+          onClick={addSet}
           className="btn btn-ghost btn-sm btn-block"
           style={{ marginTop: 'var(--s-3)' }}
         >
           <Icon name="plus" size={15} /> Set toevoegen
         </button>
-        {ghost && isPristine(sets) && (
-          <p className="gs-hint">Grijs is wat je vorige keer deed. Tik op het vinkje om het over te nemen, of typ iets anders.</p>
-        )}
 
         {!initialLog && <div style={{ marginTop: 'var(--s-4)' }}><RestTimer /></div>}
 
         {showPlateCalc && (
           <div className="anim-pop" style={{ marginTop: 14 }}>
-            <PlateCalculator targetWeight={plateTarget(sets)} />
+            <PlateCalculator targetWeight={plateTarget(sets, ghost?.sets)} />
           </div>
         )}
 
