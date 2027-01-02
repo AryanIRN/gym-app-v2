@@ -9,6 +9,9 @@ import { suggestionsFor, type RecentLog, type Suggestion } from '@/lib/coach/sug
 import type { CoachEvent } from '@/lib/coach/engine'
 import ChatText from './ChatText'
 import SchemaCard from './SchemaCard'
+import WeekCard from './WeekCard'
+import WeekForm from './WeekForm'
+import { usualDays } from '@/lib/coach/weekQuestion'
 import { useConfirm } from '@/app/components/ui/ConfirmDialog'
 import { Icon, ScreenTitle, TitanMark } from '@/app/components/ui/titan'
 
@@ -54,6 +57,8 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
   const [loadingHistory, setLoadingHistory] = useState(true)
   const [ideas, setIdeas] = useState<Suggestion[]>([])
   const [fresh, setFresh] = useState(true) // geen gesprek van de laatste twee dagen
+  const [weekForm, setWeekForm] = useState(false)
+  const [usual, setUsual] = useState<number[]>([])
   const isOwner = currentUser === 'Aryan'
   // Alleen de eigenaar kiest: gratis of betaald. De kennis is voor beide gelijk.
   const [tier, setTier] = useState<'free' | 'paid'>(() => {
@@ -96,12 +101,14 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
       const [logs, own, week] = await Promise.all([
         supabase.from('logs').select('oefening_naam, datum, notitie').eq('username', currentUser).gte('datum', shiftDay(today, -14)).limit(300),
         supabase.from('workout_schedule').select('is_completed, templates(naam)').eq('username', currentUser).eq('scheduled_date', today),
-        supabase.from('recurring_schedule').select('templates(naam)').eq('username', currentUser).eq('day_of_week', day).maybeSingle(),
+        supabase.from('recurring_schedule').select('day_of_week, templates(naam)').eq('username', currentUser),
       ])
-      type Named = { templates?: { naam?: string } | { naam?: string }[] | null; is_completed?: boolean }
+      type Named = { templates?: { naam?: string } | { naam?: string }[] | null; is_completed?: boolean; day_of_week?: number }
       const naam = (r: Named | null | undefined) => (Array.isArray(r?.templates) ? r.templates[0]?.naam : r?.templates?.naam) ?? null
       const mine = (own.data ?? []) as Named[]
-      const plan = naam(mine.find(p => !p.is_completed)) ?? (mine.length ? null : naam(week.data as Named | null))
+      const routine = (week.data ?? []) as Named[]
+      setUsual(usualDays(routine.map(r => r.day_of_week!), (logs.data ?? []).map(l => l.datum as string)))
+      const plan = naam(mine.find(p => !p.is_completed)) ?? (mine.length ? null : naam(routine.find(r => r.day_of_week === day)))
       setIdeas(suggestionsFor((logs.data ?? []) as RecentLog[], today, plan))
     }
     load()
@@ -255,7 +262,9 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           </div>
         ) : messages.map((m, i) => {
           const mine = m.role === 'user'
-          const { text, schemas } = mine ? { text: m.content, schemas: [] } : splitSchemas(m.content)
+          const { text, schemas, weeks } = mine ? { text: m.content, schemas: [], weeks: [] } : splitSchemas(m.content)
+          // het blok met het schema is nog niet af: laten zien dat er iets komt
+          const building = loading && !mine && (m.content.match(/```/g)?.length ?? 0) % 2 === 1
           const label = m.at > 1 ? dayLabel(m.at) : null
           const prev = messages[i - 1]
           return (
@@ -263,9 +272,11 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
               {label && (!prev || prev.at <= 1 || dayLabel(prev.at) !== label) && <p className="chat-day">{label}</p>}
               <div className={`chat-row anim-up${mine ? ' mine' : ''}`}>
                 {!mine && <span className="coach-avatar" aria-hidden="true"><TitanMark size={15} glow={false} /></span>}
-                <div className={`chat-bubble${m.failed ? ' failed' : ''}`}>
+                <div className={`chat-bubble${m.failed ? ' failed' : ''}${weeks.length || schemas.length ? ' wide' : ''}`}>
                   {mine ? text : <ChatText text={text} />}
                   {schemas.map((s, k) => <SchemaCard key={k} schema={s} currentUser={currentUser} />)}
+                  {weeks.map((w, k) => <WeekCard key={k} days={w} currentUser={currentUser} />)}
+                  {building && i === messages.length - 1 && <p className="chat-building"><span className="chat-dots" aria-hidden="true"><i /><i /><i /></span> Schema wordt gemaakt</p>}
                   {m.failed === 'retry' && i === messages.length - 1 && (
                     <button type="button" className="btn btn-soft btn-sm" onClick={retry} style={{ marginTop: 10 }}>
                       <Icon name="refresh" size={14} /> Opnieuw proberen
@@ -288,8 +299,16 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
           </div>
         )}
 
-        {!loadingHistory && fresh && !loading && ideas.length > 0 && (
+        {!loadingHistory && fresh && !loading && (
           <div className="card list anim-up" style={{ marginTop: 'var(--s-4)' }}>
+            <button className="list-row" onClick={() => setWeekForm(true)}>
+              <span className="icon-badge sm accent"><Icon name="calendar" size={15} /></span>
+              <span className="row-main" style={{ fontSize: 14.5, fontWeight: 600, lineHeight: 1.35 }}>
+                Maak mijn week
+                <small className="chat-idea-sub">Schema’s op maat, direct in je app</small>
+              </span>
+              <Icon name="arrowR" size={16} color="var(--text-3)" />
+            </button>
             {ideas.map(s => (
               <button key={s.text} className="list-row" onClick={() => send(s.text)}>
                 <span className="icon-badge sm accent"><Icon name={s.icon} size={15} /></span>
@@ -320,6 +339,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
             </div>
           )}
           <div className="chat-input">
+            <button type="button" className="chat-week" onClick={() => setWeekForm(true)} disabled={loading} aria-label="Weekschema maken"><Icon name="calendar" size={19} /></button>
             <textarea
               ref={boxRef}
               rows={1}
@@ -340,6 +360,7 @@ export default function TitanChat({ currentUser }: { currentUser: string }) {
         </div>,
         shell,
       )}
+      {weekForm && <WeekForm usual={usual} onClose={() => setWeekForm(false)} onAsk={q => { setWeekForm(false); send(q) }} />}
     </div>
   )
 }

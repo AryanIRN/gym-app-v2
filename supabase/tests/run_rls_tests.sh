@@ -42,6 +42,10 @@ run migrations/20261226_lock_legacy_tables.sql
 run migrations/20261226_lock_legacy_tables.sql   # idempotent
 psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/legacy_tables_test.sql
 echo "✓ oude tabellen op slot"
+run migrations/20261227_template_doel.sql
+run migrations/20261227_template_doel.sql   # idempotent
+psql -q -v ON_ERROR_STOP=1 -d $DB -o /dev/null -f tests/template_doel_test.sql
+echo "✓ doel per oefening"
 
 # noodknop: na terugdraaien werkt de oude (open) app weer, daarna kan het opnieuw aan
 run migrations/20261208_security_rls_rollback.sql

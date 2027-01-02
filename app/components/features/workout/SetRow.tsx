@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from 'react'
 import { useDragControls, Reorder } from 'framer-motion'
 import { estimate1RM } from '@/lib/stats'
 import { Icon } from '@/app/components/ui/titan'
-import { canTick, isWarm, num, sanitizeDecimal, showDecimal, type EditableSet } from '@/lib/setRows'
+import { isWarm, num, sanitizeDecimal, showDecimal, typeReps, type EditableSet, type GhostSet } from '@/lib/setRows'
 
 export type { EditableSet } from '@/lib/setRows'
 
@@ -22,10 +22,8 @@ interface SetRowProps {
   /** werkset-nummer; zonder deze prop valt het terug op index + 1 */
   number?: number
   set: EditableSet
-  /** afvinken; zonder deze prop (log bewerken) staat er een verwijderknop */
-  onToggle?: () => void
-  /** deze set is nu aan de beurt */
-  active?: boolean
+  /** deze set van vorige keer, in grijs */
+  ghost?: GhostSet
   onChange: (updatedSet: EditableSet) => void
   onRemove: () => void
   showRemove: boolean
@@ -44,7 +42,7 @@ interface TypeConfig {
   warm: boolean
 }
 
-export function SetRow({ index, number, set, onToggle, active, onChange, onRemove, showRemove }: SetRowProps) {
+export function SetRow({ index, number, set, ghost, onChange, onRemove, showRemove }: SetRowProps) {
   const controls = useDragControls()
   const [showTypeMenu, setShowTypeMenu] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -59,12 +57,6 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
     return () => document.removeEventListener("mousedown", handleClickOutside)
   }, [])
 
-  const ghost = set.ghost
-  // een afgevinkte set aanpassen mag; hij blijft afgevinkt zolang er iets staat
-  const edit = (patch: Partial<EditableSet>) => {
-    const next = { ...set, ...patch }
-    onChange(next.done && num(next.reps) <= 0 ? { ...next, done: false, before: undefined } : next)
-  }
 
   const setType = (t: string | undefined) => {
     if (t === 'pr') {
@@ -110,7 +102,7 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
 
   return (
     <Reorder.Item value={set} id={set.id} dragListener={false} dragControls={controls} className="relative z-0">
-      <div className={`set-row${set.done ? ' done' : ''}${active ? ' active' : ''}${showTypeMenu ? ' z-50' : ''}`}>
+      <div className={`set-row${showTypeMenu ? ' z-50' : ''}`}>
 
         {/* Drag Handle */}
         <div
@@ -230,14 +222,6 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
                   <span className="menu-item-label" style={{ color: 'var(--gold-text)' }}>PR-poging</span>
                 </button>
 
-                {onToggle && showRemove && (
-                  <button type="button" onClick={() => { setShowTypeMenu(false); onRemove() }} className="menu-item">
-                    <span className="w-6 h-6 flex items-center justify-center rounded-[7px]" style={{ background: 'var(--red-soft)', color: 'var(--red)' }}>
-                      <Icon name="trash" size={12} stroke={2} />
-                    </span>
-                    <span className="menu-item-label" style={{ color: 'var(--red)' }}>Verwijderen</span>
-                  </button>
-                )}
               </div>
             </>
           )}
@@ -250,10 +234,10 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
             inputMode="decimal"
             autoComplete="off"
             aria-label={`Gewicht ${setName}`}
-            placeholder={ghost ? showDecimal(ghost.gewicht) : '0'}
+            placeholder={ghost?.gewicht ? showDecimal(ghost.gewicht) : '0'}
             value={showDecimal(set.gewicht)}
             onFocus={e => e.target.select()}
-            onChange={e => edit({ gewicht: sanitizeDecimal(e.target.value) })}
+            onChange={e => onChange({ ...set, gewicht: sanitizeDecimal(e.target.value) })}
             className="set-input"
           />
           <span className="field-label">KG</span>
@@ -293,7 +277,7 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
               placeholder={ghost?.reps ? String(ghost.reps) : '0'}
               value={showDecimal(set.reps)}
               onFocus={e => e.target.select()}
-              onChange={e => edit({ reps: sanitizeDecimal(e.target.value).slice(0, 5) })}
+              onChange={e => onChange(typeReps(set, e.target.value, ghost))}
               className="set-input"
             />
             <span className="field-label">REPS</span>
@@ -304,18 +288,7 @@ export function SetRow({ index, number, set, onToggle, active, onChange, onRemov
         </div>
         )}
 
-        {onToggle ? (
-          <button
-            type="button"
-            className="set-check"
-            aria-pressed={!!set.done}
-            aria-label={set.done ? `Afvinken ongedaan maken, ${setName}` : `Afvinken, ${setName}`}
-            disabled={!canTick(set)}
-            onClick={onToggle}
-          >
-            <Icon name="check" size={20} stroke={2.8} />
-          </button>
-        ) : showRemove && (
+        {showRemove && (
           <button
             type="button"
             onClick={onRemove}

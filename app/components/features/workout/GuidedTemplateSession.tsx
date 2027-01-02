@@ -13,18 +13,18 @@ import { Icon } from '@/app/components/ui/titan'
 import { SetRow, workSetNumber } from './SetRow'
 import { IntensitySelector } from './IntensitySelector'
 import WarmupWizard from './wizard/WarmupWizard'
-import AdviceRow from './AdviceRow'
+import LastTime from './LastTime'
 import PlateCalculator from './PlateCalculator'
 import PRCard from './PRCard'
 import RestTimer, { fmtRest, useRest } from './RestTimer'
 import MachineSetup from './MachineSetup'
 import ExercisePicker from './ExercisePicker'
 import { nl, volume } from '@/lib/format'
-import { shortDate } from '@/lib/date'
 import CountUp from '@/app/components/ui/CountUp'
-import { addRow, cleanSets, currentRow, emptyRow, ghostRows, isFilled, isPristine, plateTarget, rowsFromGhost, toggleDone, topGhost, withWarmup, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { addRow, cleanSets, emptyRow, ghostFor, ghostRows, isWarm, num, plateTarget, topGhost, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { joinNote, splitNote, type Intensity } from '@/lib/intensity'
 import { adviceFor, type Advice } from '@/lib/advice'
+import { targetSets } from '@/lib/coachSchema'
 import { newRecord, bestOf, strongerSet } from '@/lib/records'
 import { defaultRest, startRest, stopRest } from '@/lib/restTimer'
 import { clearDraft, saveDraft } from '@/lib/drafts'
@@ -46,7 +46,6 @@ const nowMs = () => Date.now()
 
 interface Previous { sets: GhostSet[]; datum: string; note: string; intensity: Intensity | null; advice: Advice | null }
 
-const FEEL: Record<Intensity, string> = { easy: 'makkelijk', solid: 'goed', fail: 'tot falen', failed: 'mislukt' }
 
 function fmtClock(s: number) {
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), ss = String(s % 60).padStart(2, '0')
@@ -148,12 +147,12 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   }, [completed])
   const elapsed = Math.max(0, Math.floor((sessionEnd(now, lastActive) - startedAt) / 1000))
 
-  // Vorige keer ophalen en de rijen klaarzetten. Heb je al iets ingevuld, dan blijft dat staan.
+  // Vorige keer ophalen: staat boven je sets en in grijs in de velden.
   const naam = ex?.oefening_naam
+  const goalSets = targetSets(ex?.doel)
   useEffect(() => {
     if (!naam) return
     let live = true
-    const i = currentIndex
     fetchHistory(naam, datum).then(list => {
       if (!live) return
       const g = list[0]
@@ -162,16 +161,9 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
         sets: rows, datum: g.datum, ...splitNote(g.notitie),
         advice: adviceFor(list.map(h => ({ datum: h.datum, sets_data: h.sets_data, intensity: splitNote(h.notitie).intensity })), datum),
       } : null }))
-      setSt(s => {
-        // intussen gewisseld of verschoven? Dan hoort dit niet meer op plek i
-        if ((s.exercises ?? planned)[i]?.oefening_naam !== naam) return s
-        const w = s.work[i]
-        if (!rows.length || (w && (!isPristine(w.sets) || w.sets.some(r => r.ghost)))) return s
-        return { ...s, work: { ...s.work, [i]: { note: w?.note ?? '', intensity: w?.intensity ?? null, sets: rowsFromGhost(rows) } } }
-      })
     })
     return () => { live = false }
-  }, [currentIndex, naam, datum, planned, fetchHistory])
+  }, [naam, datum, fetchHistory])
 
   const totals = useMemo(() => {
     const all = exercises.map((_, i) => {
@@ -189,20 +181,13 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
   }, [exercises, work])
 
   const filled = cleanSets(sets).length
-  // begonnen oefeningen met sets die je nog niet hebt afgevinkt: die tellen niet mee
-  const unticked = exercises.reduce((n, _, i) => (totals.each[i] ? n + work[i].sets.filter(s => s.ghost && !isFilled(s)).length : n), 0)
-  const activeRow = currentRow(sets)
+  const filledWork = cleanSets(sets).filter(s => !isWarm(s.type)).length
   const isLast = currentIndex + 1 >= exercises.length
 
-  const tick = (row: EditableSet) => {
-    const next = toggleDone(row)
-    if (next === row) return
-    const rows = sets.map(s => (s.id === row.id ? next : s))
-    setSets(rows)
-    if (!next.done) return
-    haptic('success')
-    // rusten heeft alleen zin als er nog iets komt
-    if (defaultRest() > 0 && (currentRow(rows) >= 0 || !isLast)) startRest(defaultRest())
+  const addSet = () => {
+    // je vorige set zit erop: rusten, als je dat in Instellingen aan hebt staan
+    if (defaultRest() > 0 && num(sets[sets.length - 1]?.reps) > 0) startRest(defaultRest())
+    setSets(addRow(sets))
   }
 
   /** Slaat één oefening op als er iets nieuws is. Geeft false als dat niet lukte. */
@@ -247,7 +232,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     if (filled === 0) {
       const ok = await confirm({
         title: 'Oefening overslaan?',
-        message: 'Je hebt nog geen set afgevinkt. Je kunt hier altijd naar terug.',
+        message: 'Je hebt nog niks ingevuld. Je kunt hier altijd naar terug.',
         confirmLabel: 'Overslaan',
       })
       if (!ok) return
@@ -256,6 +241,8 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
       const ok = await saveExercise(currentIndex)
       setIsSaving(false)
       if (ok === false) return
+      // terugbladeren en weer verder is geen nieuwe rust
+      if (defaultRest() > 0 && !saved[currentIndex]) startRest(defaultRest())
     }
     goTo(currentIndex + 1)
   }
@@ -439,8 +426,6 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
     )
   }
 
-  const prevInfo = prev && [`Vorige keer ${shortDate(prev.datum)}`, prev.intensity && FEEL[prev.intensity]].filter(Boolean).join(' · ')
-
   /* ──────────────────────────  LIVE OVERLAY  ──────────────────────────── */
   return (
     <div className="overlay anim-up" style={{ animationDuration: '.3s' }}>
@@ -458,8 +443,8 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
       <button type="button" className="gs-progress" onClick={() => setSheet('list')} aria-label={`Oefening ${currentIndex + 1} van ${exercises.length}. Toon alle oefeningen`}>
         <span className="gs-segs" aria-hidden="true">
           {exercises.map((_, i) => {
-            const rows = work[i]?.sets ?? []
-            const n = rows.length ? Math.min(1, cleanSets(rows).length / rows.length) : 0
+            const want = targetSets(exercises[i].doel) || 1
+            const n = Math.min(1, cleanSets(work[i]?.sets ?? []).filter(s => !isWarm(s.type)).length / want)
             return <span key={i} className={i === currentIndex ? 'on' : ''}><i style={{ width: `${n * 100}%` }} /></span>
           })}
         </span>
@@ -475,11 +460,11 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
               <Icon name="swap" size={14} /> Wissel
             </button>
           </div>
-          <p className="sub" style={{ marginTop: 5, color: 'var(--text-3)', minHeight: 20 }}>
-            {prev ? prevInfo : prev === null ? 'Eerste keer. Vul in wat je doet.' : ' '}
-          </p>
-          {prev?.note && <p className="sub gs-note">&ldquo;{prev.note}&rdquo;</p>}
+          {prev === null && <p className="sub" style={{ marginTop: 5, color: 'var(--text-3)' }}>Eerste keer. Vul in wat je doet.</p>}
+          {ex.doel && <p className="gs-goal"><Icon name="target" size={14} /> Doel: {ex.doel}</p>}
         </div>
+
+        {prev && <div style={{ marginBottom: 14 }}><LastTime {...prev} /></div>}
 
         <div className="ms-slot">
           <MachineSetup key={ex.oefening_naam} currentUser={currentUser} naam={ex.oefening_naam} />
@@ -488,7 +473,7 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
         {/* set rows */}
         <div className="card gs-sets">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}>
-            <p className="eyebrow">Sets <span className="num" style={{ marginLeft: 4, color: 'var(--text)' }}>{filled}/{sets.length}</span></p>
+            <p className="eyebrow">Sets{goalSets > 0 && <span className="num" style={{ marginLeft: 6, color: 'var(--text)' }}>{filledWork}/{goalSets}</span>}</p>
             <button
               type="button"
               onClick={() => setWarmup(!warmup)}
@@ -500,13 +485,11 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
           </div>
           {warmup && (
             <WarmupWizard
-              start={sets.find(s => s.ghost?.was)?.ghost?.gewicht ?? topGhost(prev?.sets ?? [])}
+              start={topGhost(prev?.sets ?? [])}
               barbell={isBarbellExercise(ex.oefening_naam)}
-              onAdd={steps => setSets(withWarmup(sets, steps))}
               onClose={() => setWarmup(false)}
             />
           )}
-          {prev?.advice && <AdviceRow advice={prev.advice} sets={sets} onSets={setSets} />}
           <Reorder.Group axis="y" values={sets} onReorder={setSets} className="stack" style={{ '--stack': '12px' } as React.CSSProperties}>
             {sets.map((s, i) => (
               <SetRow
@@ -514,23 +497,19 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
                 index={i}
                 number={workSetNumber(sets, i)}
                 set={s}
-                active={i === activeRow}
-                onToggle={() => tick(s)}
+                ghost={ghostFor(sets, prev?.sets ?? [], i)}
                 onChange={u => setSets(sets.map(x => (x.id === s.id ? u : x)))}
                 onRemove={() => setSets(sets.filter(x => x.id !== s.id))}
                 showRemove={sets.length > 1}
               />
             ))}
           </Reorder.Group>
-          <button className="btn btn-ghost btn-block" style={{ marginTop: 14, borderRadius: 11, fontSize: 13.5, padding: 11 }} onClick={() => setSets(addRow(sets))}>
+          <button className="btn btn-ghost btn-block" style={{ marginTop: 14, borderRadius: 11, fontSize: 13.5, padding: 11 }} onClick={addSet}>
             <Icon name="plus" size={16} /> Set toevoegen
           </button>
-          {prev && isPristine(sets) && (
-            <p className="gs-hint">Grijs is wat je vorige keer deed. Tik op het vinkje om het over te nemen, of typ iets anders.</p>
-          )}
         </div>
 
-        {isBarbellExercise(ex.oefening_naam) && <PlateCalculator targetWeight={plateTarget(sets)} />}
+        {isBarbellExercise(ex.oefening_naam) && <PlateCalculator targetWeight={plateTarget(sets, prev?.sets)} />}
 
         {/* afronding */}
         <div className="card" style={{ padding: 14 }}>
@@ -623,11 +602,6 @@ export default function GuidedTemplateSession({ session, currentUser, openSignal
                     ? <div className="card flat"><p className="num">{volume(totals.volume).value}<small>{volume(totals.volume).unit}</small></p><p className="stat-label">Volume</p></div>
                     : <div className="card flat"><p className="num">{totals.reps}</p><p className="stat-label">Reps</p></div>}
                 </div>
-                {unticked > 0 && (
-                  <p className="gs-hint" style={{ margin: '-6px 0 16px' }}>
-                    {unticked === 1 ? '1 klaargezette set is niet afgevinkt en telt niet mee.' : `${unticked} klaargezette sets zijn niet afgevinkt en tellen niet mee.`}
-                  </p>
-                )}
                 {totals.exercises > 0 && totals.exercises < exercises.length && (
                   <div style={{ marginBottom: 16 }}>
                     <p className="stat-label" style={{ marginBottom: 6 }}>Nog open</p>

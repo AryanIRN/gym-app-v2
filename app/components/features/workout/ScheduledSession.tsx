@@ -263,7 +263,7 @@ export default function ScheduledSession({ currentUser, selectedDate, refreshTri
             <IconBadge icon="dumbbell" tone="accent" />
             <div className="row-main">
               <p className="row-title">Je sessie loopt</p>
-              <p className="row-meta">Je sets staan klaar</p>
+              <p className="row-meta">Ga verder waar je was</p>
             </div>
             <button className="btn btn-primary btn-sm" onClick={onResume}>Verder</button>
           </div>

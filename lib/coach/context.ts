@@ -14,6 +14,7 @@ import { KEY_MUSCLES, MUSCLE_LABEL, muscleLoad } from '@/lib/muscles'
 import { bestOf, mergeBest, NO_BEST } from '@/lib/records'
 import { estimate1RM, isFailedAttempt, isWarmupSet, toNumber } from '@/lib/stats'
 import { weekStreak } from '@/lib/streak'
+import { minutesByDay } from '@/lib/trainingTime'
 
 export interface CoachLog {
   oefening_naam: string
@@ -24,7 +25,7 @@ export interface CoachLog {
   sets_data: SetData[] | null
 }
 export type Id = string | number
-export interface CoachTemplate { id: Id; naam: string; oefeningen: string[] }
+export interface CoachTemplate { id: Id; naam: string; oefeningen: string[]; /** "4 × 6-8" per oefening, op dezelfde plek */ doelen?: (string | null)[] }
 
 export interface CoachData {
   /** oud → nieuw */
@@ -39,7 +40,7 @@ export interface CoachData {
   warRoom: { exercise?: string; goal?: number; targetDate?: string; phases?: { name?: string; startDate?: string; endDate?: string; workWeight?: number; workSets?: number; workReps?: string; topSingle?: number }[] } | null
   cardio: (Partial<CardioEntry> & { datum: string })[]
   weights: { datum: string; gewicht: number | string }[]
-  exercises: string[]
+  exercises: { naam: string; categorie: string | null }[]
 }
 
 export interface Now { date: string; time?: string }
@@ -118,6 +119,16 @@ export function planFor(d: CoachData, date: string): CoachTemplate | null {
   return d.templates.find(t => t.id === id) ?? null
 }
 
+/** Hoe iemand meestal traint: op welke dagen, met hoeveel oefeningen en hoe lang. */
+function habits(days: Map<string, CoachLog[]>, today: string): string {
+  const recent = [...days.keys()].filter(x => { const n = ago(x, today); return n > 0 && n <= 56 })
+  if (recent.length < 4) return ''
+  const per = [1, 2, 3, 4, 5, 6, 0].map(w => ({ w, n: recent.filter(x => weekday(x) === w).length })).filter(x => x.n >= 2)
+  const mid = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)]
+  const minutes = [...minutesByDay([], recent.flatMap(x => days.get(x)!)).values()].filter(m => m >= 15)
+  return `Laatste 8 weken: ${nl(recent.length / 8, 1)} trainingen per week, meestal op ${per.map(x => `${DAGEN[x.w]} (${x.n}×)`).join(', ') || 'wisselende dagen'}; ${mid(recent.map(x => days.get(x)!.length))} oefeningen per training${minutes.length >= 3 ? `, ongeveer ${mid(minutes)} minuten tussen de eerste en laatste oefening` : ''}.`
+}
+
 export function buildContext(d: CoachData, username: string, now: Now): string {
   const { date: today, time } = now
   const out: string[] = []
@@ -132,7 +143,8 @@ export function buildContext(d: CoachData, username: string, now: Now): string {
     `${DAGEN[weekday(today)]} ${short(today)} ${today.slice(0, 4)}${time ? `, ${time} uur` : ''}.`,
     `Atleet: ${username}${d.bodyweight ? `, ${nl(d.bodyweight)} kg` : ''}. Traint sinds ${logs[0] ? dated(logs[0].datum, today) : 'kort'} met deze app, ${days.size} trainingen gelogd.`,
     `Deze week ${thisWeek.length}${d.weeklyGoal ? ` van ${d.weeklyGoal}` : ''} trainingen gedaan. ${weekStreak(days.keys(), 1, new Date(utc(today)))} weken op rij getraind.`,
-  ].join('\n'))
+    habits(days, today),
+  ].filter(Boolean).join('\n'))
 
   // ── vandaag
   const todays = days.get(today)
@@ -173,7 +185,7 @@ export function buildContext(d: CoachData, username: string, now: Now): string {
 
   // ── schema's
   const dayOf = (id: Id) => d.week.filter(w => w.templateId === id).map(w => DAGEN[w.day % 7]).join(' en ')
-  add("SCHEMA'S VAN DE ATLEET", d.templates.map(t => `- ${t.naam}${dayOf(t.id) ? ` (vast op ${dayOf(t.id)})` : ''}: ${t.oefeningen.join(', ') || 'leeg'}`).join('\n'))
+  add("SCHEMA'S VAN DE ATLEET", d.templates.map(t => `- ${t.naam}${dayOf(t.id) ? ` (vast op ${dayOf(t.id)})` : ''}: ${t.oefeningen.map((o, i) => (t.doelen?.[i] ? `${o} ${t.doelen[i]}` : o)).join(', ') || 'leeg'}`).join('\n'))
 
   // ── recente trainingen, volledig
   const recent = [...days.keys()].filter(x => ago(x, today) <= 28 && x !== today).sort().reverse().slice(0, 16)
@@ -204,7 +216,9 @@ export function buildContext(d: CoachData, username: string, now: Now): string {
   }
   add('CARDIO', cardioLines(d.cardio, short))
   add('GEWICHT', weightLine(d.weights, short))
-  add('OEFENINGEN IN DE APP (alleen deze namen gebruiken in een schema)', d.exercises.join('; '))
+  const groups = new Map<string, string[]>()
+  for (const e of d.exercises) groups.set(e.categorie || 'Overig', [...(groups.get(e.categorie || 'Overig') ?? []), e.naam])
+  add('OEFENINGEN IN DE APP (alleen deze namen gebruiken in een schema)', [...groups].map(([c, n]) => `${c}: ${n.join('; ')}`).join('\n'))
   return out.join('\n\n')
 }
 

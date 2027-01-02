@@ -5,7 +5,7 @@ import { Icon, Eyebrow } from '@/app/components/ui/titan'
 import { nl } from '@/lib/format'
 import { fmtRest, useRest } from '@/app/components/features/workout/RestTimer'
 import { extendRest, stopRest } from '@/lib/restTimer'
-import { canTick, currentRow, num, sanitizeDecimal, showDecimal, toggleDone, type EditableSet } from '@/lib/setRows'
+import { num, sanitizeDecimal, showDecimal, type EditableSet } from '@/lib/setRows'
 import type { RoadStep, Signal } from '@/lib/warRoom'
 
 /* ============================================================
@@ -154,17 +154,14 @@ const SIGNALS: { id: Signal; label: string; icon: string }[] = [
   { id: 'failed', label: 'Mislukt', icon: 'x' },
 ]
 
-/** Eén set: wat gepland is staat in grijs, afvinken neemt het over. */
-function PlanRow({ set, index, active, onChange, onTick }: {
-  set: EditableSet; index: number; active: boolean
-  onChange: (s: EditableSet) => void; onTick: () => void
+/** Eén set: in grijs het plan, typ eroverheen als je iets anders deed. */
+function PlanRow({ set, index, onChange, onRemove }: {
+  set: EditableSet; index: number
+  onChange: (s: EditableSet) => void; onRemove?: () => void
 }) {
-  const edit = (patch: Partial<EditableSet>) => {
-    const next = { ...set, ...patch }
-    onChange(next.done && num(next.reps) <= 0 ? { ...next, done: false, before: undefined } : next)
-  }
+  const edit = (patch: Partial<EditableSet>) => onChange({ ...set, ...patch })
   return (
-    <div className={`set-row${set.done ? ' done' : ''}${active ? ' active' : ''}`}>
+    <div className="set-row">
       <span className="set-tag" style={{ cursor: 'default', flexShrink: 0 }}>{index + 1}</span>
       <div className="field">
         <input
@@ -182,12 +179,9 @@ function PlanRow({ set, index, active, onChange, onTick }: {
         />
         <span className="field-label">REPS</span>
       </div>
-      <button
-        type="button" className="set-check" aria-pressed={!!set.done} disabled={!canTick(set)} onClick={onTick}
-        aria-label={set.done ? `Afvinken ongedaan maken, set ${index + 1}` : `Afvinken, set ${index + 1}`}
-      >
-        <Icon name="check" size={20} stroke={2.8} />
-      </button>
+      {onRemove && (
+        <button type="button" className="set-del" onClick={onRemove} aria-label={`Verwijder set ${index + 1}`}><Icon name="x" size={16} /></button>
+      )}
     </div>
   )
 }
@@ -205,12 +199,12 @@ export function doneLabel(rows: EditableSet[]): string {
 
 /* ── one step: a slim row, or the open card you are working on ───── */
 export const StepCard = ({
-  index, isActive, isDone, step, isBoss, rows, adjusting, onAdjust, onRows, onTicked,
+  index, isActive, isDone, step, isBoss, rows, adjusting, onAdjust, onRows, onRest,
   signal, onSignal, onOpen, onComplete, isPR, onIsPRChange,
 }: {
   index: number; isActive: boolean; isDone: boolean; step: RoadStep; isBoss: boolean
   rows: EditableSet[]; adjusting: boolean; onAdjust: () => void
-  onRows: (rows: EditableSet[]) => void; onTicked: (rows: EditableSet[]) => void
+  onRows: (rows: EditableSet[]) => void; onRest: () => void
   signal: Signal | undefined; onSignal: (s: Signal | undefined) => void
   onOpen: () => void; onComplete: () => void
   isPR: boolean; onIsPRChange: (val: boolean) => void
@@ -237,7 +231,6 @@ export const StepCard = ({
 
   const multi = rows.length > 1
   const showRows = rows.length > 0 && (multi || adjusting)
-  const cur = currentRow(rows)
   const noWeight = step.type === 'acc' && rows.some(r => !num(r.gewicht) && !r.ghost?.gewicht)
   const headline = !multi && rows.length && did ? did : step.work
 
@@ -263,17 +256,17 @@ export const StepCard = ({
         <div className="stack" style={{ '--stack': '12px', marginTop: 18 } as React.CSSProperties}>
           {rows.map((r, i) => (
             <PlanRow
-              key={r.id} set={r} index={i} active={i === cur}
+              key={r.id} set={r} index={i}
               onChange={u => onRows(rows.map(x => (x.id === r.id ? u : x)))}
-              onTick={() => {
-                const next = toggleDone(r)
-                if (next === r) return
-                const all = rows.map(x => (x.id === r.id ? next : x))
-                onRows(all)
-                if (next.done) onTicked(all)
-              }}
+              onRemove={multi ? () => onRows(rows.filter(x => x.id !== r.id)) : undefined}
             />
           ))}
+        </div>
+      )}
+      {multi && (
+        <div className="road-plan">
+          <p>Grijs is het plan. Anders gedaan? Typ het erin.</p>
+          <button type="button" className="chip" onClick={onRest}><Icon name="timer" size={13} /> Rust {fmtRest(step.rest)}</button>
         </div>
       )}
       {noWeight && <p className="gs-hint">Vul je gewicht in. Doe je dat niet, dan tellen alleen je reps.</p>}

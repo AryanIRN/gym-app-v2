@@ -4,15 +4,12 @@
  */
 import type { SetData } from '@/app/types'
 import type { Intensity } from '@/lib/intensity'
-import type { EditableSet, GhostSet } from '@/lib/setRows'
 import { isFailedAttempt, toNumber, workSets, estimate1RM } from '@/lib/stats'
 import { nl } from '@/lib/format'
 
 export interface PastSession { datum: string; sets_data: SetData[] | null; intensity: Intensity | null }
 
 export interface Advice {
-  /** gewicht van je werksets vorige keer; die rijen krijgen het voorstel */
-  from: number
   weight: number
   reps: number
   title: string
@@ -52,7 +49,7 @@ export function adviceFor(history: PastSession[], today: string): Advice | null 
   if (!top.length) return null
   const reps = Math.min(...top.map(s => s.r))
   const at = (weight: number, r: number, why: string): Advice => ({
-    from: W, weight, reps: r, why, title: W > 0 ? `${nl(weight)} kg × ${r}` : `${r} reps`,
+    weight, reps: r, why, title: W > 0 ? `${nl(weight)} kg × ${r}` : `${r} reps`,
   })
 
   const gap = days(last.datum, today)
@@ -74,18 +71,6 @@ export function adviceFor(history: PastSession[], today: string): Advice | null 
   const back = reps <= 5 ? 0 : reps <= 8 ? 2 : 3
   return at(W + step, reps - back, last.intensity === 'solid' ? `Vorige keer ging ${nl(W)} × ${reps} goed.` : `${nl(W)} × ${reps} heb je gehaald.`)
 }
-
-const isMain = (s: EditableSet, w: number) => !s.done && s.gewicht === '' && s.reps === '' && s.ghost?.gewicht === w && !['warmup', 'opwarmset', 'backoff', 'dropset'].includes(s.type ?? '')
-
-/** Zet het voorstel in grijs in je werksets; wat je al invulde of afvinkte blijft staan. */
-export const applyAdvice = (sets: EditableSet[], a: Advice): EditableSet[] =>
-  sets.map(s => (s.ghost && !s.ghost.was && isMain(s, a.from) ? { ...s, ghost: { ...s.ghost, gewicht: a.weight, reps: a.reps, was: s.ghost } } : s))
-
-export const undoAdvice = (sets: EditableSet[]): EditableSet[] =>
-  sets.map(s => (s.ghost?.was && !s.done ? { ...s, ghost: s.ghost.was as GhostSet } : s))
-
-export const adviceState = (sets: EditableSet[], a: Advice): 'open' | 'applied' | 'gone' =>
-  sets.some(s => s.ghost?.was && !s.done) ? 'applied' : sets.some(s => !s.ghost?.was && isMain(s, a.from)) ? 'open' : 'gone'
 
 /* ── stilstand ───────────────────────────────────────────────────────── */
 

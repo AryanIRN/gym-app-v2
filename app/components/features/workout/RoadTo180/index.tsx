@@ -15,11 +15,11 @@ import { useToast } from '@/app/components/ui/Toast'
 import { useWorkoutData } from '@/app/hooks/useWorkoutData'
 import PRCard from '@/app/components/features/workout/PRCard'
 import { buildLogs, buildSteps, NO_WORK, planRows, roadRecord, tickAll, type RoadWork } from '@/lib/warRoom'
-import { currentRow, ghostRows, isFilled, type EditableSet, type GhostSet } from '@/lib/setRows'
+import { ghostRows, isFilled, type EditableSet, type GhostSet } from '@/lib/setRows'
 import { bestOf, newRecord, type NewRecord } from '@/lib/records'
 import { exerciseKey } from '@/lib/exercises'
 import { clearDraft, loadDraft, saveDraft } from '@/lib/drafts'
-import { getRest, startRest, stopRest } from '@/lib/restTimer'
+import { startRest, stopRest } from '@/lib/restTimer'
 import { celebrate } from '@/lib/celebrate'
 import { haptic } from '@/lib/haptics'
 
@@ -61,7 +61,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
 
   const switchPhase = async (f: number) => {
     if (!config || f === currentPhase) return
-    const ok = !started || await confirm({ title: `Naar ${phaseLabel(config.phases[f], f)}?`, message: 'De sets die je nu hebt afgevinkt gaan weg.', confirmLabel: 'Wisselen', destructive: true })
+    const ok = !started || await confirm({ title: `Naar ${phaseLabel(config.phases[f], f)}?`, message: 'Wat je nu hebt gedaan gaat weg.', confirmLabel: 'Wisselen', destructive: true })
     if (ok) reset(f)
   }
 
@@ -139,7 +139,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
   const planned = useMemo(() => steps.map(planRows), [steps])
   const rowsOf = (i: number): EditableSet[] => work.rows[i] ?? planned[i]
 
-  // wat je afvinkt direct bewaren: Android mag de app tijdens een lange rust sluiten
+  // wat je doet direct bewaren: Android mag de app tijdens een lange rust sluiten
   useEffect(() => {
     if (!config || !started || closed) return
     saveDraft<RoadDraft>('warroom', currentUser, { datum, key: phaseKey(config, currentPhase), phase: currentPhase, step: activeStep, work })
@@ -155,15 +155,13 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
 
   const completeStep = (i: number) => {
     const rows = rowsOf(i)
-    const allTicked = rows.length > 0 && rows.every(r => r.done)
     const done = work.done.includes(i) ? work.done : [...work.done, i]
     const first = done !== work.done
     setWork(w => ({ ...w, done, rows: { ...w.rows, [i]: tickAll(rows) } }))
     const next = nextOpen(i, done)
     openStep(next)
     haptic('success')
-    // vinkte je de laatste set zelf af, dan loopt de rust al
-    if (first && next >= 0 && steps[i].sets.length && !(allTicked && getRest().active)) startRest(steps[i].rest)
+    if (first && next >= 0 && steps[i].sets.length) startRest(steps[i].rest)
   }
 
   const openCount = steps.filter((s, i) => s.sets.length > 0 && !work.done.includes(i)).length
@@ -173,7 +171,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
     if (openCount > 0) {
       const ok = await confirm({
         title: 'Training opslaan?',
-        message: `${openCount === 1 ? 'Er staat nog 1 stap open' : `Er staan nog ${openCount} stappen open`}. Alleen de sets die je hebt afgevinkt worden opgeslagen.`,
+        message: `${openCount === 1 ? 'Er staat nog 1 stap open' : `Er staan nog ${openCount} stappen open`}. Daarvan tellen alleen de sets die je zelf invulde.`,
         confirmLabel: 'Opslaan',
       })
       if (!ok) return
@@ -359,10 +357,7 @@ export default function RoadTo180({ currentUser, onBack }: { currentUser: string
             adjusting={adjusting === i}
             onAdjust={() => setAdjusting(i)}
             onRows={rows => setRows(i, rows)}
-            onTicked={rows => {
-              haptic('success')
-              if (currentRow(rows) >= 0 || nextOpen(i, [...work.done, i]) >= 0) startRest(step.rest)
-            }}
+            onRest={() => startRest(step.rest)}
             signal={work.signals[i]}
             onSignal={sig => setWork(w => {
               const { [i]: _old, ...rest } = w.signals
